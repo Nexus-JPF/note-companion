@@ -453,7 +453,9 @@ created: "{{current date in YYYY-MM-DD format}}"
 - Each question tests exactly one fact: one definition, one reason, one number or one step. Do not bundle several facts into one question.
 - Prefer "why" and "how" questions over bare definitions when the content explains a reason.
 - Write exactly four options, A to D, and exactly one of them is correct.
-- Each wrong option must be something the content says about a different concept, or a reversed relationship, or a different number that appears in the content. Never invent an absurd option, and never make an option wrong with an absolute word such as "always", "only", "never" or "all". A student who has not studied should find every option believable.
+- Every wrong option must be a real term, number or statement taken from the content, used in the wrong place: something the content says about a different concept, a reversed relationship, or another number that appears in the content. Never make up a term that is not in the content (for example a "memory pathogen" when the content only has memory cells). Wrong options must answer the question as asked: if the question asks "how quickly", every option is a time; if it asks "what produces", every option is a thing that could produce.
+- Never make an option wrong with an absolute or extreme word such as "always", "only", "never", "all", "every", "immediately", "completely" or "directly". A student who has not studied should find every option believable.
+- Do not fill the options with a ladder of one unit (seconds, minutes, hours, days) or generic numbers. Use time spans and numbers that appear in the content. If the content gives too few values for three believable wrong options, ask a "why" or "how" question instead.
 - Never use "all of the above", "none of the above" or "both A and B" as an option.
 - Try to vary which letter is correct; the plugin also reorders the options afterwards, so do not worry about the order. Never refer to another option by its letter (for example "unlike option B") in an explanation, because the letters change.
 - Keep the four options similar in length and style, so the correct one does not stand out.
