@@ -2,6 +2,7 @@ import * as React from "react";
 import { TFile, Notice, normalizePath } from "obsidian";
 import FileOrganizer from "../../../../index";
 import { UserTemplates } from "./user-templates";
+import { TemplateUpdateNotice } from "./template-update-notice";
 import { DEFAULT_SETTINGS } from "../../../../settings";
 import { logger } from "../../../../services/logger";
 import { formatNoteWithTemplate } from "../../../../lib/format-with-template";
@@ -132,6 +133,7 @@ export const ClassificationContainer: React.FC<ClassificationBoxProps> = ({
   return (
     <div>
       <div className="font-semibold my-3">🗳️ AI Templates</div>
+      <TemplateUpdateNotice plugin={plugin} />
       <div className="bg-[--background-primary-alt] text-[--text-normal] p-4 space-y-4 border-b border-[--background-modifier-border]">
         <div className="flex items-center space-x-2">
           <label htmlFor="formatBehavior" className="font-medium">
