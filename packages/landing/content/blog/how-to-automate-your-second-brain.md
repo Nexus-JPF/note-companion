@@ -1,301 +1,182 @@
 ---
-title: 'Obsidian Second Brain: Build & Automate One with AI'
-headline: 'How to Build a Second Brain in Obsidian (with AI)'
+title: 'Obsidian Second Brain: Setup Guide (2026)'
+headline: 'How to Build a Second Brain in Obsidian, Then Automate It'
 slug: 'how-to-automate-your-second-brain'
 date: '2025-11-26'
-updated: '2026-10-31'
+updated: '2026-11-28'
 category: 'Guides'
 tags: ['automation', 'ai', 'obsidian', 'productivity', 'second-brain']
-excerpt: 'Build a second brain in Obsidian with AI — capture, organize, link, and automate your notes so your knowledge compounds. A complete, practical guide.'
+excerpt: 'Build a second brain in Obsidian with three folders, a daily capture habit and a weekly review, then automate filing and tagging with Note Companion.'
+image: '/blog/images/how-to-automate-your-second-brain.webp'
 faq:
-  - question: Is Obsidian good for a second brain?
-    answer: Yes — it's arguably the best option. Its local-first storage and backlink system are purpose-built for connecting ideas over time, which is the core job of a second brain. Cloud-only note apps are fine for capture but weak at the linking that makes a second brain actually think with you.
-  - question: Do I need plugins to build a second brain in Obsidian?
-    answer: No. You can build a solid second brain with core Obsidian alone — vault, folders, links, and frontmatter. Plugins and AI tools like Note Companion come in when you want to automate the upkeep — auto-tagging, filing, renaming, and summaries in chat.
-  - question: How is a second brain different from just taking notes?
-    answer: Note-taking captures information. A second brain connects and resurfaces it. The difference is between "I wrote that down somewhere" and "my system brought that idea back exactly when I needed it."
-  - question: Can AI build my second brain for me?
-    answer: AI shouldn't build it for you — deciding what matters is human work. But AI is excellent at the maintenance — organizing, linking, summarizing, and reviewing. The best setup keeps capture human and delegates the friction to AI.
-  - question: How long does it take to set up a second brain in Obsidian?
-    answer: The foundation — vault, three folders, frontmatter, and the linking habit — takes about an hour to set up. The habit of writing atomic, linked notes is what compounds over the following weeks.
-  - question: What software is best for building a second brain?
-    answer: A second brain needs a place where notes live, a way to link them, and low-friction capture. Obsidian covers the first two with local Markdown files and backlinks. Add a capture habit (daily notes or an Inbox folder) and, optionally, an AI plugin like Note Companion to handle tagging, filing, and summaries.
-  - question: Can I use Notion or Airtable as a second brain?
-    answer: You can, and they suit different jobs. Notion works well for team docs and wikis, and Airtable for structured records like reading lists or project trackers. For a personal second brain built on linked, long-lived notes, Obsidian's local Markdown files and backlinks are a better fit, and you keep full control of your data. Many people keep structured trackers in a database tool and their thinking in Obsidian.
-  - question: How do I move my notes into Obsidian from another app?
-    answer: Use Obsidian's official Importer plugin, and bring everything into your Sources folder rather than your main Notes folder. Then process it through your Inbox in small batches instead of reorganizing it all at once. From Notion, use the HTML export or connect your account rather than Notion's Markdown export, which drops data.
+  - question: 'Is Obsidian good for a second brain?'
+    answer: >-
+      Yes. Your notes are plain Markdown files on your own disk, and links and backlinks are built in, so ideas connect by association instead of by folder. That is the core job of a second brain. Cloud-only apps can hold the same notes, but you give up that file-level control.
+  - question: 'Do I need plugins to build a second brain in Obsidian?'
+    answer: >-
+      No. A vault, a few folders, links, properties, and the Daily notes and Templates core plugins are enough. Plugins and AI tools such as Note Companion are for automating upkeep like tagging, renaming and filing, not for getting started.
+  - question: 'Can AI build my second brain for me?'
+    answer: >-
+      Not the part that matters. You still decide what to capture, what it means, and how ideas connect. AI is useful for upkeep. Note Companion can tag, rename and file notes dropped in its inbox folder, and its Organizer can suggest tags and a folder for the open note. It does not write your links or decide what is worth keeping.
+  - question: 'Does an AI second brain send my notes to the cloud?'
+    answer: >-
+      Obsidian keeps your notes on your device, but AI features need to send the relevant text or audio to a model. With Note Companion Cloud, that goes through Note Companion's servers, and audio is transcribed with OpenAI by default. If you self-host the backend, you choose the provider, including a local Ollama model through a base URL.
+  - question: 'Can I use Notion or Airtable as a second brain instead?'
+    answer: >-
+      You can. Notion suits team docs and wikis, and Airtable suits structured records such as reading lists or trackers. For a personal second brain of linked, long-lived notes, Obsidian's local files and backlinks are a better fit. Many people keep trackers in a database tool and their thinking in Obsidian.
 ---
 
-Your brain is great at thinking. It's terrible at remembering.
+Your brain is good at thinking and bad at remembering. A second brain closes that gap: a system that captures what you learn, connects it, and hands it back when you need it.
 
-A second brain fixes that — a system that captures what you learn, connects it, and hands it back to you exactly when you need it. And the best place to build one is **Obsidian**: local-first, link-based, and endlessly extensible.
+Obsidian is a strong home for one because it stores plain Markdown files on your own disk and links notes together. The hard part is not the setup. It is keeping the system up to date once the notes pile up. This guide covers both: how to build an Obsidian second brain, and which parts of the upkeep are worth automating.
 
-This guide covers both halves of the job. First, how to actually **build a second brain in Obsidian** — the foundation most people skip. Then, how to layer AI on top so it maintains itself instead of decaying into a folder of forgotten notes.
+**Short answer:** To build a second brain in Obsidian, keep one vault with three folders (Inbox, Notes, Sources), capture into daily notes and the Inbox, write one idea per note in your own words, link notes as you write, and review the Inbox weekly. To automate the upkeep, Note Companion tags, renames and files notes dropped into `_NoteCompanion/Inbox`, and its Organizer suggests tags and a folder for the open note, applying nothing until you click. It does not decide what matters or create links for you.
 
-If you [get the foundation right](/blog/how-to-build-an-ai-powered-second-brain-before-you-automate-anything), automation becomes a multiplier. If you skip it, automation just helps you make a mess faster.
+## What is a second brain in Obsidian?
 
-## Building the foundation
+A second brain is an external system that stores and connects what you know so you do not have to hold it all in your head. In Obsidian, it is your vault: a folder of Markdown notes linked to each other.
 
-### What Is a Second Brain?
+The term comes from Tiago Forte's book Building a Second Brain, which describes four steps called CODE: Capture, Organize, Distill and Express. Obsidian supports each one:
 
-A second brain is an external system that stores and connects your thinking so you don't have to hold it all in your head.
+- **Capture.** Daily notes and an Inbox folder give every raw thought a place to land.
+- **Organize.** Folders, properties and tags keep notes findable.
+- **Distill.** You rewrite ideas in your own words as short, single-idea notes.
+- **Express.** You turn linked notes into writing, decisions or projects.
 
-It's not a notes app. It's not a folder of PDFs. A real second brain does three things a filing cabinet can't:
+A filing cabinet stores things. A second brain also records why something mattered, connects ideas across time and topic, and brings the right note back when it is useful.
 
-- **Remembers *why* something mattered**, not just what it said
-- **Connects ideas** across time and topic
-- **Resurfaces the right note** at the moment it's useful
+## Why use Obsidian for a second brain?
 
-The term was popularized by Tiago Forte, but the idea is old: offload memory to a trusted system so your mind is free to think. The difference today is that AI can do the connecting and resurfacing for you — if the system is built to allow it.
+Plenty of apps can hold notes. Obsidian is built for working with them.
 
-### Why Obsidian Is the Best App for a Second Brain
+- **Local files.** Notes are plain Markdown on your own disk. There is no lock-in, and you control what any AI tool can read. That control is the main reason many people build a second brain here.
+- **Links and backlinks.** `[[Links]]` work the way memory does, by association. They are what turn a pile of notes into a knowledge graph.
+- **Extensible.** Core plugins cover daily notes and templates, and community plugins cover the rest.
 
-Plenty of apps can hold notes. Obsidian is built for *thinking* with them.
-
-- **Local-first.** Your notes are plain Markdown files on your own disk. No lock-in, no subscription holding your knowledge hostage, and full control over what an AI can and can't touch.
-- **Link-based.** Obsidian's `[[backlinks]]` mirror how your mind actually works — by association, not by folder. This is what turns a pile of notes into a knowledge graph.
-- **Infinitely extensible.** A deep plugin ecosystem lets you shape it around your workflow instead of the other way around.
-
-Cloud-only tools optimize for capture and search. A second brain lives or dies on *connection* — and that's exactly where Obsidian's linking model wins.
-
-### Obsidian vs Notion vs Airtable for a Second Brain
-
-People often ask whether Notion or Airtable can do the same job. They can hold the same information. The difference is what each tool is built for.
+If you are choosing between tools, this is how the common options differ:
 
 | | Obsidian | Notion | Airtable |
 | --- | --- | --- | --- |
 | Where your notes live | Plain Markdown files on your own disk | The vendor's cloud | The vendor's cloud |
-| Built for | Linked, long-lived personal notes | Team docs, wikis, and project pages | Structured records and databases |
-| Best second-brain use | The core system: capture, link, resurface | Shared reference material and team wikis | Trackers such as reading lists, projects, and contacts |
+| Built for | Linked, long-lived personal notes | Team docs, wikis and project pages | Structured records and databases |
+| Best second-brain use | The core system: capture, link, resurface | Shared reference material and team wikis | Trackers such as reading lists, projects and contacts |
 | AI access | Any plugin or app you allow can read the files, including local models | Notion AI built in; other tools connect through Notion's API | Airtable AI built in; other tools connect through Airtable's API |
 
-A common split is to keep structured trackers in a database tool and your thinking in Obsidian. For why local files matter long term, see [why your second brain should be local-first](/blog/why-your-second-brain-should-be-local-first). If you're coming from another app, see the tip after the setup steps below.
+## How do you set up a second brain in Obsidian?
 
-### How to Set Up a Second Brain in Obsidian (Step by Step)
+You need a durable system, not a complicated one. These steps use core Obsidian only.
 
-You don't need a complicated system. You need a durable one. Here's the minimum foundation for an **Obsidian second brain setup**.
+### 1. Create one vault
 
-**1. Create your vault.**
-One vault for everything. Resist the urge to split personal and work into separate vaults — the whole point is letting ideas cross-pollinate.
+Use one vault for everything. Splitting personal and work notes into separate vaults blocks the cross-links that make a second brain useful.
 
-**2. Set up three core folders.**
+### 2. Add three folders
 
-- **Inbox** — where every raw, unprocessed note lands
-- **Notes** — your permanent, refined ideas
-- **Sources** — imported material (PDFs, highlights, clippings)
+Start with three folders:
 
-That's it. Don't build an elaborate folder tree — deep hierarchies are the first thing that breaks. Let links, not folders, do the organizing.
+```text
+My vault/
+├── Inbox/      raw, unprocessed notes land here
+├── Notes/      your own refined, linked ideas
+└── Sources/    imported material: PDFs, highlights, clippings
+```
 
-**3. Add lightweight metadata.**
-Use [frontmatter](/blog/consistent-metadata-foundation-yaml-front-matter-obsidian) (the YAML block at the top of a note) for a few consistent fields — date, type, source. This is what lets you (and later, AI) filter and connect notes reliably.
+Keep the tree shallow. Deep folder hierarchies are the first thing to break, so let links do the organizing. If your notes mostly serve projects and deadlines, a PARA layout (Projects, Areas, Resources, Archives) also works. See [Zettelkasten vs PARA in Obsidian](/blog/zettelkasten-vs-para-obsidian-workflow) to choose between them or blend the two.
 
-**4. Write atomic notes.**
-One idea per note, in your own words. Atomic notes are reusable; sprawling ones aren't. Include your confusion and disagreements — that judgment is the part AI can't fake. Not sure how small is small? See [atomic or whole notes](/blog/atomic-or-whole-notes-perfect-granularity-obsidian).
+### 3. Turn on daily notes and templates
 
-**5. Link as you write.**
-When a note relates to another, link it. Every link you add makes the next idea easier to find. This is the single habit that separates a second brain from a graveyard of notes.
+In Settings, open Core plugins and turn on Daily notes and Templates. Use the daily note as your default place to write: ideas, meeting notes and links go there first. A new note for each day is named by date, for example `2026-12-01`. You sort them during your review instead of while capturing.
 
-**Already have notes in another app?** Use Obsidian's official [Importer plugin](https://obsidian.md/help/plugins/importer) and send everything to your Sources folder first (from Notion, import the HTML export or connect your account rather than using Notion's Markdown export). Don't try to sort it all at once. Move notes into your Inbox in small batches and process them like any new capture. To keep imported fields consistent, see [Obsidian Properties and YAML frontmatter](/blog/consistent-metadata-foundation-yaml-front-matter-obsidian).
+### 4. Add a few properties
 
-Get these five things in place and you have a working second brain in Obsidian. Everything after this is about removing the friction so you actually keep using it — which is where AI comes in.
+Use properties (the YAML block at the top of a note) for a small set of consistent fields such as `type`, `source` and `created`. A few reliable fields beat many inconsistent ones, and they make notes easy to filter later. See [Obsidian properties and YAML frontmatter](/blog/consistent-metadata-foundation-yaml-front-matter-obsidian) for a schema you can copy.
 
-## Automating it with AI
+### 5. Write one-idea notes
 
-A foundation is only useful if you maintain it — and manual maintenance is exactly where most second brains die. Tags explode, links go unmade, and the inbox becomes a landfill. This is the job AI is built for: not deciding what matters, but removing the friction between an idea and a well-connected note. Here's how to automate each layer of your Obsidian second brain.
+Write each permanent note about one idea, in your own words, with a title that states the idea. Include your doubts and disagreements, because that judgment is the part no tool can supply. Here is a made-up example:
 
-### What "Automating Your Second Brain" Actually Means
+```markdown
+---
+type: note
+source: "[[Pricing workshop, 2026-12-01]]"
+created: 2026-12-01
+---
 
-Automation isn't about doing less thinking.
+# Customers compare prices to alternatives, not to costs
 
-It's about removing friction from:
+The workshop speaker argued that buyers anchor on what else they could buy.
+I am not sure this holds for niche tools. Check against my interview notes.
 
-- Capturing information
-- Organizing notes
-- Connecting ideas
-- Revisiting insights
-- Turning notes into output
+Related: [[Pricing page teardown]]
+```
 
-A fully automated second brain:
+### 6. Link as you write
 
-- Works in the background
-- Improves over time
-- Resurfaces ideas when you need them
-- Never forgets context
+When a note relates to another, link it. Each link makes the next idea easier to find, and this single habit separates a second brain from a pile of notes. Note Companion does not suggest or create links, so this part stays yours.
 
-### See It in Action: An Inbox That Files Itself
+### 7. Run a weekly review
 
-Here's what this looks like with [Note Companion](https://www.notecompanion.ai). By default it watches `_NoteCompanion/Inbox`; to use the Inbox folder from the setup above, point **Settings → Vault Access → Inbox folder** at `Inbox`.
+Once a week, empty the Inbox: move each note into Notes or Sources, link it to something, or delete it. Keep it short enough that you will actually do it. For a step-by-step version, see the [Obsidian weekly review](/blog/from-inbox-chaos-to-vault-clarity-weekly-review-obsidian-rituals) ritual.
 
-1. **Drop in something raw.** A rough note, a web clipping, an audio recording, or a note with a YouTube link goes into your Inbox. Audio is transcribed; YouTube videos are turned into notes from their existing captions.
-2. **Let it file.** Note Companion tags, renames, and files each new Inbox note automatically.
-3. **Review or steer.** For any other note, open the Organizer to get tag and folder suggestions (your existing tags are listed separately from new ones). Nothing changes until you click.
-4. **Ask your vault.** In Chat, @-mention notes, folders, or tags to find related ideas or pull a summary.
+**Already have notes in another app?** Use Obsidian's official [Importer plugin](https://obsidian.md/help/plugins/importer) and send everything to Sources first. From Notion, import the HTML export or connect your account rather than using Notion's Markdown export. Do not sort it all at once. Move notes into the Inbox in small batches and process them like any new capture.
 
-You still decide what matters. The tool handles the filing.
+## How do you automate a second brain with AI?
 
-### Step 1: Automate Note Capture
+Manual upkeep is where most second brains stall. Tags drift, folders get arbitrary, and the Inbox becomes a landfill. AI is good at that friction. Here is what is worth handing over, and what is not.
 
-Manual capture is the first failure point.
+| Job | Automate it? | What Note Companion does |
+| --- | --- | --- |
+| Capturing ideas | Keep it human | You decide what is worth saving. The Inbox gives it a place to land. |
+| Tagging, renaming and filing new notes | Yes | Does this automatically for notes dropped in `_NoteCompanion/Inbox`. |
+| Organizing an existing note | Yes, with review | The Organizer suggests tags and a folder for the open note. Nothing changes until you click. |
+| Transcribing audio | Yes | Transcribes audio files dropped in the Inbox. In the Meetings tab, Enhance note drafts discussion points, action items and decisions. |
+| Finding and asking about notes | Yes | Chat answers from the files, folders and tags you @mention. |
+| Linking ideas | Keep it human | Nothing. It does not suggest or create links. |
+| Deciding what matters | Keep it human | Nothing. |
 
-**Automations to Set Up**
+### What does an inbox that files itself look like?
 
-- One-click daily note creation
-- Automatic metadata (date, source, type)
-- Inbox folder for raw notes
+By default, Note Companion watches `_NoteCompanion/Inbox`. To use the `Inbox` folder from the setup above, open Settings → Note Companion → Vault Access and point Inbox folder at it.
 
-**AI Enhancement**
+1. **Drop in something raw.** A rough note, a web clipping, an audio recording, or a note with a YouTube link goes into the Inbox folder. Audio is transcribed, and a YouTube link becomes a note with its transcript.
+2. **Let it file.** Note Companion tags, renames and files each new Inbox note automatically.
+3. **Review or steer.** For any other note, open the Organizer to get tag and folder suggestions. Your existing tags are listed separately from new ones, and nothing changes until you click.
+4. **Ask your vault.** In Chat, @mention files, folders or tags, then ask a question or request a summary of what they contain.
 
-- Turn messy thoughts into clean notes
-- Rewrite highlights into atomic ideas
-- Extract key insights from long text
+Keep the tag list small, though, or automated tagging adds noise. See [when AI tagging clarifies versus clutters](/blog/balancing-ai-tagging-obsidian-clarifies-versus-clutters).
 
-**Result:**
+### What should you not automate?
 
-Zero friction from idea → note.
+The judgment calls. Capture decides what is worth keeping, and linking records why two ideas belong together. If a tool does those for you, you get a tidy vault you do not understand. Treat AI as the person who files and fetches, not the person who thinks.
 
-### Step 2: Automate Note Organization (Without Rigid Rules)
+## What can AI not do for your second brain?
 
-Traditional second brains break when:
+Being clear about limits keeps the system trustworthy. Note Companion does not:
 
-- Tags explode
-- Folders become arbitrary
-- Naming conventions drift
+- Suggest or create links between notes on its own.
+- Decide which of your notes are worth keeping or which ideas are permanent.
+- Merge duplicate notes.
+- Offer inline AI prompts in the editor. You use Chat and the Organizer instead.
+- Run on mobile. The plugin is desktop-only.
 
-**Smarter Automation**
+If automatic related-note discovery is what you want, a plugin such as Smart Connections is built for that job.
 
-- AI-generated tags based on content
-- Consistent frontmatter
-- Automatic folder suggestions
+### Where does your data go?
 
-Keep the tag list small, though. See [when AI tagging clarifies versus clutters](/blog/balancing-ai-tagging-obsidian-clarifies-versus-clutters).
+Your notes stay as files on your device, but AI features send the relevant text or audio to a model. With Note Companion Cloud, that goes through Note Companion's servers, and audio is transcribed with OpenAI by default. Transcription is not local unless you self-host.
 
-Instead of asking:
+If you want control over that, you can [self-host the backend](https://github.com/Nexus-JPF/note-companion/blob/master/SELF-HOSTING.md) and bring your own OpenAI, Claude, Gemini or Ollama setup. Ollama works through a base URL. For the full walkthrough, see [self-hosting AI in Obsidian](/blog/self-hosting-ai-obsidian-30-minutes).
 
-"Where should this note go?"
+## What mistakes should you avoid?
 
-Your system answers for you.
+- **Collecting instead of understanding.** Clipping an article feels like learning. A second brain stores what you understood, in your own words.
+- **Building a perfect structure first.** Start with three folders and adjust only what actually hurts.
+- **Rebuilding every month.** Reorganizing the vault is procrastination. Run the system for a few weeks before changing it.
+- **Over-automating.** Automate filing and fetching. Keep capture and linking yours.
+- **Skipping the review.** Without the weekly pass, the Inbox grows until you stop trusting it.
 
-### Step 3: Automate Linking (The Real Power Move)
+## Where to start
 
-Most people never build a true second brain because linking is tedious.
+Start small. This week, create the vault and three folders, turn on daily notes, and write five one-idea notes. Next week, run your first review. Once the habit holds and the Inbox starts to feel like a chore, that is the moment to automate the filing.
 
-AI changes that — and it's one of the best ways to [connect ideas across your vault](/blog/using-ai-to-connect-ideas-across-your-vault).
-
-**Automated Linking Can:**
-
-- Suggest backlinks while writing
-- Detect semantic similarity
-- Create links you didn't think to make
-
-This turns Obsidian into a knowledge graph, not a notebook.
-
-Over time, ideas start finding you.
-
-### Step 4: Automate Summaries & Insight Extraction
-
-A second brain shouldn't just store notes—it should think with you.
-
-**High-Value Automations**
-
-- Daily note summaries
-- Weekly idea synthesis
-- "What did I learn this week?"
-
-AI can:
-
-- Condense dozens of notes
-- Highlight patterns
-- Surface contradictions
-
-This is how insight compounds. Researchers especially benefit from this layer — see our guide to [second brain for research](/blog/best-ai-workflows-for-researchers) workflows.
-
-### Step 5: Automate Review & Recall
-
-Your best ideas die if you never see them again.
-
-**Smart Review Automations**
-
-- Monthly AI retrospectives
-- Random resurfacing of old notes
-- Contextual reminders
-
-**Example:**
-
-While writing about productivity, AI resurfaces a note from 9 months ago that changes your perspective.
-
-That's real leverage. For a simple routine, try a [weekly review ritual](/blog/from-inbox-chaos-to-vault-clarity-weekly-review-obsidian-rituals) that clears your inbox and surfaces what mattered.
-
-### Step 6: Automate Output (Writing, Thinking, Creating)
-
-Your second brain should help you create, not just collect.
-
-**Output Automations**
-
-- Turn note clusters into outlines
-- Draft blog posts from linked ideas
-- Generate arguments from existing notes
-
-Unlike generic AI writing tools:
-
-- This uses your thinking
-- Your sources
-- Your voice
-
-## The Ideal Automated Second Brain Stack
-
-At minimum:
-
-- **Obsidian** – Knowledge base
-- **[AI note-taking plugin](/blog/key-features-to-consider-in-an-ai-note-taking-plugin-for-obsidian)** – Context-aware intelligence
-- **Light automation rules** – Background workflows
-
-What matters most:
-
-- AI understands your vault
-- Uses your links
-- Respects your structure
-
-This is where purpose-built tools outperform general chatbots.
-
-## Common Mistakes to Avoid
-
-❌ Over-automating everything
-
-❌ Rigid folder systems
-
-❌ Treating AI as a writer instead of a thinking partner
-
-❌ Ignoring review cycles
-
-Automation should support cognition, not replace it.
-
-## What an Automated Second Brain Feels Like
-
-- Writing becomes faster
-- Thinking becomes clearer
-- Old ideas resurface at the right time
-- Knowledge compounds year after year
-
-This is the difference between:
-
-"I take notes"
-
-and
-
-"My notes think with me"
-
-## Final Thoughts
-
-The future of knowledge work isn't more tools—it's better systems.
-
-Automating your second brain with Obsidian and AI gives you:
-
-- Long-term memory
-- Context-aware assistance
-- Compounding insight
-
-Once set up, it quietly works in the background—while you focus on what actually matters.
-
-Want to build this system?
-
-[Note Companion](https://www.notecompanion.ai) is built to automate your Obsidian vault with AI that understands your notes, links, and structure. Use Note Companion Cloud with a license key, or [self-host the backend](https://github.com/Nexus-JPF/note-companion/blob/master/SELF-HOSTING.md) and bring your own OpenAI, Claude, Gemini, or Ollama keys. Prefer to keep everything on your machine? See [self-hosting AI in Obsidian](/blog/self-hosting-ai-obsidian-30-minutes).
+[Note Companion](https://www.notecompanion.ai) is an Obsidian plugin for that step. Use Note Companion Cloud with a license key, or self-host the backend and bring your own provider keys. Your thinking stays yours. The tool handles the filing.
