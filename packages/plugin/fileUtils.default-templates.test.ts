@@ -18,6 +18,9 @@ import {
   checkAndCreateTemplates,
   DEFAULT_TEMPLATE_NAMES,
   DEFAULT_TEMPLATES,
+  dismissTemplateUpdate,
+  findTemplateUpdatesOffered,
+  installCurrentDefaultTemplate,
   reconcileDefaultTemplates,
   restoreDefaultTemplates,
 } from "./fileUtils";
@@ -183,5 +186,48 @@ describe("restoreDefaultTemplates", () => {
     const { app, files } = fakeVault({ [path("my_template.md")]: "mine" });
     await restoreDefaultTemplates(app, settings);
     expect(files.get(path("my_template.md"))).toBe("mine");
+  });
+});
+
+describe("template update heads-up", () => {
+  const mine = "my own flashcards";
+  const withSettings = (dismissed: Record<string, string> = {}) =>
+    ({ templatePaths: "Templates", templateUpdatesDismissed: dismissed }) as never;
+
+  it("offers an edited default that has changed, and nothing else", async () => {
+    const { app } = fakeVault({
+      [path("flash_cards.md")]: mine,
+      [path("quiz.md")]: current("quiz.md"),
+      [path("lecture_notes.md")]: fixture("lecture_notes.v1.txt"),
+      [path("enhance.md")]: "edited, but this default never changed",
+      [path("my_template.md")]: "custom",
+    });
+    expect(await findTemplateUpdatesOffered(app, withSettings())).toEqual(["flash_cards.md"]);
+  });
+
+  it("offers an edited meeting_note and research_paper, which changed before the fingerprint list", async () => {
+    const { app } = fakeVault({
+      [path("meeting_note.md")]: "my meeting template",
+      [path("research_paper.md")]: "my paper template",
+    });
+    expect(await findTemplateUpdatesOffered(app, withSettings())).toEqual(["meeting_note.md", "research_paper.md"]);
+  });
+
+  it("keep mine stays quiet until the default changes again", async () => {
+    const { app } = fakeVault({ [path("flash_cards.md")]: mine });
+    const s = withSettings() as { templateUpdatesDismissed: Record<string, string> };
+    dismissTemplateUpdate(s as never, "flash_cards.md");
+    expect(await findTemplateUpdatesOffered(app, s as never)).toEqual([]);
+    s.templateUpdatesDismissed["flash_cards.md"] = "fingerprint of an older default";
+    expect(await findTemplateUpdatesOffered(app, s as never)).toEqual(["flash_cards.md"]);
+  });
+
+  it("update saves the edited copy to _previous and installs the default", async () => {
+    const { app, files } = fakeVault({ [path("flash_cards.md")]: mine });
+    const backup = await installCurrentDefaultTemplate(app, settings, "flash_cards.md");
+    expect(files.get(backup)).toBe(mine);
+    expect(backup).toMatch(/^Templates\/_previous\/flash_cards \(/);
+    expect(files.get(path("flash_cards.md"))).toBe(current("flash_cards.md"));
+    expect(await findTemplateUpdatesOffered(app, withSettings())).toEqual([]);
   });
 });

@@ -56,3 +56,35 @@ export function classifyDefaultTemplate(
   if (fingerprint === fingerprintText(currentDefaultText)) return "current";
   return KNOWN_DEFAULT_FINGERPRINTS[name]?.includes(fingerprint) ? "outdated" : "edited";
 }
+
+/**
+ * Defaults that changed in a release before the fingerprint list starts, so
+ * their list has one entry although the text has changed. Without them an
+ * edited copy of these would never get the update heads-up.
+ */
+const CHANGED_BEFORE_FINGERPRINTS: readonly string[] = ["meeting_note.md", "research_paper.md"];
+
+/** Has this default's text ever changed in a release? An edit to one that never changed is just the user's own. */
+export function defaultHasChanged(name: string): boolean {
+  return (
+    CHANGED_BEFORE_FINGERPRINTS.includes(name) ||
+    (KNOWN_DEFAULT_FINGERPRINTS[name]?.length ?? 0) > 1
+  );
+}
+
+/**
+ * Should the Organizer tell the user a newer default exists for this edited
+ * template? Only for a default that has changed, and not again once the user
+ * kept theirs against this very default text (`dismissed` maps the template
+ * name to the fingerprint of the default they dismissed).
+ */
+export function offersTemplateUpdate(
+  name: string,
+  fileText: string,
+  currentDefaultText: string,
+  dismissed: Record<string, string>
+): boolean {
+  if (!defaultHasChanged(name)) return false;
+  if (classifyDefaultTemplate(name, fileText, currentDefaultText) !== "edited") return false;
+  return dismissed[name] !== fingerprintText(currentDefaultText);
+}

@@ -81,6 +81,8 @@ export class FileOrganizerSettings {
   hasShownOnboarding = false;
   /** Set once the user has answered the product-updates email prompt (the answer itself lives on the server). */
   marketingConsentAsked = false;
+  /** Edited default templates the user chose to keep: template name -> fingerprint of the default text they kept theirs against. */
+  templateUpdatesDismissed: Record<string, string> = {};
   pdfPageLimit = 10; // default to 10 pages
   /** @deprecated Use inboxNotificationLevel. Kept for settings migration only. */
   enableProcessingNotifications = true;

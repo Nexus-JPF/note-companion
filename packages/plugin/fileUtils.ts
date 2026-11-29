@@ -1,7 +1,11 @@
 import { App, TFolder, TFile, normalizePath, parseYaml } from "obsidian";
 import { FileOrganizerSettings } from "./settings";
 import { logger } from "./services/logger";
-import { classifyDefaultTemplate } from "./lib/template-fingerprints";
+import {
+  classifyDefaultTemplate,
+  fingerprintText,
+  offersTemplateUpdate,
+} from "./lib/template-fingerprints";
 
 /**
  * The default templates the plugin ships: the single list the create, update
@@ -718,6 +722,51 @@ export async function reconcileDefaultTemplates(
     }
   }
   return { updated, edited };
+}
+
+/** Edited default templates the user has not yet been told about (see offersTemplateUpdate). */
+export async function findTemplateUpdatesOffered(
+  app: App,
+  settings: FileOrganizerSettings
+): Promise<string[]> {
+  const offered: string[] = [];
+  for (const { name, content } of DEFAULT_TEMPLATES) {
+    const file = app.vault.getAbstractFileByPath(`${settings.templatePaths}/${name}`);
+    if (!(file instanceof TFile)) continue;
+    try {
+      const text = await app.vault.read(file);
+      if (offersTemplateUpdate(name, text, content(), settings.templateUpdatesDismissed ?? {})) {
+        offered.push(name);
+      }
+    } catch (error) {
+      logger.warn(`Could not check default template ${name}:`, error);
+    }
+  }
+  return offered;
+}
+
+/** Saves the user's edited copy to _previous, then writes the current default over it. Returns the backup path. */
+export async function installCurrentDefaultTemplate(
+  app: App,
+  settings: FileOrganizerSettings,
+  name: string
+): Promise<string> {
+  const entry = DEFAULT_TEMPLATES.find(t => t.name === name);
+  const file = app.vault.getAbstractFileByPath(`${settings.templatePaths}/${name}`);
+  if (!entry || !(file instanceof TFile)) throw new Error(`Template ${name} not found`);
+  const backup = await backupTemplate(app, settings, name, await app.vault.read(file));
+  await app.vault.modify(file, entry.content());
+  return backup;
+}
+
+/** Remember that the user kept their copy against today's default, so the heads-up stays quiet until the default changes again. */
+export function dismissTemplateUpdate(settings: FileOrganizerSettings, name: string): void {
+  const entry = DEFAULT_TEMPLATES.find(t => t.name === name);
+  if (!entry) return;
+  settings.templateUpdatesDismissed = {
+    ...(settings.templateUpdatesDismissed ?? {}),
+    [name]: fingerprintText(entry.content()),
+  };
 }
 
 // Restore default templates to their original plugin versions
