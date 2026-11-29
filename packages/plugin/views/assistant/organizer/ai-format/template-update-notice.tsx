@@ -32,8 +32,8 @@ export const TemplateUpdateNotice: React.FC<{ plugin: FileOrganizer }> = ({ plug
 
   const update = async (name: string) => {
     try {
-      await installCurrentDefaultTemplate(plugin.app, plugin.settings, name);
-      new Notice(`Updated ${name.replace(/\.md$/i, "")}. Your version is in Templates/_previous.`, 6000);
+      const backup = await installCurrentDefaultTemplate(plugin.app, plugin.settings, name);
+      new Notice(`Updated ${name.replace(/\.md$/i, "")}. Your version is saved at ${backup}`, 6000);
     } catch (error) {
       logger.error("Could not update template:", error);
       new Notice(`Could not update ${name}`, 4000);
@@ -63,12 +63,12 @@ export const TemplateUpdateNotice: React.FC<{ plugin: FileOrganizer }> = ({ plug
               A newer <b>{name.replace(/\.md$/i, "")}</b> template is available. Yours has been edited, so it was left as it is.
             </div>
             <div className={tw("flex gap-3")}>
-              <a className={tw("text-[--text-accent] cursor-pointer")} onClick={() => { void update(name); }}>
+              <button type="button" className={tw("p-0 h-auto bg-transparent shadow-none text-[--text-accent] cursor-pointer")} onClick={() => { void update(name); }}>
                 Update (saves yours to _previous)
-              </a>
-              <a className={tw("text-[--text-muted] cursor-pointer")} onClick={() => { void keep(name); }}>
+              </button>
+              <button type="button" className={tw("p-0 h-auto bg-transparent shadow-none text-[--text-muted] cursor-pointer")} onClick={() => { void keep(name); }}>
                 Keep mine
-              </a>
+              </button>
             </div>
           </div>
         ))}

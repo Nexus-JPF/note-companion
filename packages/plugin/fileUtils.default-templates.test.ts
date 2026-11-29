@@ -205,6 +205,14 @@ describe("template update heads-up", () => {
     expect(await findTemplateUpdatesOffered(app, withSettings())).toEqual(["flash_cards.md"]);
   });
 
+  it("offers an edited meeting_note and research_paper, which changed before the fingerprint list", async () => {
+    const { app } = fakeVault({
+      [path("meeting_note.md")]: "my meeting template",
+      [path("research_paper.md")]: "my paper template",
+    });
+    expect(await findTemplateUpdatesOffered(app, withSettings())).toEqual(["meeting_note.md", "research_paper.md"]);
+  });
+
   it("keep mine stays quiet until the default changes again", async () => {
     const { app } = fakeVault({ [path("flash_cards.md")]: mine });
     const s = withSettings() as { templateUpdatesDismissed: Record<string, string> };
