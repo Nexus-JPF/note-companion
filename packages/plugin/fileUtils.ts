@@ -681,7 +681,9 @@ export async function backupTemplate(
   const folder = `${settings.templatePaths}/_previous`;
   await ensureFolderExists(app, folder);
   const base = name.replace(/\.md$/i, "");
-  const date = now.toISOString().slice(0, 10);
+  // Local calendar date, so an evening restore is not filed under tomorrow.
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const path = await getAvailablePath(app, `${folder}/${base} (${date}).md`);
   await app.vault.create(path, text);
   return path;

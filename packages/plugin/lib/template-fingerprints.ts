@@ -20,7 +20,9 @@ export function normalizeTemplateText(text: string): string {
  * cyrb53, a small non-cryptographic hash. Collisions between the few dozen
  * texts we ever fingerprint are not a practical concern, and no secrecy is
  * needed. scripts/generate-template-fingerprints.mjs has the same function and
- * the tests check the two agree.
+ * the guard test in
+ * fileUtils.default-templates.test.ts fails if the two ever disagree, because
+ * the generated list must end with this function's hash of the current text.
  */
 export function fingerprintText(text: string): string {
   const input = normalizeTemplateText(text);
