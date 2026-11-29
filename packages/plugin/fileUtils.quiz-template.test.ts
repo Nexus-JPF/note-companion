@@ -56,6 +56,20 @@ describe("bundled quiz template", () => {
   });
 });
 
+describe("quiz wrong options", () => {
+  it("keeps the distractor rules added after live runs", async () => {
+    const { app, files } = fakeApp();
+    await checkAndCreateTemplates(app, settings);
+    const template = files.get("Templates/quiz.md")!;
+
+    // Live runs: an invented "memory pathogens", "destroy every pathogen immediately", and options that were just a ladder of time units.
+    expect(template).toContain("Never make up a term that is not in the content");
+    expect(template).toContain("must answer the question as asked");
+    expect(template).toContain('"every", "immediately"');
+    expect(template).toContain("ladder of one unit");
+  });
+});
+
 describe("bundled lecture_notes template", () => {
   it("keeps the rules added after live runs", async () => {
     const { app, files } = fakeApp();
