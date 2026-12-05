@@ -57,7 +57,7 @@ describe("bundled quiz template", () => {
 });
 
 describe("quiz wrong options", () => {
-  it("keeps the distractor rules added after live runs", async () => {
+  it("keeps the wrong-option rules added after live runs", async () => {
     const { app, files } = fakeApp();
     await checkAndCreateTemplates(app, settings);
     const template = files.get("Templates/quiz.md")!;
@@ -66,7 +66,7 @@ describe("quiz wrong options", () => {
     expect(template).toContain("Never make up a term that is not in the content");
     expect(template).toContain("never join two terms from the content into a new one");
     // Naming the bad example in the template seems to prime the model: "memory pathogens" came back in 2 of 3 runs after the template quoted it. Describe the rule, never quote the example.
-    expect(template).not.toContain("memory pathogen");
+    expect(template.toLowerCase()).not.toContain("memory pathogen");
     expect(template).toContain("must answer the question as asked");
     expect(template).toContain('"every", "immediately"');
     expect(template).toContain("ladder of one unit");
