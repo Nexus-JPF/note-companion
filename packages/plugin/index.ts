@@ -73,7 +73,10 @@ import {
   type ApiErrorBody,
   readApiErrorMessage,
 } from "./lib/api-json";
-import { addTextSelectionContext } from "./views/assistant/ai-chat/use-context-items";
+import {
+  addNoteToChatContext,
+  addTextSelectionContext,
+} from "./views/assistant/ai-chat/use-context-items";
 import {
   buildSuggestionCacheKey,
   clearSuggestionCaches,
@@ -1898,9 +1901,26 @@ export default class FileOrganizer extends Plugin {
       },
     });
 
+    this.addCommand({
+      id: "chat-about-this-note",
+      name: "Chat about this note",
+      checkCallback: (checking: boolean) => {
+        const file = this.app.workspace.getActiveFile();
+        if (!file || file.extension !== "md") return false;
+        if (!checking) void this.chatAboutNote(file);
+        return true;
+      },
+    });
+
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu, file) => {
         if (!(file instanceof TFile) || file.extension !== "md") return;
+        menu.addItem(item =>
+          item
+            .setTitle("Chat about this note")
+            .setIcon("message-circle")
+            .onClick(() => void this.chatAboutNote(file))
+        );
         menu.addItem(item =>
           item
             .setTitle("Create study note")
@@ -2338,6 +2358,18 @@ export default class FileOrganizer extends Plugin {
     }
     return await this.app.vault.read(templateFile);
   }
+  async chatAboutNote(file: TFile) {
+    try {
+      const content = await this.app.vault.cachedRead(file);
+      const view = await this.ensureAssistantView();
+      addNoteToChatContext({ path: file.path, title: file.basename, content });
+      view?.activateTab("chat");
+    } catch (error) {
+      logger.error("Could not open the chat about this note", error);
+      new Notice("Could not open the chat about this note");
+    }
+  }
+
   async startStudyNote(file: TFile) {
     const [{ runStudyNoteCommand }, { createStudyNoteUi }] = await Promise.all([
       import("./lib/study-note-command"),

@@ -251,8 +251,14 @@ export const useContextItems = create<ContextItemsState>((set, get) => ({
       return { [collectionKey]: collection };
     }),
 
+  // A note the user asked to chat about is already in `files`; do not also add it as the current file, or its text is sent twice.
   setCurrentFile: file =>
-    set({ currentFile: file ? { ...file, reference: "Current File", type: "file" } : null }),
+    set(state => ({
+      currentFile:
+        file && !Object.values(state.files).some(f => f.path === file.path)
+          ? { ...file, reference: "Current File", type: "file" }
+          : null,
+    })),
 
   toggleCurrentFile: () =>
     set(state => ({
@@ -382,6 +388,22 @@ export const addFileContext = (file: {
     createdAt: Date.now(),
     ephemeral: file.ephemeral,
   });
+};
+
+/**
+ * "Chat about this note": put the note's text in the chat context.
+ * If the same note is already the current file, move it to the added files, so it is not in the context twice.
+ */
+export const addNoteToChatContext = (note: {
+  path: string;
+  title: string;
+  content: string;
+}) => {
+  addFileContext(note);
+  const { currentFile } = useContextItems.getState();
+  if (currentFile?.path === note.path) {
+    useContextItems.setState({ currentFile: null });
+  }
 };
 
 // New helper: Add file reference WITHOUT full content (metadata-only, ephemeral)
