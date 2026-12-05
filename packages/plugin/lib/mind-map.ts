@@ -30,11 +30,14 @@ export function cleanNodeText(raw: string): string {
     .replace(/\[\[([^\]]*)\]\]/g, (_m, inner: string) => inner.split("|").pop() ?? "")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/<[^>]*>/g, " ")
-    .replace(/[*_`~]+/g, "")
+    // Emphasis markers only (Mermaid draws `_x_` and `**x**` as formatting); a `_`, `*`, `~` or `#`
+    // inside a term, as in snake_case or C#, is part of the term and parses fine in a quoted node.
+    .replace(/\*\*|__|~~|`/g, "")
+    .replace(/(^|[\s(])([*_])(\S(?:[^*_]*\S)?)\2(?=[\s).,;:!?]|$)/g, "$1$3")
     .replace(/%%/g, "")
     .replace(/:/g, " - ")
     .replace(/;/g, ",")
-    .replace(/["()[\]{}<>#\\|]/g, " ")
+    .replace(/["()[\]{}<>\\|]/g, " ")
     .replace(/\s+/g, " ")
     .replace(/^[-–—\s]+|[-–—\s]+$/g, "")
     .trim();
@@ -82,15 +85,15 @@ function parseOutline(raw: string): Node[] {
  * the root; several get `fallbackRoot` (the note's title) as their root, so a
  * missing or doubled root never reaches Mermaid.
  */
-function withSingleRoot(nodes: Node[], fallbackRoot: string): Node[] {
-  if (nodes.filter(n => n.depth === 0).length === 1) return nodes;
+function withSingleRoot(nodes: Node[], fallbackRoot: string): { nodes: Node[]; addedRoot: boolean } {
+  if (nodes.filter(n => n.depth === 0).length === 1) return { nodes, addedRoot: false };
   const root = cleanNodeText(fallbackRoot) || "Mind map";
-  return [{ text: root, depth: 0 }, ...nodes.map(n => ({ ...n, depth: n.depth + 1 }))];
+  return { nodes: [{ text: root, depth: 0 }, ...nodes.map(n => ({ ...n, depth: n.depth + 1 }))], addedRoot: true };
 }
 
 /** Nodes within the depth and count caps. Breadth first, so no top-level branch is lost to a long earlier one. */
-function capNodes(nodes: Node[]): Node[] {
-  const shallow = nodes.map((n, index) => ({ ...n, index })).filter(n => n.depth <= MIND_MAP_MAX_DEPTH);
+function capNodes(nodes: Node[], maxDepth: number): Node[] {
+  const shallow = nodes.map((n, index) => ({ ...n, index })).filter(n => n.depth <= maxDepth);
   const keep = new Set(
     [...shallow]
       .sort((a, b) => a.depth - b.depth || a.index - b.index)
@@ -124,6 +127,9 @@ export function buildMindMap(outline: string, fallbackRoot: string): string {
   const parsed = parseOutline(outline);
   if (parsed.length === 0) return outline.trim();
 
-  const nodes = capNodes(withSingleRoot(parsed, fallbackRoot));
+  // A title root added here sits one level above what the model wrote, so allow one more level
+  // rather than cut off the deepest level of an outline that was within the limit.
+  const { nodes: rooted, addedRoot } = withSingleRoot(parsed, fallbackRoot);
+  const nodes = capNodes(rooted, MIND_MAP_MAX_DEPTH + (addedRoot ? 1 : 0));
   return nodes.length >= MIN_NODES ? mermaidBlock(nodes) : nestedList(nodes);
 }

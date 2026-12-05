@@ -13,9 +13,15 @@ function tree(out: string): string[] {
 
 describe("cleanNodeText", () => {
   it("removes what breaks Mermaid's mindmap parser", () => {
-    expect(cleanNodeText('**Memory (B cells)** [x] "quoted" {a} #tag')).toBe("Memory B cells x quoted a tag");
+    expect(cleanNodeText('**Memory (B cells)** [x] "quoted" {a} #tag')).toBe("Memory B cells x quoted a #tag");
     expect(cleanNodeText("Cause: fever; pain")).toBe("Cause - fever, pain");
     expect(cleanNodeText("A <b>bold</b> idea %% comment")).toBe("A bold idea comment");
+  });
+
+  it("strips emphasis markers but keeps characters that belong to a term", () => {
+    expect(cleanNodeText("**bold** and *italic* and _under_ and __strong__")).toBe("bold and italic and under and strong");
+    expect(cleanNodeText("snake_case names and C# and __init__ and a_b")).toBe("snake_case names and C# and init and a_b");
+    expect(cleanNodeText("C++ and x ~ y")).toBe("C++ and x ~ y");
   });
 
   it("keeps the readable part of links, and hyphens and apostrophes", () => {
@@ -59,6 +65,13 @@ describe("buildMindMap", () => {
   it("accepts a root-less outline by using the note title as the root", () => {
     const out = buildMindMap("- Innate\n  - Fever\n- Adaptive\n  - Memory", "Immunity (week 3)");
     expect(tree(out)).toEqual(["0 Immunity week 3", "1 Innate", "2 Fever", "1 Adaptive", "2 Memory"]);
+  });
+
+  it("keeps the deepest level of a root-less outline when it adds the title as root", () => {
+    const out = buildMindMap("- A\n  - B\n    - C\n- D", "Title");
+    expect(tree(out)).toEqual(["0 Title", "1 A", "2 B", "3 C", "1 D"]);
+    // An outline that already has a root is still cut at three levels below it.
+    expect(tree(buildMindMap("- R\n  - A\n    - B\n      - C\n        - E", "T"))).toEqual(["0 R", "1 A", "2 B", "3 C"]);
   });
 
   it("never produces two roots", () => {
