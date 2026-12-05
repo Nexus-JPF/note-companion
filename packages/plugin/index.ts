@@ -74,8 +74,8 @@ import {
   readApiErrorMessage,
 } from "./lib/api-json";
 import {
-  addNoteToChatContext,
   addTextSelectionContext,
+  requestNoteInChat,
 } from "./views/assistant/ai-chat/use-context-items";
 import {
   buildSuggestionCacheKey,
@@ -2362,8 +2362,11 @@ export default class FileOrganizer extends Plugin {
     try {
       const content = await this.app.vault.cachedRead(file);
       const view = await this.ensureAssistantView();
-      addNoteToChatContext({ path: file.path, title: file.basename, content });
+      // If the chat has not loaded yet, the note is queued and added once it has,
+      // otherwise the chat would clear it. If a chat is in progress, the note joins it.
+      requestNoteInChat({ path: file.path, title: file.basename, content });
       view?.activateTab("chat");
+      new Notice(`Added ${file.basename} to the chat`);
     } catch (error) {
       logger.error("Could not open the chat about this note", error);
       new Notice("Could not open the chat about this note");

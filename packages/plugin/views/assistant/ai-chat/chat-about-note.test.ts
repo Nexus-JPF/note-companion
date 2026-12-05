@@ -1,5 +1,8 @@
 import {
   addNoteToChatContext,
+  consumePendingChatNotes,
+  requestNoteInChat,
+  setChatSessionReady,
   useContextItems,
 } from "./use-context-items";
 
@@ -50,5 +53,35 @@ describe("chat about this note", () => {
     const state = useContextItems.getState();
     expect(state.currentFile?.path).toBe("Other.md");
     expect(state.files[note.path]).toBeDefined();
+  });
+});
+
+describe("chat about this note before the chat has loaded", () => {
+  beforeEach(() => {
+    setChatSessionReady(false);
+    useContextItems.getState().clearAll();
+  });
+
+  it("queues the note, survives the chat's clearAll, then is added", () => {
+    expect(requestNoteInChat(note)).toBe("queued");
+    useContextItems.getState().clearAll(); // what the chat does when it loads a session
+    expect(useContextItems.getState().files[note.path]).toBeUndefined();
+    setChatSessionReady(true);
+    consumePendingChatNotes();
+    expect(useContextItems.getState().files[note.path].content).toBe(note.content);
+  });
+
+  it("adds right away when a chat is already loaded", () => {
+    setChatSessionReady(true);
+    expect(requestNoteInChat(note)).toBe("added");
+    expect(useContextItems.getState().files[note.path]).toBeDefined();
+  });
+
+  it("drops queued notes when the chat goes away", () => {
+    requestNoteInChat(note);
+    setChatSessionReady(false);
+    setChatSessionReady(true);
+    consumePendingChatNotes();
+    expect(useContextItems.getState().files[note.path]).toBeUndefined();
   });
 });

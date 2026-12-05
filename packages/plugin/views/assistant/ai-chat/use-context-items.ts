@@ -406,6 +406,37 @@ export const addNoteToChatContext = (note: {
   }
 };
 
+type ChatNote = { path: string; title: string; content: string };
+
+// Notes asked for before the chat has loaded its session. When the assistant view is created by the
+// "Chat about this note" call, the chat clears the context once it loads a session, which would wipe
+// the note. The chat consumes this queue right after that.
+let chatSessionReady = false;
+let pendingChatNotes: ChatNote[] = [];
+
+/** The chat calls this once it has loaded a session (true) and when it unmounts (false). */
+export const setChatSessionReady = (ready: boolean) => {
+  chatSessionReady = ready;
+  if (!ready) pendingChatNotes = [];
+};
+
+/** Add the note now if the chat is loaded, else queue it. Returns what happened. */
+export const requestNoteInChat = (note: ChatNote): "added" | "queued" => {
+  if (chatSessionReady) {
+    addNoteToChatContext(note);
+    return "added";
+  }
+  pendingChatNotes.push(note);
+  return "queued";
+};
+
+/** Called by the chat right after it loads or resets a session. */
+export const consumePendingChatNotes = () => {
+  const notes = pendingChatNotes;
+  pendingChatNotes = [];
+  notes.forEach(addNoteToChatContext);
+};
+
 // New helper: Add file reference WITHOUT full content (metadata-only, ephemeral)
 export const addFileReference = (file: {
   path: string;
