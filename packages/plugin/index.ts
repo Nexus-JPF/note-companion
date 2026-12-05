@@ -73,7 +73,10 @@ import {
   type ApiErrorBody,
   readApiErrorMessage,
 } from "./lib/api-json";
-import { addTextSelectionContext } from "./views/assistant/ai-chat/use-context-items";
+import {
+  addTextSelectionContext,
+  requestNoteInChat,
+} from "./views/assistant/ai-chat/use-context-items";
 import {
   buildSuggestionCacheKey,
   clearSuggestionCaches,
@@ -1898,9 +1901,26 @@ export default class FileOrganizer extends Plugin {
       },
     });
 
+    this.addCommand({
+      id: "chat-about-this-note",
+      name: "Chat about this note",
+      checkCallback: (checking: boolean) => {
+        const file = this.app.workspace.getActiveFile();
+        if (!file || file.extension !== "md") return false;
+        if (!checking) void this.chatAboutNote(file);
+        return true;
+      },
+    });
+
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu, file) => {
         if (!(file instanceof TFile) || file.extension !== "md") return;
+        menu.addItem(item =>
+          item
+            .setTitle("Chat about this note")
+            .setIcon("message-circle")
+            .onClick(() => void this.chatAboutNote(file))
+        );
         menu.addItem(item =>
           item
             .setTitle("Create study note")
@@ -2338,6 +2358,35 @@ export default class FileOrganizer extends Plugin {
     }
     return await this.app.vault.read(templateFile);
   }
+  async chatAboutNote(file: TFile) {
+    try {
+      // Open the view first, then read, so the text is as fresh as possible when it is queued
+      const view = await this.ensureAssistantView();
+      if (!view) {
+        // Nothing to show the chat in: queue nothing, or the note would land in a later, unrelated chat
+        new Notice("Could not open the chat about this note");
+        return;
+      }
+      const content = await this.app.vault.cachedRead(file);
+      // If the chat has not loaded yet, the note is queued and added once it has,
+      // otherwise the chat would clear it. If a chat is in progress, the note joins it.
+      const result = requestNoteInChat({
+        path: file.path,
+        title: file.basename,
+        content,
+      });
+      view.activateTab("chat");
+      new Notice(
+        result === "added"
+          ? `Added ${file.basename} to the chat`
+          : `Opening a chat about ${file.basename}`
+      );
+    } catch (error) {
+      logger.error("Could not open the chat about this note", error);
+      new Notice("Could not open the chat about this note");
+    }
+  }
+
   async startStudyNote(file: TFile) {
     const [{ runStudyNoteCommand }, { createStudyNoteUi }] = await Promise.all([
       import("./lib/study-note-command"),
