@@ -1,5 +1,6 @@
 import { appendBeforeBackupFooter, extractAudioSource, stripAudioSource } from "../lib/audio-source";
 import { resolveAudioDefaultTemplate } from "./audio-template";
+import { citableHeadings, linkQuizSources, stripSourceMarkers, type SourceLinkStats } from "./quiz-source-links";
 
 /**
  * Pure helpers for the "study note from recordings" feature: after a recording
@@ -169,13 +170,39 @@ export function countSkippedQuizQuestions(content: string): number {
   return Math.max(0, blocks - [...content.matchAll(QUIZ_QUESTION)].length);
 }
 
-/** Template-specific tidy-up of generated study content. Only the quiz needs one today. */
+/** Where a quiz explanation may link back to: the text the model was given and the note it came from. */
+export interface QuizSourceContext {
+  source: string;
+  sourceBasename: string;
+  onLinks?: (stats: SourceLinkStats) => void;
+}
+
+/**
+ * Template-specific tidy-up of generated study content. Only the quiz needs
+ * one today: shuffle the options, then turn the model's source markers into
+ * links. A failure while linking drops the markers and keeps the questions.
+ */
 export function finishStudyContent(
   content: string,
   template: string,
-  random: () => number = Math.random
+  random: () => number = Math.random,
+  quizSource?: QuizSourceContext
 ): string {
-  return templateKey(template) === "quiz" ? shuffleQuizOptions(content, random) : content;
+  if (templateKey(template) !== "quiz") return content;
+  const shuffledContent = shuffleQuizOptions(content, random);
+  try {
+    // No context means no headings, so every marker is simply removed.
+    const headings = quizSource ? citableHeadings(quizSource.source) : [];
+    const { content: linked, stats } = linkQuizSources(
+      shuffledContent,
+      headings,
+      quizSource?.sourceBasename ?? ""
+    );
+    quizSource?.onLinks?.(stats);
+    return linked;
+  } catch {
+    return stripSourceMarkers(shuffledContent);
+  }
 }
 
 const FRONTMATTER_BLOCK = /^---\n([\s\S]*?)\n---(\n|$)/;
