@@ -107,6 +107,7 @@ describe("studyNoteLink and keepsAudioSourceInNewFile", () => {
     expect(keepsAudioSourceInNewFile("flash_cards.md")).toBe(false);
     expect(keepsAudioSourceInNewFile("quiz")).toBe(false);
     expect(keepsAudioSourceInNewFile("Quiz.md")).toBe(false);
+    expect(keepsAudioSourceInNewFile("mind_map")).toBe(false);
   });
   it("links a quiz by its label", () => {
     expect(studyNoteLink("quiz", "L - Quiz")).toBe("**Quiz:** [[L - Quiz]]");
@@ -266,10 +267,11 @@ describe("withStudyLimits for the quiz", () => {
 });
 
 describe("STUDY_FORMATS", () => {
-  it("offers flashcards and quiz with their labels", () => {
+  it("offers flashcards, quiz and mind map with their labels", () => {
     expect(STUDY_FORMATS).toEqual([
       { template: "flash_cards", label: "Flashcards" },
       { template: "quiz", label: "Quiz" },
+      { template: "mind_map", label: "Mind map" },
     ]);
   });
 });
@@ -409,5 +411,28 @@ describe("countSkippedQuizQuestions", () => {
   it("counts the questions the shuffle cannot read", () => {
     const broken = REAL_QUIZ.replace("- D. L’immunité sans mémoire\n", "").replace("- B. Ils détruisent", "- B Ils détruisent");
     expect(countSkippedQuizQuestions(broken)).toBe(2);
+  });
+});
+
+describe("mind map", () => {
+  it("is labelled, named and linked like the other formats", () => {
+    expect(studyNoteLabel("mind_map")).toBe("Mind map");
+    expect(studyNoteBasename("Immunity", "mind_map.md")).toBe("Immunity - Mind map");
+    expect(studyNoteLink("mind_map", "Immunity - Mind map")).toBe("**Mind map:** [[Immunity - Mind map]]");
+    const lecture = withStudyNoteLink("# Immunity\n\ntext", "mind_map", "Immunity - Mind map");
+    expect(findStudyNoteLinkTarget(lecture, "mind_map")).toBe("Immunity - Mind map");
+    expect(stripStudyNoteLinks(lecture)).not.toContain("Mind map");
+    expect(linksToStudyNote(lecture, "Immunity - Mind map")).toBe(true);
+  });
+
+  it("states the node limit to the model", () => {
+    const out = withStudyLimits("outline", "mind_map", "word ".repeat(300));
+    expect(out).toContain("at most 40 bullets");
+    expect(out).toContain("3 levels");
+  });
+
+  it("turns the outline into a diagram when the note is finished", () => {
+    const out = finishStudyContent("- A\n  - b\n  - c", "mind_map", Math.random, "Title");
+    expect(out.startsWith("```mermaid\nmindmap\n  root((\"A\"))")).toBe(true);
   });
 });

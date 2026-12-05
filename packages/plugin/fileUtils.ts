@@ -26,6 +26,7 @@ export const DEFAULT_TEMPLATES: ReadonlyArray<{
   { name: "research_paper.md", content: getResearchPaperTemplateContent },
   { name: "flash_cards.md", content: getFlashCardsTemplateContent },
   { name: "quiz.md", content: getQuizTemplateContent },
+  { name: "mind_map.md", content: getMindMapTemplateContent },
   { name: "lecture_notes.md", content: getLectureNotesTemplateContent },
 ];
 
@@ -513,6 +514,28 @@ Important Notes:
 - If content is very long, focus on the most important concepts.
 - Maintain the original meaning and accuracy of the source material.
 - This format works natively in Obsidian without requiring any plugins: the answer is revealed by clicking the answer label.`;
+}
+
+function getMindMapTemplateContent(): string {
+  return `Turn the content below into the outline of a mind map. Write only the outline: an indented bullet list and nothing else.
+
+Layout:
+- The first line is one bullet naming the overall topic of the content in a few words. It is the only bullet at the left edge, so the map has exactly one root.
+- Under it, indented two spaces, one bullet for each main branch.
+- Under a branch, indented four spaces, the points that belong to it.
+- Under a point, indented six spaces, a detail, only when it is worth showing. Go no deeper than that.
+
+Rules:
+- Use only what the content says. Every bullet names an idea, term, number or step that the content itself states, in the content's own words. Do not add outside knowledge, even if it is true.
+- A bullet is a label of two to six words, not a sentence. Write a term exactly as the content writes it.
+- Never join two terms from the content into a new term, and never invent a name for a group of ideas. When a branch groups points that the content does not name as a group, label it with the plain words the content uses for what those points share.
+- Group by subject, not by the layout of the content: its own section headings are not branches. Put an idea under the branch it is about, and never put two different concepts under one branch as if they were one.
+- A bullet must make sense on its own, without the bullet above it. Name the thing it is about; a bare property, number or fragment of a sentence is not enough.
+- Keep related ideas under one branch, in the order the content introduces them. Each idea appears once.
+- Cover the main ideas rather than every detail. Fewer clear bullets beat many repetitive ones.
+- Leave out assignments, homework and review questions: the map shows the content, not the study aids.
+- Write in the language of the content. Do not translate it into English.
+- Bullets are plain text: no bold, italics, links, [[internal links]], parentheses, brackets, quotes, colons, numbering or emoji. No headings, code blocks, frontmatter or blank lines.`;
 }
 
 function getFlashCardsTemplateContent(): string {

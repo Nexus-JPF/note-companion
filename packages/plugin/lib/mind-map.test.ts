@@ -1,0 +1,168 @@
+import { buildMindMap, cleanNodeText, MIND_MAP_MAX_DEPTH, MIND_MAP_MAX_NODES } from "./mind-map";
+
+/** The diagram as `depth text` lines (root is depth 0), whatever the node syntax. */
+function tree(out: string): string[] {
+  return out
+    .split("\n")
+    .filter(l => /^\s+(root\(\(|n\d+\[)"/.test(l))
+    .map(l => {
+      const depth = (l.match(/^ */)![0].length - 2) / 2;
+      return `${depth} ${l.match(/"(.*)"/)![1]}`;
+    });
+}
+
+describe("cleanNodeText", () => {
+  it("removes what breaks Mermaid's mindmap parser", () => {
+    expect(cleanNodeText('**Memory (B cells)** [x] "quoted" {a} #tag')).toBe("Memory B cells x quoted a tag");
+    expect(cleanNodeText("Cause: fever; pain")).toBe("Cause - fever, pain");
+    expect(cleanNodeText("A <b>bold</b> idea %% comment")).toBe("A bold idea comment");
+  });
+
+  it("keeps the readable part of links, and hyphens and apostrophes", () => {
+    expect(cleanNodeText("[[Antibody|Antibodies]] and [site](https://x.y)")).toBe("Antibodies and site");
+    expect(cleanNodeText("l'immunité adaptative long-term")).toBe("l'immunité adaptative long-term");
+  });
+
+  it("shortens a long label at a word boundary", () => {
+    const out = cleanNodeText("one two three four five six seven eight nine ten eleven twelve thirteen");
+    expect(out.length).toBeLessThanOrEqual(61);
+    expect(out.endsWith("…")).toBe(true);
+    expect(out).not.toMatch(/ …$/);
+  });
+
+  it("returns empty when nothing readable is left", () => {
+    expect(cleanNodeText("()[]:")).toBe("");
+  });
+});
+
+describe("buildMindMap", () => {
+  it("wraps a clean outline in a mindmap block with one root", () => {
+    const out = buildMindMap("- Vaccines\n  - Innate\n    - Fever\n  - Adaptive\n    - Memory", "Lecture");
+    expect(out.split("\n").slice(0, 3)).toEqual(["```mermaid", "mindmap", '  root(("Vaccines"))']);
+    expect(out.endsWith("\n```")).toBe(true);
+    expect(tree(out)).toEqual(["0 Vaccines", "1 Innate", "2 Fever", "1 Adaptive", "2 Memory"]);
+  });
+
+  it("quotes every node so hyphens and punctuation parse on old Mermaid", () => {
+    const out = buildMindMap("- Immune memory\n  - form long-term memory\n  - Vaccine-response sequence", "T");
+    expect(out).toContain('n1["form long-term memory"]');
+    expect(out).toContain('n2["Vaccine-response sequence"]');
+  });
+
+  it("reads 4-space and tab indents the same way", () => {
+    const four = buildMindMap("- A\n    - B\n        - C\n    - D", "T");
+    const tabs = buildMindMap("- A\n\t- B\n\t\t- C\n\t- D", "T");
+    expect(four).toBe(tabs);
+    expect(tree(four)).toEqual(["0 A", "1 B", "2 C", "1 D"]);
+  });
+
+  it("accepts a root-less outline by using the note title as the root", () => {
+    const out = buildMindMap("- Innate\n  - Fever\n- Adaptive\n  - Memory", "Immunity (week 3)");
+    expect(tree(out)).toEqual(["0 Immunity week 3", "1 Innate", "2 Fever", "1 Adaptive", "2 Memory"]);
+  });
+
+  it("never produces two roots", () => {
+    const out = buildMindMap("- One\n  - a\n- Two\n  - b\n- Three", "Title");
+    expect(out.match(/root\(\(/g)).toHaveLength(1);
+    expect(tree(out)[0]).toBe("0 Title");
+    expect(tree(out).filter(l => l.startsWith("0 "))).toHaveLength(1);
+  });
+
+  it("keeps a heading as the root when the bullets hang below it", () => {
+    const out = buildMindMap("# Topic\n- A\n  - a1\n- B", "Title");
+    expect(tree(out)).toEqual(["0 Topic", "1 A", "2 a1", "1 B"]);
+  });
+
+  it("drops levels deeper than the cap", () => {
+    const out = buildMindMap("- R\n  - L1\n    - L2\n      - L3\n        - L4\n          - L5", "T");
+    expect(tree(out)).toEqual(["0 R", "1 L1", "2 L2", "3 L3"]);
+    expect(MIND_MAP_MAX_DEPTH).toBe(3);
+  });
+
+  it("caps the node count and keeps every top-level branch", () => {
+    const first = Array.from({ length: 60 }, (_, i) => `    - leaf ${i}`).join("\n");
+    const out = tree(buildMindMap(`- R\n  - First\n${first}\n  - Second\n    - last leaf`, "T"));
+    expect(out.length).toBeLessThanOrEqual(MIND_MAP_MAX_NODES);
+    expect(out).toContain("1 Second");
+  });
+
+  it("sanitises every node and survives a messy model answer", () => {
+    const messy = [
+      "```markdown",
+      "- **Immune system (overview)**",
+      "",
+      "   * Innate: first line",
+      "       1. [[Fever]]",
+      '   * "Adaptive" - memory',
+      "```",
+    ].join("\n");
+    const out = buildMindMap(messy, "T");
+    expect(tree(out)).toEqual([
+      "0 Immune system overview",
+      "1 Innate - first line",
+      "2 Fever",
+      "1 Adaptive - memory",
+    ]);
+  });
+
+  it("drops a node with no readable text together with what hangs below it", () => {
+    const out = tree(buildMindMap("- R\n  - ()\n    - hidden\n  - Kept\n  - Also kept", "T"));
+    expect(out).toEqual(["0 R", "1 Kept", "1 Also kept"]);
+  });
+
+  it("falls back to a nested list when there is too little for a map", () => {
+    expect(buildMindMap("- Only\n  - One child", "T")).toBe("- Only\n  - One child");
+  });
+
+  it("returns the text untouched when no outline can be read, and empty for empty", () => {
+    expect(buildMindMap("()", "T")).toBe("()");
+    expect(buildMindMap("  \n", "T")).toBe("");
+  });
+});
+
+// Output of a real run (gpt-5.4-nano, template as shipped) on the "How Vaccines Train the Immune System" lecture note.
+const REAL_OUTLINE = `- How vaccines train immune system
+  - Vaccines harmless preview of a pathogen
+  - Innate immune system fast general
+    - does not remember past infections
+  - Adaptive immune system specific memory
+    - taking several days
+  - Memory cells survive for years
+  - Memory cells respond in hours
+  - Antigen specific part of a pathogen
+  - Immune response steps
+    - Vaccine delivers antigen or instructions
+    - Dendritic cells pick up the antigen
+    - Helper T cells activate B cells
+    - B cells multiply and produce antibodies
+    - Some of the cells become memory cells
+  - Main vaccine types
+    - Live attenuated
+      - weakened version of the pathogen
+    - Inactivated
+      - killed pathogen
+    - Subunit
+      - piece of the pathogen
+    - Messenger RNA
+      - genetic instructions so cells make antigen
+  - Herd immunity
+    - Herd immunity occurs when enough people immune
+    - pathogen can no longer spread easily
+    - required threshold depends on contagiousness
+      - About 95% immune for measles
+  - Why boosters exist
+    - Antibody levels naturally decline over time
+    - Some pathogens change
+    - Influenza mutates often
+      - flu vaccine updated every year`;
+
+describe("buildMindMap on real model output", () => {
+  it("keeps one root, the hyphenated terms and every branch the model wrote", () => {
+    const out = buildMindMap(REAL_OUTLINE, "How Vaccines Train the Immune System");
+    const nodes = tree(out);
+    expect(nodes.filter(l => l.startsWith("0 "))).toEqual(["0 How vaccines train immune system"]);
+    expect(nodes.filter(l => l.startsWith("1 ")).length).toBe(REAL_OUTLINE.split("\n").filter(l => /^ {2}- /.test(l)).length);
+    expect(nodes.length).toBeLessThanOrEqual(MIND_MAP_MAX_NODES);
+    expect(out).toContain('"Main vaccine types"');
+  });
+});

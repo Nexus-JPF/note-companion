@@ -1,5 +1,6 @@
 import { appendBeforeBackupFooter, extractAudioSource, stripAudioSource } from "../lib/audio-source";
 import { resolveAudioDefaultTemplate } from "./audio-template";
+import { buildMindMap, MIND_MAP_MAX_DEPTH, MIND_MAP_MAX_NODES } from "../lib/mind-map";
 
 /**
  * Pure helpers for the "study note from recordings" feature: after a recording
@@ -18,7 +19,7 @@ export const MIN_STUDY_SOURCE_CHARS = 200;
 /** A formatted note shorter than this is probably just a stub, so the transcript is used instead. */
 const THIN_NOTE_CHARS = 600;
 
-const LABELS: Record<string, string> = { flash_cards: "Flashcards", quiz: "Quiz" };
+const LABELS: Record<string, string> = { flash_cards: "Flashcards", quiz: "Quiz", mind_map: "Mind map" };
 
 /** Human label for a template: `flash_cards` -> "Flashcards", `practice_quiz` -> "Practice quiz". */
 export function studyNoteLabel(template: string): string {
@@ -103,6 +104,9 @@ export function withStudyLimits(instructions: string, template: string, source: 
       source
     )} questions, and fewer if the content has fewer distinct facts. Before you finish, drop any question that tests a fact another question already tests, then set total to the number of questions you wrote.`;
   }
+  if (name === "mind_map") {
+    return `${instructions}\n\nHARD LIMIT for this content: at most ${MIND_MAP_MAX_NODES} bullets in total including the first line, and at most ${MIND_MAP_MAX_DEPTH} levels below it. Fewer if the content has fewer distinct ideas.`;
+  }
   return instructions;
 }
 
@@ -169,13 +173,21 @@ export function countSkippedQuizQuestions(content: string): number {
   return Math.max(0, blocks - [...content.matchAll(QUIZ_QUESTION)].length);
 }
 
-/** Template-specific tidy-up of generated study content. Only the quiz needs one today. */
+/**
+ * Template-specific tidy-up of generated study content: the quiz gets its
+ * options spread over A to D, the mind map outline becomes a Mermaid diagram
+ * (`title` is its root when the outline has no single root of its own).
+ */
 export function finishStudyContent(
   content: string,
   template: string,
-  random: () => number = Math.random
+  random: () => number = Math.random,
+  title = ""
 ): string {
-  return templateKey(template) === "quiz" ? shuffleQuizOptions(content, random) : content;
+  const name = templateKey(template);
+  if (name === "quiz") return shuffleQuizOptions(content, random);
+  if (name === "mind_map") return buildMindMap(content, title);
+  return content;
 }
 
 const FRONTMATTER_BLOCK = /^---\n([\s\S]*?)\n---(\n|$)/;
@@ -205,6 +217,7 @@ export function studyNoteSource(noteContent: string): string | null {
 export const STUDY_FORMATS: ReadonlyArray<{ template: string; label: string }> = [
   { template: "flash_cards", label: studyNoteLabel("flash_cards") },
   { template: "quiz", label: studyNoteLabel("quiz") },
+  { template: "mind_map", label: studyNoteLabel("mind_map") },
 ];
 
 const escapeForRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -258,5 +271,5 @@ export function linksToStudyNote(noteContent: string, studyBasename: string): bo
  * creates one, the source audio and transcript must not be copied into it.
  */
 export function keepsAudioSourceInNewFile(templateName: string): boolean {
-  return !["flash_cards", "quiz"].includes(templateKey(templateName));
+  return !["flash_cards", "quiz", "mind_map"].includes(templateKey(templateName));
 }
