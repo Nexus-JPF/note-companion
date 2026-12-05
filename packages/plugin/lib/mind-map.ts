@@ -14,10 +14,11 @@ export const MIND_MAP_MAX_DEPTH = 3;
 export const MIND_MAP_MAX_NODES = 40;
 /** A node is a label, not a sentence. */
 const MAX_NODE_CHARS = 60;
+const MAX_NODE_WORDS = 10;
 /** Root plus at least two branches, or it is a list with a title, not a map. */
 const MIN_NODES = 3;
 
-interface Node {
+interface OutlineNode {
   text: string;
   depth: number;
 }
@@ -41,6 +42,8 @@ export function cleanNodeText(raw: string): string {
     .replace(/\s+/g, " ")
     .replace(/^[-–—\s]+|[-–—\s]+$/g, "")
     .trim();
+  const words = text.split(" ");
+  if (words.length > MAX_NODE_WORDS) text = `${words.slice(0, MAX_NODE_WORDS).join(" ")}…`;
   if (text.length > MAX_NODE_CHARS) {
     const cut = text.slice(0, MAX_NODE_CHARS);
     text = `${cut.slice(0, Math.max(cut.lastIndexOf(" "), MAX_NODE_CHARS / 2)).trim()}…`;
@@ -49,8 +52,8 @@ export function cleanNodeText(raw: string): string {
 }
 
 /** Outline lines to nodes. Depth comes from relative indentation, so 2, 4 or tab indents all work. */
-function parseOutline(raw: string): Node[] {
-  const nodes: Node[] = [];
+function parseOutline(raw: string): OutlineNode[] {
+  const nodes: OutlineNode[] = [];
   const stack: number[] = [];
   // Subtree of a node whose text came out empty is dropped with it.
   let skipBelow: number | null = null;
@@ -85,14 +88,14 @@ function parseOutline(raw: string): Node[] {
  * the root; several get `fallbackRoot` (the note's title) as their root, so a
  * missing or doubled root never reaches Mermaid.
  */
-function withSingleRoot(nodes: Node[], fallbackRoot: string): { nodes: Node[]; addedRoot: boolean } {
+function withSingleRoot(nodes: OutlineNode[], fallbackRoot: string): { nodes: OutlineNode[]; addedRoot: boolean } {
   if (nodes.filter(n => n.depth === 0).length === 1) return { nodes, addedRoot: false };
   const root = cleanNodeText(fallbackRoot) || "Mind map";
   return { nodes: [{ text: root, depth: 0 }, ...nodes.map(n => ({ ...n, depth: n.depth + 1 }))], addedRoot: true };
 }
 
 /** Nodes within the depth and count caps. Breadth first, so no top-level branch is lost to a long earlier one. */
-function capNodes(nodes: Node[], maxDepth: number): Node[] {
+function capNodes(nodes: OutlineNode[], maxDepth: number): OutlineNode[] {
   const shallow = nodes.map((n, index) => ({ ...n, index })).filter(n => n.depth <= maxDepth);
   const keep = new Set(
     [...shallow]
@@ -103,7 +106,7 @@ function capNodes(nodes: Node[], maxDepth: number): Node[] {
   return shallow.filter(n => keep.has(n.index));
 }
 
-const nestedList = (nodes: Node[]) =>
+const nestedList = (nodes: OutlineNode[]) =>
   nodes.map(n => `${"  ".repeat(n.depth)}- ${n.text}`).join("\n");
 
 /**
@@ -111,7 +114,7 @@ const nestedList = (nodes: Node[]) =>
  * Mermaid 10.2 (the oldest Obsidian with mindmap) as soon as it holds a
  * hyphen, as "long-term" does, while quoted text takes any of it.
  */
-function mermaidBlock(nodes: Node[]): string {
+function mermaidBlock(nodes: OutlineNode[]): string {
   const [root, ...rest] = nodes;
   const lines = rest.map((n, i) => `${"  ".repeat(n.depth + 1)}n${i + 1}["${n.text}"]`);
   return ["```mermaid", "mindmap", `  root(("${root.text}"))`, ...lines, "```"].join("\n");
@@ -120,12 +123,12 @@ function mermaidBlock(nodes: Node[]): string {
 /**
  * The finished note body for a mind map outline written by the model: a
  * ```mermaid mindmap block, or a nested bullet list when the outline is too
- * thin to draw. Returns the trimmed input when no outline line can be read at
- * all, and an empty string for empty input.
+ * thin to draw. Empty when no outline line has any readable text, so the caller
+ * reports an empty note rather than saving unreadable text as a mind map.
  */
 export function buildMindMap(outline: string, fallbackRoot: string): string {
   const parsed = parseOutline(outline);
-  if (parsed.length === 0) return outline.trim();
+  if (parsed.length === 0) return "";
 
   // A title root added here sits one level above what the model wrote, so allow one more level
   // rather than cut off the deepest level of an outline that was within the limit.

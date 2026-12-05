@@ -397,7 +397,7 @@ describe("shuffleQuizOptions", () => {
   it("is applied to the quiz template only", () => {
     const cards = '<details class="flashcard"><summary>Q</summary>A</details>';
     expect(finishStudyContent(cards, "flash_cards")).toBe(cards);
-    const out = finishStudyContent(REAL_QUIZ, "Templates/quiz.md", seeded(2));
+    const out = finishStudyContent(REAL_QUIZ, "Templates/quiz.md", { random: seeded(2) });
     expect(readQuiz(out).map(q => q.correct)).toEqual(before.map(q => q.correct));
   });
 });
@@ -425,14 +425,12 @@ describe("mind map", () => {
     expect(linksToStudyNote(lecture, "Immunity - Mind map")).toBe(true);
   });
 
-  it("states the node limit to the model", () => {
-    const out = withStudyLimits("outline", "mind_map", "word ".repeat(300));
-    expect(out).toContain("at most 40 bullets");
-    expect(out).toContain("3 levels");
+  it("leaves the node limit to the code, not the prompt", () => {
+    expect(withStudyLimits("outline", "mind_map", "word ".repeat(300))).toBe("outline");
   });
 
   it("turns the outline into a diagram when the note is finished", () => {
-    const out = finishStudyContent("- A\n  - b\n  - c", "mind_map", Math.random, "Title");
+    const out = finishStudyContent("- A\n  - b\n  - c", "mind_map", { title: "Title" });
     expect(out.startsWith("```mermaid\nmindmap\n  root((\"A\"))")).toBe(true);
   });
 });

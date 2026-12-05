@@ -36,6 +36,10 @@ describe("cleanNodeText", () => {
     expect(out).not.toMatch(/ …$/);
   });
 
+  it("limits a label to a few words", () => {
+    expect(cleanNodeText("a b c d e f g h i j k l")).toBe("a b c d e f g h i j…");
+  });
+
   it("returns empty when nothing readable is left", () => {
     expect(cleanNodeText("()[]:")).toBe("");
   });
@@ -127,8 +131,8 @@ describe("buildMindMap", () => {
     expect(buildMindMap("- Only\n  - One child", "T")).toBe("- Only\n  - One child");
   });
 
-  it("returns the text untouched when no outline can be read, and empty for empty", () => {
-    expect(buildMindMap("()", "T")).toBe("()");
+  it("returns nothing when no line has readable text, so the caller reports an empty note", () => {
+    expect(buildMindMap("()", "T")).toBe("");
     expect(buildMindMap("  \n", "T")).toBe("");
   });
 });
