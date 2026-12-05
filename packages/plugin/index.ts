@@ -2362,6 +2362,11 @@ export default class FileOrganizer extends Plugin {
     try {
       // Open the view first, then read, so the text is as fresh as possible when it is queued
       const view = await this.ensureAssistantView();
+      if (!view) {
+        // Nothing to show the chat in: queue nothing, or the note would land in a later, unrelated chat
+        new Notice("Could not open the chat about this note");
+        return;
+      }
       const content = await this.app.vault.cachedRead(file);
       // If the chat has not loaded yet, the note is queued and added once it has,
       // otherwise the chat would clear it. If a chat is in progress, the note joins it.
@@ -2370,7 +2375,7 @@ export default class FileOrganizer extends Plugin {
         title: file.basename,
         content,
       });
-      view?.activateTab("chat");
+      view.activateTab("chat");
       new Notice(
         result === "added"
           ? `Added ${file.basename} to the chat`

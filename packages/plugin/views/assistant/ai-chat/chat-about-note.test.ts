@@ -53,6 +53,13 @@ describe("chat about this note", () => {
     expect(useContextItems.getState().currentFile).toBeNull();
   });
 
+  it("lets the note be the current file again after its chip is removed", () => {
+    addNoteToChatContext(note);
+    useContextItems.getState().removeByReference(`File: ${note.path}`);
+    useContextItems.getState().setCurrentFile(currentFileItem(note.path));
+    expect(useContextItems.getState().currentFile?.path).toBe(note.path);
+  });
+
   it("keeps a different current note next to the chosen one", () => {
     useContextItems.getState().setCurrentFile(currentFileItem("Other.md"));
     addNoteToChatContext(note);

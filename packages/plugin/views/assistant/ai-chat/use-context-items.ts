@@ -118,6 +118,14 @@ interface ContextItemsState extends ContextCollections {
   removeByReference: (reference: string) => void;
 }
 
+// A note added with "Chat about this note" that is still in the context. If the user removed its chip, it may be the current file again.
+const isChatNoteInContext = (
+  state: Pick<ContextItemsState, "chatNotePaths" | "files">,
+  path: string
+) =>
+  state.chatNotePaths.includes(path) &&
+  Object.values(state.files).some(f => f.path === path);
+
 export const useContextItems = create<ContextItemsState>((set, get) => ({
   // Initial state
   files: {},
@@ -257,7 +265,7 @@ export const useContextItems = create<ContextItemsState>((set, get) => ({
   setCurrentFile: file =>
     set(state => ({
       currentFile:
-        file && !state.chatNotePaths.includes(file.path)
+        file && !isChatNoteInContext(state, file.path)
           ? { ...file, reference: "Current File", type: "file" }
           : null,
     })),
