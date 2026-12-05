@@ -4,21 +4,21 @@
     "type": "split",
     "children": [
       {
-        "id": "81682ffd46d4032f",
+        "id": "2a1927d514a23765",
         "type": "tabs",
         "children": [
           {
-            "id": "b0527bd621926467",
+            "id": "b3f1ee28116f4c25",
             "type": "leaf",
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Research/Customer interview - Dana K.md",
+                "file": "Research/How Vaccines Train the Immune System 1 2 3 4.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Customer interview - Dana K"
+              "title": "How Vaccines Train the Immune System 1 2 3 4"
             }
           }
         ]
@@ -114,7 +114,7 @@
             }
           },
           {
-            "id": "d86fdff23d16da50",
+            "id": "811b7582abe4cfbe",
             "type": "leaf",
             "state": {
               "type": "fo2k.assistant.sidebar2",
@@ -138,28 +138,43 @@
       "fileorganizer2000:Note companion": false
     }
   },
-  "active": "b0527bd621926467",
+  "active": "b3f1ee28116f4c25",
   "lastOpenFiles": [
-    "Untitled.md",
-    "Research/Customer interview - Dana K.md",
-    "Inside Arsenal's summer transfer window.md",
-    "_NoteCompanion/Backups/Inside Arsenal's summer transfer window_backup_20260920_104755.md",
+    "Research/How Vaccines Train the Immune System 1 2 3 4 - Quiz.md",
+    "_NoteCompanion/Backups/lecture_en_test_3_3_backup_20261205_150253.md",
+    "Research/How Vaccines Train the Immune System 1 2 3.md",
+    "Research/How Vaccines Train the Immune System 1 2 3 4.md",
+    "_NoteCompanion/Processed/Attachments/lecture_en_test_3_3.m4a",
+    "Research/How Vaccines Train the Immune System 1 2.md",
+    "Research/How Vaccines Train the Immune System 1 2 3 - Quiz.md",
+    "_NoteCompanion/Backups/lecture_en_test_3_2_backup_20261205_145925.md",
+    "_NoteCompanion/Processed/Attachments/lecture_en_test_3_2.m4a",
+    "_NoteCompanion/Templates/quiz.md",
+    "Research/How Vaccines Train the Immune System 1 2 - Quiz.md",
+    "_NoteCompanion/Backups/lecture_en_test_3_1_backup_20261205_145726.md",
+    "_NoteCompanion/Processed/Attachments/lecture_en_test_3_1.m4a",
+    "Reference/How Vaccines Train the Immune System 1.md",
+    "Research/Comment les vaccins entraînent le système immunitaire 1 2 3 4 5 6 7.md",
+    "Reference/How Vaccines Train the Immune System 1 - Quiz.md",
+    "_NoteCompanion/Backups/lecture_en_test_2_backup_20261129_085554.md",
+    "_NoteCompanion/Processed/Attachments/lecture_en_test_2.m4a",
+    "Unsorted/Clipped - onboarding checklists.md",
+    "Research/Comment les vaccins entraînent le système immunitaire 1 2 3 4 5 6 7 - Quiz.md",
+    "_NoteCompanion/Backups/lecture_fr_test_9_backup_20261129_085229.md",
+    "_NoteCompanion/Processed/Attachments/lecture_fr_test_9.m4a",
+    "_NoteCompanion/Templates/lecture_notes.md",
     "_NoteCompanion/Templates/flash_cards.md",
+    "_NoteCompanion/Templates/research_paper.md",
     "_NoteCompanion/Templates/enhance.md",
     "_NoteCompanion/Templates/youtube_timestamped_outline.md",
     "_NoteCompanion/Templates/youtube_qa.md",
     "_NoteCompanion/Templates/youtube_key_concepts.md",
     "_NoteCompanion/Templates/youtube_summary.md",
     "_NoteCompanion/Templates/youtube_video.md",
-    "_NoteCompanion/Templates/research_paper.md",
-    "_NoteCompanion/Templates/meeting_note.md",
-    "Recordings",
-    "_NoteCompanion/Backups",
     "_NoteCompanion/Templates",
-    "_NoteCompanion/Logs",
-    "_NoteCompanion/Processed/Attachments",
-    "_NoteCompanion/Processed",
-    "_NoteCompanion/Inbox",
-    "_NoteCompanion"
+    "_NoteCompanion/Templates/_previous",
+    "_NoteCompanion/Processed/Attachments/lecture_en_test_1.m4a",
+    "_NoteCompanion/Processed/Attachments/lecture_fr_test_8.m4a",
+    "_NoteCompanion/Processed/Attachments/lecture_fr_test_7.m4a"
   ]
 }
