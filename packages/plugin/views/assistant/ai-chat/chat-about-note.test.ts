@@ -41,6 +41,12 @@ describe("chat about this note", () => {
     expect(Object.keys(state.files)).toEqual([note.path]);
   });
 
+  it("only the chosen note is blocked as current file; other added files are not", () => {
+    useContextItems.getState().addFile({ ...currentFileItem("Dragged.md"), reference: "File: Dragged.md" });
+    useContextItems.getState().setCurrentFile(currentFileItem("Dragged.md"));
+    expect(useContextItems.getState().currentFile?.path).toBe("Dragged.md");
+  });
+
   it("does not make the note the current file afterwards (chat opens after the note is added)", () => {
     addNoteToChatContext(note);
     useContextItems.getState().setCurrentFile(currentFileItem(note.path));
@@ -69,6 +75,14 @@ describe("chat about this note before the chat has loaded", () => {
     setChatSessionReady(true);
     consumePendingChatNotes();
     expect(useContextItems.getState().files[note.path].content).toBe(note.content);
+  });
+
+  it("queues a note once, keeping the latest text", () => {
+    requestNoteInChat(note);
+    requestNoteInChat({ ...note, content: "newer" });
+    setChatSessionReady(true);
+    consumePendingChatNotes();
+    expect(useContextItems.getState().files[note.path].content).toBe("newer");
   });
 
   it("adds right away when a chat is already loaded", () => {

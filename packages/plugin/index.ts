@@ -2360,13 +2360,22 @@ export default class FileOrganizer extends Plugin {
   }
   async chatAboutNote(file: TFile) {
     try {
-      const content = await this.app.vault.cachedRead(file);
+      // Open the view first, then read, so the text is as fresh as possible when it is queued
       const view = await this.ensureAssistantView();
+      const content = await this.app.vault.cachedRead(file);
       // If the chat has not loaded yet, the note is queued and added once it has,
       // otherwise the chat would clear it. If a chat is in progress, the note joins it.
-      requestNoteInChat({ path: file.path, title: file.basename, content });
+      const result = requestNoteInChat({
+        path: file.path,
+        title: file.basename,
+        content,
+      });
       view?.activateTab("chat");
-      new Notice(`Added ${file.basename} to the chat`);
+      new Notice(
+        result === "added"
+          ? `Added ${file.basename} to the chat`
+          : `Opening a chat about ${file.basename}`
+      );
     } catch (error) {
       logger.error("Could not open the chat about this note", error);
       new Notice("Could not open the chat about this note");
