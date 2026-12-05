@@ -1,140 +1,123 @@
 ---
-title: 'Obsidian Properties: A YAML Frontmatter Guide'
-headline: 'Build a Consistent Metadata Foundation with Obsidian Properties'
+title: 'Obsidian Frontmatter: YAML Properties Guide'
+headline: 'Obsidian Frontmatter and Properties: How YAML Metadata Works'
 slug: 'consistent-metadata-foundation-yaml-front-matter-obsidian'
 date: '2026-10-31'
+updated: '2026-12-05'
 category: 'Guides'
-tags: ['obsidian', 'properties', 'yaml-front-matter', 'metadata', 'migration']
-excerpt: 'Plan one property schema, enforce it with a template, and query it with Dataview or Bases: a YAML frontmatter guide for Obsidian users coming from Notion.'
+tags: ['obsidian', 'properties', 'yaml-front-matter', 'metadata', 'templates']
+excerpt: 'What Obsidian frontmatter is, how properties map to YAML, every property type with examples, and how to add, search and query metadata in your vault.'
 image: '/blog/images/consistent-metadata-foundation-yaml-front-matter-obsidian.webp'
 faq:
-  - question: What is the difference between properties and YAML frontmatter in Obsidian?
+  - question: 'What is the difference between frontmatter and properties in Obsidian?'
     answer: >-
-      They are the same data. Properties is Obsidian's name for the YAML frontmatter block at the top of a note, shown in an editable panel. Editing either one changes the same fields.
-  - question: Should I put tags in YAML frontmatter or inline?
+      There is no difference in the data. Frontmatter is the YAML block between two lines of three hyphens at the top of a note. Properties is the name Obsidian gives that block and the editable panel it shows above the note. Change a value in either place and the same field in the file changes.
+  - question: 'Why is my frontmatter not showing as properties?'
     answer: >-
-      Pick one as your default. YAML tags keep metadata in one place and are easy to edit in the properties panel; inline tags are quicker while writing. Dataview's file.tags and Obsidian search read both.
-  - question: How do I add YAML frontmatter to old notes in bulk?
+      The opening three hyphens must be on the very first line of the note, with nothing above them. If they come after a heading or a blank line, Obsidian draws a horizontal rule instead. Also check Settings, Editor, Properties in document: Hidden hides the panel and Source shows raw YAML.
+  - question: 'How do I put an internal link in an Obsidian property?'
     answer: >-
-      The Linter plugin can insert required keys and move inline tags into YAML across many files, and the All properties view renames a field vault-wide. Note Companion's inbox folder can tag, rename and file imported notes automatically; turn on "Use similar tags in frontmatter" so tags go into YAML.
-  - question: Can I search Obsidian notes by property?
+      Wrap the link in quotes, for example related: "[[Project Alpha]]". In a list property, quote each item on its own line. Obsidian adds the quotes for you when you type a link into the properties panel, but templates and scripts must include them.
+  - question: 'Does Obsidian support nested properties?'
     answer: >-
-      Yes. Core search supports property queries such as [status:draft], and you can bookmark the search. Dataview and the core Bases plugin build tables filtered by properties.
-  - question: Does Notion metadata survive the move to Obsidian?
+      Not in the properties panel. Obsidian's help says nested properties are not supported in the panel and recommends source mode to view them. If you want a field to show up and be editable in the panel, keep it flat, for example project_status instead of project: status.
+  - question: 'Can Note Companion add tags to frontmatter instead of the end of the note?'
     answer: >-
-      Mostly, if you use Obsidian's Importer plugin instead of Notion's Markdown export. Importer converts pages to Markdown with properties; expect to rename some fields to match your schema afterwards.
+      Yes. In Note Companion's settings, open Organization Preferences and turn on Use similar tags in frontmatter. Tags you accept in the Organizer, and tags added to notes processed from the inbox folder (default `_NoteCompanion/Inbox`, which you can change under the Inbox folder setting), then go into the tags property. The setting is off by default, so tags are appended inline until you turn it on.
 ---
 
-## What Are Obsidian Properties?
+Frontmatter is the small block of structured data at the top of an Obsidian note. It holds things like tags, a status, a date or a link to a project. Obsidian calls these fields properties and shows them in a panel above the note.
 
-**Short answer:** Properties are the YAML frontmatter block between `---` lines at the top of an Obsidian note. They store structured fields such as `tags`, `status`, `created` and `authors`. Pick a small set of field names once, put them in a template, and every note becomes filterable in search, Dataview or Bases.
+Once you understand how that block works, you can filter notes in search, build tables with Bases or Dataview, and stop guessing which notes are drafts. This guide covers what frontmatter is, how to add it, every property type, the YAML rules that trip people up, and how to keep it consistent as your vault grows.
 
-| Field | Type | Example | Used for |
-| --- | --- | --- | --- |
-| `tags` | List | `[research, literature-review]` | Topics |
-| `status` | Text | `draft` | Workflow stage |
-| `created` | Date | `2026-10-31` | Sorting and reviews |
-| `type` | Text | `meeting-note` | Note kind |
-| `authors` | List | `[J. Smith]` | People |
+**Short answer:** Obsidian frontmatter is a YAML block between two `---` lines on the very first lines of a note. Obsidian shows that block as properties: name and value pairs typed as text, list, number, checkbox, date, date and time, or tags. Add one with `Cmd/Ctrl+;` or the **Add file property** command, search it with `[property:value]`, and rename a property across the vault from the **All properties** view.
 
-Migrating from Notion or Roam to Obsidian gives you flexibility, but you're now responsible for how your notes are structured and found. Without a consistent schema, field names drift (`project` here, `category` there) and queries quietly miss notes. Getting this right at the start saves hours of cleanup later.
+## What is frontmatter in Obsidian?
 
-## What Is YAML Front Matter and Why Use It?
-
-YAML front matter is a structured block, wrapped in triple dashes (`---`), placed at the very top of your notes. Obsidian calls these fields [properties](https://obsidian.md/help/properties) and shows them in an editable panel above the note. Obsidian reads those keys as **Properties**: the same fields you would edit in the sidebar or in the All properties view. They behave much like Notion database properties or Roam attributes, but they live in plain text under your control.
-
-Example:
+Frontmatter is metadata stored in [YAML](https://yaml.org/) at the top of a Markdown file. It is fenced by a line of three hyphens above and below:
 
 ```yaml
 ---
+type: meeting-note
+status: draft
+created: 2026-12-05
 tags:
-  - research
-  - literature-review
-status: draft
-created: 2026-10-31
-authors:
-  - J. Smith
+  - project-alpha
+  - client
 ---
 ```
 
-Why use YAML over just inline tags? YAML is more easily parsed by plugins (like Dataview), supports complex metadata (like lists or dates), and keeps your vault interoperable for future automation or export. Obsidian's [Properties documentation](https://help.obsidian.md/Editing+and+formatting/Properties) explains how front matter maps to the Properties UI.
+Each line is a property name, a colon, a space, and a value. The note's text starts after the closing `---`. Because it is plain text in your file, the metadata travels with the note into any other Markdown tool.
 
-## Step 1: Design Your Metadata Schema Before Migration
+## Are properties and frontmatter the same thing?
 
-Before importing anything, review the metadata fields you relied on in Notion or Roam:
+Yes. Properties are Obsidian's interface for frontmatter. When you edit a property in the panel, Obsidian rewrites the YAML in the file. When you edit the YAML in source mode, the panel updates. Obsidian's [Properties help page](https://obsidian.md/help/properties) lists "frontmatter" and "YAML front matter" as aliases for the same feature.
 
-- **Tags** for topics, status, or priority
-- **Dates** (created, modified, due, reviewed)
-- **Categories** or project names
-- **People** (authors, collaborators)
-- **Custom fields** (e.g., `status: draft`, `type: meeting-note`)
+You will also see the word "metadata". It means the same data: fields about a note, rather than the note's content.
 
-Spend a few minutes deciding which fields you'll keep and what you'll name them. Consistency now prevents chaos later—if you call it `project` in some notes and `category` in others, you'll regret it when running queries. Not sure whether a field should be a tag, a property or a link? See [tagging vs Maps of Content](/blog/tagging-vs-maps-of-content-small-habit-shifts-research-obsidian).
+## How do you add frontmatter to a note?
 
-Tip: Write out your chosen fields and example values in a reference note (e.g., `meta/metadata-schema.md`). This can double as team documentation if you collaborate.
+Obsidian gives you four ways to add a property:
 
-## Step 2: Create Obsidian Templates for Consistent Metadata
+1. Press `Cmd+;` on Mac or `Ctrl+;` on Windows and Linux.
+2. Open the command palette and run **Add file property**.
+3. Choose **Add file property** from the note's More options menu (the three dots, or right-click the tab).
+4. Type `---` at the very beginning of the file.
 
-Templates are your secret weapon for enforcing clean metadata. Use the core [Templates plugin](https://obsidian.md/help/plugins/templates) to set up a note template with your properties, and keep it short ([why minimal templates work better](/blog/rethinking-templates-flexible-monday-workflow-obsidian)).
+The fourth method is where most people get stuck. The three hyphens must be on line 1, with no heading or blank line above them. If they are anywhere else, Obsidian treats them as a horizontal rule, not as frontmatter.
 
-Sample template (`Templates/Note Template.md`):
+After you add a property, a row appears with two inputs: the name and the value.
 
-```yaml
----
-tags: []
-status: draft
-created: {{date:YYYY-MM-DD}}
-authors: []
----
+## What property types does Obsidian support?
 
-# {{title}}
+Every property has a type, which controls what values it accepts and how Obsidian displays it. Click the icon next to a property name to change its type. A type applies to that property name across the whole vault, so `due` cannot be a date in one note and text in another.
 
-```
+| Type | What it stores | Example |
+| --- | --- | --- |
+| Text | One line of text, a URL or a quoted link | `source: "[[Interview notes]]"` |
+| List | Several values, one per line | `people:` then `- Maya` and `- Sam` |
+| Number | A literal integer or decimal | `rating: 4.5` |
+| Checkbox | `true` or `false` | `reviewed: true` |
+| Date | A date as YYYY-MM-DD | `created: 2026-12-05` |
+| Date & time | A date and a time | `start: 2026-12-05T10:30:00` |
+| Tags | Reserved for the `tags` property | `tags:` then `- research` |
 
-With this in place, you (and collaborators) can hit one hotkey and always begin with the right schema. The `created` field auto-fills today's date for a reliable audit trail.
+Two details from the docs are worth knowing. Text properties do not render Markdown, and a hashtag typed into a text property does not create a tag. With the Daily notes plugin on, a date property also works as a link to that day's daily note.
 
-## Step 3: Migrate and Annotate Legacy Notes
+## What are the default properties?
 
-Moving from Notion or Roam? Use Obsidian's official [Importer plugin](https://obsidian.md/help/plugins/importer) rather than a plain Markdown export. Notion's Markdown export drops data, while Importer converts pages to Markdown and maps fields to properties you can preview before importing. Whatever arrives, it rarely matches your new schema exactly, so plan a cleanup pass:
+Obsidian reserves three property names:
 
-1. **Import everything into `inbox/`** — keeps your vault tidy while you process.
-2. **Open each note and scan for key info** — topics, dates, authors, statuses.
-3. **Add YAML front matter at the top** using your template and fill in relevant fields.
-4. **Move the note to its destination folder** (e.g., `projects/`, `research/`, `meeting-notes/`). Still choosing a structure? Compare [Zettelkasten vs PARA in Obsidian](/blog/zettelkasten-vs-para-obsidian-workflow).
+- `tags` groups notes by topic and feeds the tag pane and tag search.
+- `aliases` gives a note other names, so links and search can find it by those names.
+- `cssclasses` applies CSS snippets to one note.
 
-This step is manual for many vaults, but it's your chance to upgrade and unify your metadata. Resist the urge to skip—future you will thank you. For a larger pile, see [strategies to process a backlog of unorganized notes](/blog/taming-backlog-strategies-process-unorganized-notes).
+The singular forms `tag`, `alias` and `cssclass` were deprecated in Obsidian 1.4, and support for them as default properties was dropped in Obsidian 1.9. If older notes still use them, Obsidian's Format converter can update the vault in one pass.
 
-### Speed Up with Note Companion
+Obsidian Publish adds a few more names, such as `publish`, `permalink`, `description`, `image` and `cover`. You only need those if you publish your vault.
 
-If you're staring down hundreds of notes, [Note Companion](https://www.notecompanion.ai) can take the first pass:
+## Which YAML rules trip people up?
 
-- **Organizer suggestions:** open a note and the Organizer suggests tags (your existing vault tags are listed separately from new ones) and a destination folder. Nothing is applied until you click a suggestion, so your schema stays in charge.
-- **Hands-off inbox:** move imported notes into Note Companion's inbox folder (`_NoteCompanion/Inbox` by default) and it tags, renames and files them automatically. Start with a small batch and check the results before moving the rest.
-- **Keep tags in YAML:** by default Note Companion appends tags inline at the end of the note. Turn on **Settings → Organization Preferences → Use similar tags in frontmatter** so they land in your `tags:` property instead.
-- **Fill other fields from chat:** @-mention a note in Note Companion's chat and ask it to set a property, such as `status: draft`.
+Most broken frontmatter comes from a handful of mistakes:
 
-Fields like `authors` and `status` still need your judgement, so review before you move on.
+- **Links need quotes.** Write `project: "[[Project Alpha]]"`, not `project: [[Project Alpha]]`. The same goes for each link in a list. The panel adds quotes for you, but templates and scripts do not.
+- **One name per note.** Each property name can appear only once. You cannot have two `tags` lines; put every tag in one list.
+- **A space after the colon.** `status:draft` is not the same as `status: draft`. Always use a colon followed by a space.
+- **Lists use a hyphen and a space.** Each list item goes on its own line, indented under the name and starting with `- `.
+- **No nesting in the panel.** Obsidian's help lists nested properties as not supported in the panel and suggests source mode to view them. Keep fields flat.
+- **No Markdown in values.** Properties are meant for short, atomic values. Bold, headings or multi-paragraph text belong in the note body.
 
-For when AI tagging helps and when it adds clutter after a migration, read [AI tagging in Obsidian](/blog/balancing-ai-tagging-obsidian-clarifies-versus-clutters).
+Obsidian also reads frontmatter written as JSON, then saves it as YAML. YAML is the format the docs recommend.
 
-## Step 4: Keep Metadata Clean—Automate Checks and Reviews
+## How do you search and query properties?
 
-Your vault will only stay tidy if you maintain discipline. Here's how:
+You can use properties in three places without writing code:
 
-- **Schedule a weekly (or monthly) metadata review.** Use a recurring task in Daily Notes, a calendar reminder, or an [Obsidian weekly review ritual](/blog/from-inbox-chaos-to-vault-clarity-weekly-review-obsidian-rituals).
-- **Rename a field everywhere** from the core [All properties view](https://obsidian.md/help/plugins/properties): right-click a property and rename it across the vault.
-- **Use the [Linter](https://github.com/platers/obsidian-linter) plugin** to standardize YAML formatting, insert required keys, and move inline `#tags` into YAML (its "Insert YAML attributes" and "Move tags to YAML" rules). [MetaEdit](https://github.com/chhoumann/MetaEdit) is handy for quick per-note edits.
-- **Check for empty or inconsistent fields** using Dataview queries (e.g., notes missing a `status` or `created` field). The **All properties** and Tags views help to spot near-duplicates by eye.
+- **Core search.** `[status]` finds notes that have a `status` property. `[status:draft]` finds notes where it equals `draft`. `[status:draft OR review]` matches either value, and `[status:null]` finds notes where the property exists but is empty. You can bookmark a search to reuse it.
+- **All properties view.** The Properties view core plugin lists every property in your vault with its type. Sort by name or by how often each one is used, click a property to open search with it filled in, or right-click to rename it across the vault.
+- **Bases.** The core Bases plugin builds tables and card views from properties, and you can filter, sort and edit values from the view.
 
-## Step 5: Unlock Powerful Workflows with Metadata-Driven Queries
-
-Now you can reap the rewards. With structured YAML front matter and Properties, you enable:
-
-- **Dataview dashboards:** Summarize all `status: draft` notes or find everything tagged `#research` from last month.
-- **Bookmarked searches:** Search by property (for example `[status:draft]`) and bookmark the search to reuse it.
-- **Custom review cycles:** Build your own spaced repetition or project management workflows using metadata as triggers.
-
-Example Dataview query: List all draft research notes, newest first.
+If you use the Dataview community plugin, frontmatter fields are available by name in queries. For example, this lists drafts tagged `research`, newest first:
 
 ```dataview
 TABLE status, created
@@ -142,40 +125,62 @@ WHERE status = "draft" AND contains(file.tags, "#research")
 SORT created DESC
 ```
 
-Prefer no plugins? Obsidian's core [Bases](https://obsidian.md/help/bases) plugin builds similar filtered tables from properties.
+## A starter schema you can copy
 
-## Real-World Scenario: A Researcher's Metadata Migration
+The most common problem is not syntax. It is drift: `project` in some notes and `category` in others, `Draft` here and `draft` there, so queries quietly miss notes. Pick a small set of names once and put them in a template.
 
-Meet Emma (a composite example), a graduate student with 200+ literature notes in Notion, each tagged by topic, author, and status. After importing them into Obsidian, she had notes in `inbox/` whose fields used Notion's old names and formats. Emma:
+This example starts with five fields:
 
-- Defined her YAML schema: `tags`, `authors`, `status`, `created`.
-- Built a template and pasted it atop each imported note.
-- Turned on "Use similar tags in frontmatter", then opened each note and accepted or skipped the Organizer's tag and folder suggestions.
-- Moved processed notes to `research/lit-review/`.
-- Queried for `status: draft` notes to prioritize revision using Dataview.
+| Property | Type | Example value | Answers the question |
+| --- | --- | --- | --- |
+| `type` | Text | `meeting-note` | What kind of note is this? |
+| `status` | Text | `draft` | Where is it in my workflow? |
+| `created` | Date | `2026-12-05` | When did I write it? |
+| `project` | Text (link) | `"[[Project Alpha]]"` | What does it belong to? |
+| `tags` | Tags | `client` | What topics does it cover? |
 
-Emma's weekend effort paid off: her vault is now organized, searchable, and ready for advanced workflows.
+Save it as a template with the core Templates plugin. The `{{date}}` variable fills in today's date in `YYYY-MM-DD` format when you insert the template:
 
-## Checklist: Start Your YAML Metadata Hygiene
+```yaml
+---
+type: 
+status: draft
+created: {{date}}
+project: 
+tags: []
+---
+```
 
-- [ ] List and standardize your metadata fields
-- [ ] Create a template with YAML front matter
-- [ ] Import legacy notes into `inbox/`
-- [ ] Annotate each note with structured metadata
-- [ ] Use Note Companion's Organizer or inbox folder for a first pass on tags and folders, then review
-- [ ] Move notes to correct folders
-- [ ] Set a recurring review cadence
-- [ ] Build queries and dashboards based on your metadata
+When you insert a template into a note that already has properties, Obsidian merges the two sets. Keep the template short. A good rule from forum discussions is to add a property only when a search, base or query will actually read it. For more on lean templates, see [why flexible templates beat rigid ones](/blog/rethinking-templates-flexible-monday-workflow-obsidian), and for deciding between a property, a tag and a link, see [tags vs Maps of Content](/blog/tagging-vs-maps-of-content-small-habit-shifts-research-obsidian).
 
-## Tips for Lasting Metadata Health
+## How do you keep frontmatter consistent?
 
-- Stick to a minimal, meaningful set of metadata fields to avoid clutter.
-- Use either YAML Properties or inline tags as a primary method for tags; don't mix unless you have a clear reason.
-- Choose consistent, descriptive tag names (e.g., always `#meeting-notes`, never `#meetingnote` or `#mtg`).
-- Archive or update notes as projects move forward to reflect their current state.
+A few habits keep a vault's metadata clean:
 
-## Start With Five Fields
+- **Rename, do not retype.** When two names mean the same thing, right-click one in the All properties view and rename it to the other.
+- **Review the All properties list.** Sorting by frequency shows one-off names that are probably typos.
+- **Use a linter for bulk fixes.** Obsidian does not bulk-edit properties beyond renaming, and its help points to scripts, editors and community plugins for that. The [Linter](https://github.com/platers/obsidian-linter) community plugin has rules such as **Insert YAML attributes** to add required keys and **Move tags to YAML** to pull inline tags into frontmatter.
+- **Pick a display mode.** Under **Settings → Editor → Properties in document**, choose Visible (the default), Hidden, or Source to see raw YAML.
 
-Getting metadata right is the foundation for a vault that scales. Write down five property names, put them in a template, and run one Dataview or Bases query this week to prove they work. That's the base layer of a [second brain in Obsidian](/blog/how-to-automate-your-second-brain).
+If you have a large backlog of notes with no metadata at all, process it in batches rather than all at once. [This backlog guide](/blog/taming-backlog-strategies-process-unorganized-notes) walks through a pace that works.
 
-To take the first pass on hundreds of imported notes, install [Note Companion](https://www.notecompanion.ai): drop notes in its inbox folder to have them tagged, renamed and filed, or open any note for tag and folder suggestions you approve.
+## Where Note Companion fits
+
+[Note Companion](https://www.notecompanion.ai) is an AI plugin for Obsidian desktop. It does not design your schema, but it can take some of the typing off your hands:
+
+- **Tags in frontmatter.** By default, Note Companion appends tags inline at the end of a note. Open its settings, go to **Organization Preferences** and turn on **Use similar tags in frontmatter** to send them to the `tags` property instead.
+- **Organizer suggestions.** Open a note and the Organizer suggests tags and a destination folder. It applies nothing until you click a suggestion.
+- **Inbox processing.** Notes you add to the inbox folder (default `_NoteCompanion/Inbox`) are tagged, renamed and filed automatically, as long as Inbox similar tags, Inbox auto-renaming, and Automatically move files to recommended folders stay on (they are on by default). Audio files dropped there are transcribed through Note Companion's API, which uses OpenAI by default. If you turn on Enable self-hosting, transcription goes to your own backend and the provider API keys you configure. Try a small batch first and check the results.
+- **Property edits from chat.** In Note Companion's chat, @mention a note and ask it to set or remove a property, such as `status: review`. Chat writes the change to the note's frontmatter directly, so check the result. @mentions cover files, folders and tags.
+
+What it does not do: it will not invent a schema for you, or merge duplicate properties. If you ask chat to set a field such as `project`, it writes the value the model returns, so check the result. For when automated tagging helps and when it adds clutter, read [AI tagging in Obsidian](/blog/balancing-ai-tagging-obsidian-clarifies-versus-clutters).
+
+## Moving from Notion?
+
+Use Obsidian's Importer plugin rather than a plain Markdown export. Its Notion account method connects to your workspace and converts databases into Bases, and both of its import methods show a preview of the properties it will create before the import starts. Expect to rename some fields afterwards so they match your schema.
+
+## Start with five fields
+
+Frontmatter is the base layer for everything else you do with structure in Obsidian, from a reading list to a full [second brain](/blog/how-to-automate-your-second-brain). Write down five property names, put them in a template, and run one search or base this week to prove they work.
+
+If you have a pile of notes that still need tags, install [Note Companion](https://www.notecompanion.ai), turn on Use similar tags in frontmatter, and let the Organizer suggest tags and folders you approve one note at a time.
