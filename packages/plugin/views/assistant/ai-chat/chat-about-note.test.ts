@@ -42,9 +42,14 @@ describe("chat about this note", () => {
   });
 
   it("only the chosen note is blocked as current file; other added files are not", () => {
+    addNoteToChatContext(note);
     useContextItems.getState().addFile({ ...currentFileItem("Dragged.md"), reference: "File: Dragged.md" });
+
     useContextItems.getState().setCurrentFile(currentFileItem("Dragged.md"));
     expect(useContextItems.getState().currentFile?.path).toBe("Dragged.md");
+
+    useContextItems.getState().setCurrentFile(currentFileItem(note.path));
+    expect(useContextItems.getState().currentFile).toBeNull();
   });
 
   it("does not make the note the current file afterwards (chat opens after the note is added)", () => {
