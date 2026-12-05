@@ -26,7 +26,7 @@ export const KNOWN_DEFAULT_FINGERPRINTS: Record<string, readonly string[]> = {
     "1688393cc74a04", // 092c67ec
   ],
   "mind_map.md": [
-    "1fffcfa753f75f", // f62b1317
+    "0e5f6cf8f4d130", // 062d8b80
   ],
   "quiz.md": [
     "03687b9de23402", // f20a1d0d
