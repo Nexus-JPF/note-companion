@@ -16,9 +16,10 @@ const studySource = (note: string) => stripStudyNoteLinks(stripAudioSource(note)
 /** Answer blocks in a quiz: one folded callout per question. */
 const answerBlocks = (quiz: string) => quiz.match(/^> \[!question\]- /gm) ?? [];
 
-/** The real quiz with a marker added to every explanation, the way the template now asks. */
-const withMarkers = (quiz: string, headings: string[]) => {
+/** The real quiz with its markers pointed at the given headings in turn (the fixtures hold the model's own markers). */
+const withMarkers = (rawQuiz: string, headings: string[]) => {
   let i = 0;
+  const quiz = stripSourceMarkers(rawQuiz);
   return quiz.replace(
     /(\n> \*\*[A-D]\.[^\n]*)(\n\n|\n?$)/g,
     (_m, answer: string, end: string) => `${answer}\n>\n> <!-- source: ${headings[i++ % headings.length]} -->${end}`

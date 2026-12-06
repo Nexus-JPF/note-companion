@@ -1,86 +1,102 @@
 ---
 total: 8
-topics: ["Immune System", "Vaccine Types", "Immune Memory", "Herd Immunity", "Booster Doses"]
-created: "2026-12-05"
+topics: ["Vaccines", "Adaptive Immunity", "Immune Cells", "Vaccine Types", "Herd Immunity"]
+created: "2026-12-06"
 source: "[[How Vaccines Train the Immune System 1 2]]"
 ---
 
 **1. What is the purpose of a vaccine?**
 
-- A. It gives the body a harmless preview of a pathogen so the immune system can prepare a defense.
-- B. It provides a fast, general response without immune memory.
-- C. It coordinates the immune response through helper T cells.
-- D. It destroys infected cells through killer T cells.
+- A. To give the body a harmless preview of a pathogen
+- B. To coordinate the immune response
+- C. To destroy infected cells
+- D. To bind to a specific pathogen antigen
 
 > [!question]- Show answer
-> **A.** A vaccine gives the body a harmless preview of a pathogen, allowing the immune system to build a defense before encountering the real pathogen.
+> **A.** A vaccine gives the body a harmless preview of a pathogen so the immune system can prepare a defense.
+>
+> <!-- source: Vaccines -->
 
-**2. Which immune system branch do vaccines train?**
+**2. Which immune system is slower during a first exposure but specific and capable of memory?**
 
-- A. The dendritic cell system
+- A. The innate immune system
 - B. The adaptive immune system
-- C. The innate immune system
-- D. The antibody system
+- C. Helper T cells
+- D. Dendritic cells
 
 > [!question]- Show answer
-> **B.** Vaccines train the adaptive immune system, which is specific and develops memory.
+> **B.** The adaptive immune system takes several days during a first exposure, but it is specific and has memory.
+>
+> <!-- source: Adaptive immune system -->
 
 **3. What do B cells produce?**
 
-- A. Antigens
-- B. Memory cells
-- C. Helper T cells
-- D. Antibodies
+- A. Antibodies
+- B. Antigens
+- C. Memory cells
+- D. Dendritic cells
 
 > [!question]- Show answer
-> **D.** B cells produce antibodies, which bind to specific parts of pathogens called antigens.
+> **A.** B cells produce antibodies, which bind to specific parts of pathogens called antigens.
+>
+> <!-- source: B cells and antibodies -->
 
-**4. What is the main role of helper T cells?**
+**4. What is the role of helper T cells?**
 
-- A. They produce antibodies.
-- B. They pick up and present antigens.
-- C. They coordinate the immune response.
+- A. They coordinate the immune response.
+- B. They destroy infected cells.
+- C. They produce antibodies.
+- D. They pick up and present antigens.
+
+> [!question]- Show answer
+> **A.** Helper T cells coordinate the immune response, including activating B cells.
+>
+> <!-- source: T cells -->
+
+**5. What do dendritic cells do after picking up a vaccine antigen?**
+
+- A. They present it to helper T cells.
+- B. They activate B cells.
+- C. They produce antibodies.
 - D. They destroy infected cells.
 
 > [!question]- Show answer
-> **C.** Helper T cells coordinate the immune response and activate B cells during vaccine-induced immunity.
+> **A.** Dendritic cells pick up the antigen and present it to helper T cells as part of the vaccine-trained immune response.
+>
+> <!-- source: How vaccines train the immune system -->
 
-**5. What can happen to some activated immune cells after vaccination?**
+**6. Which vaccine type uses a killed pathogen?**
 
-- A. They become memory cells.
-- B. They become antigens.
-- C. They become genetic instructions.
-- D. They become killed pathogens.
-
-> [!question]- Show answer
-> **A.** Some activated immune cells become memory cells that can survive for years and respond quickly to later infection.
-
-**6. Which feature is associated with live attenuated vaccines?**
-
-- A. They are safer for people with severely weakened immune systems.
-- B. They usually provide strong, long-lasting protection.
-- C. They deliver genetic instructions that break down within days.
-- D. They often require booster doses.
+- A. Live attenuated
+- B. Inactivated
+- C. Subunit
+- D. Messenger RNA
 
 > [!question]- Show answer
-> **B.** Live attenuated vaccines use a weakened version of a pathogen and usually provide strong, long-lasting protection.
+> **B.** Inactivated vaccines use a killed pathogen.
+>
+> <!-- source: Main vaccine types -->
 
-**7. Why does measles have a herd-immunity threshold of about 95%?**
+**7. What determines the required herd-immunity threshold?**
 
-- A. Measles uses only a piece of a pathogen.
-- B. Measles requires booster doses.
-- C. Measles is extremely contagious.
-- D. Measles mutates often.
+- A. How contagious the disease is
+- B. How long antibodies survive
+- C. How quickly messenger RNA breaks down
+- D. Whether the pathogen changes
 
 > [!question]- Show answer
-> **C.** Measles is extremely contagious, so about 95% of people need to be immune to prevent it from spreading easily.
+> **A.** The required herd-immunity threshold depends on how contagious the disease is.
+>
+> <!-- source: Herd immunity examples -->
 
 **8. Why is the influenza vaccine updated every year?**
 
-- A. The pathogen can no longer spread easily through the population.
-- B. Antibody levels naturally decline over time.
-- C. The vaccine uses a killed pathogen.
-- D. Influenza mutates often.
+- A. Antibody levels naturally decline over time.
+- B. Influenza mutates often.
+- C. The pathogen can no longer spread easily.
+- D. Messenger RNA breaks down within days.
 
 > [!question]- Show answer
-> **D.** Influenza mutates often, so the vaccine is updated every year.
+> **B.** Influenza mutates often, so the flu vaccine is updated every year.
+>
+> <!-- source: Why booster doses exist -->
