@@ -9,10 +9,18 @@
  * question stays: a link problem never costs a question.
  */
 
-/** A marker line as the template asks for it. Matched leniently on spacing and case. */
-const MARKER_LINE = /^[ \t]*<!--[ \t]*source[ \t]*:([^\n]*?)-->[ \t]*(?:\n|$)/gim;
+/**
+ * A marker line as the template asks for it, inside the answer callout
+ * (`> <!-- source: Memory cells -->`) or bare, as the `<details>` quiz wrote
+ * it. Matched leniently on spacing and case. Group 1 is the empty `>` line
+ * above it, if any, group 2 the `>` prefix, group 3 the heading it names.
+ */
+const MARKER_LINE = /(^[ \t]*>[ \t]*\n)?^([ \t]*(?:>[ \t]*)*)<!--[ \t]*source[ \t]*:([^\n]*?)-->[ \t]*(?:\n|$)/gim;
 /** Anything that still looks like a marker after the pass above (inline or unclosed; never reaches past the end of its own line). */
 const STRAY_MARKER = /<!--[ \t]*source\b[^\n]*?(?:-->|$)/gim;
+
+/** What the marker line's prefix is replaced by: the callout's `> ` when it had one, nothing otherwise. */
+const quotePrefix = (prefix: string): string => (prefix.includes(">") ? "> " : "");
 
 /** Icon before the link. No word, so a quiz in any language reads the same. */
 export const SOURCE_LINK_ICON = "🔗";
@@ -124,14 +132,15 @@ export function linkQuizSources(
   sourceBasename: string
 ): { content: string; stats: SourceLinkStats } {
   const stats: SourceLinkStats = { kept: 0, dropped: 0 };
-  const linked = content.replace(MARKER_LINE, (_line, named: string) => {
+  const linked = content.replace(MARKER_LINE, (_line, gap: string | undefined, prefix: string, named: string) => {
     const link = sourceLinkFor(named, headings, sourceBasename);
     if (!link) {
+      // The empty `>` line that separated the marker from the explanation goes with it.
       stats.dropped++;
       return "";
     }
     stats.kept++;
-    return `${SOURCE_LINK_ICON} ${link}\n`;
+    return `${gap ?? ""}${quotePrefix(prefix)}${SOURCE_LINK_ICON} ${link}\n`;
   });
   const out = linked.replace(STRAY_MARKER, () => {
     stats.dropped++;

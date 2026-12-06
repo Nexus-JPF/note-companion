@@ -100,12 +100,24 @@ export function withStudyLimits(instructions: string, template: string, source: 
 const LETTERS = ["A", "B", "C", "D"] as const;
 
 /**
+ * The opening of a quiz answer block: the collapsed callout the template asks
+ * for, or the `<details>` block earlier templates wrote (kept so a vault that
+ * still holds an older or edited quiz template is shuffled and linked too).
+ */
+const ANSWER_OPEN = String.raw`\n\n(?:> \[!\w+\][+-]?[^\n]*\n> |<details[^\n]*>\n<summary>[^\n]*<\/summary>\n\n)`;
+
+/**
  * One quiz question as the quiz template writes it: heading, four options
  * A to D, then the answer block whose first line starts with the correct
  * letter. Anything that does not match this shape exactly is left alone.
  */
-const QUIZ_QUESTION =
-  /(^\*\*\d+\.[^\n]*\*\*\n\n)((?:- [A-D]\. [^\n]*\n){3}- [A-D]\. [^\n]*)(\n\n<details[^\n]*>\n<summary>[^\n]*<\/summary>\n\n)\*\*([A-D])\./gm;
+const QUIZ_QUESTION = new RegExp(
+  String.raw`(^\*\*\d+\.[^\n]*\*\*\n\n)((?:- [A-D]\. [^\n]*\n){3}- [A-D]\. [^\n]*)(${ANSWER_OPEN})\*\*([A-D])\.`,
+  "gm"
+);
+
+/** A callout left unfolded (`+` or no sign) would show every answer, so the plugin writes the quiz callout as `question`, folded. */
+const FOLDED_QUESTION_CALLOUT = "[!question]-";
 
 const shuffled = <T>(items: T[], random: () => number): T[] => {
   const out = [...items];
@@ -146,7 +158,8 @@ export function shuffleQuizOptions(content: string, random: () => number = Math.
     const reordered = [...wrong.slice(0, slot), correctText, ...wrong.slice(slot)];
 
     const rebuilt = reordered.map((text, i) => `- ${LETTERS[i]}. ${text}`).join("\n");
-    return `${heading}${rebuilt}${details}**${LETTERS[slot]}.`;
+    const opening = details.replace(/\[!\w+\][+-]?/, FOLDED_QUESTION_CALLOUT);
+    return `${heading}${rebuilt}${opening}**${LETTERS[slot]}.`;
   });
 }
 
@@ -156,7 +169,7 @@ export function shuffleQuizOptions(content: string, random: () => number = Math.
  * content that is not a quiz. Logged so a change in the model's output shows up.
  */
 export function countSkippedQuizQuestions(content: string): number {
-  const blocks = (content.match(/<details class="quiz-answer"/g) ?? []).length;
+  const blocks = (content.match(/<details class="quiz-answer"|^> \[!question\]/gm) ?? []).length;
   return Math.max(0, blocks - [...content.matchAll(QUIZ_QUESTION)].length);
 }
 

@@ -158,12 +158,8 @@ total: 1
 - C. L’immunité générale
 - D. L’immunité sans mémoire
 
-<details class="quiz-answer">
-<summary>Show answer</summary>
-
-**B.** L’immunité adaptative.
-
-</details>
+> [!question]- Show answer
+> **B.** L’immunité adaptative.
 `;
 
   it("reorders the options but keeps the right answer, and links it as a quiz", async () => {

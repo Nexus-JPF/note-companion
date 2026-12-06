@@ -123,7 +123,7 @@ describe("createStudyNote on a note built like the pipeline builds it", () => {
     const formatted = `# Vaccines\n\n## Summary\n${"Vaccines train the adaptive immune system. ".repeat(20)}\n\n## Key concepts\n\n### Memory cells\n\nThey survive for years.\n\n## Questions to review\n\n### Not a concept`;
     const note = buildNoteLikeThePipeline({ formatted, backupPath: "Backups/lecture", tags: ["#vaccines"] });
     const question = (n: number, marker: string) =>
-      `**${n}. Q${n}?**\n\n- A. a\n- B. b\n- C. c\n- D. d\n\n<details class="quiz-answer">\n<summary>Show answer</summary>\n\n**A.** Because.\n\n${marker}\n\n</details>`;
+      `**${n}. Q${n}?**\n\n- A. a\n- B. b\n- C. c\n- D. d\n\n> [!question]- Show answer\n> **A.** Because.\n>\n> ${marker}`;
     const quiz = `---\ntotal: 3\n---\n\n${question(1, "<!-- source: Memory cells -->")}\n\n${question(2, "<!-- source: Summary -->")}\n\n${question(3, "<!-- source: Not a concept -->")}`;
     const { plugin, source, files } = setup(note, quiz);
 
@@ -132,7 +132,10 @@ describe("createStudyNote on a note built like the pipeline builds it", () => {
     const out = files.get("Research/Immunity - Quiz.md")!;
     expect(out).toContain("🔗 [[Immunity#Memory cells]]");
     expect(out.match(/🔗/g)).toHaveLength(1);
-    expect(out.match(/<details class="quiz-answer"/g)).toHaveLength(3);
+    expect(out.match(/^> \[!question\]- Show answer$/gm)).toHaveLength(3);
+    expect(out).toContain("> 🔗 [[Immunity#Memory cells]]");
+    // A dropped link leaves no empty ">" line dangling at the end of its callout.
+    expect(out).not.toMatch(/<details|^>[ \t]*\n\n/m);
     expect(out).not.toContain("<!--");
   });
 });

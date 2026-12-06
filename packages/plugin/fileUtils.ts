@@ -421,7 +421,7 @@ Rules:
 }
 
 function getQuizTemplateContent(): string {
-  return `Please create an Obsidian note with a multiple-choice quiz, using native Obsidian markdown and HTML. The note must include:
+  return `Please create an Obsidian note with a multiple-choice quiz, using native Obsidian markdown and callouts. The note must include:
 
 1. Frontmatter (at the top) with the following properties:
 
@@ -440,14 +440,10 @@ created: "{{current date in YYYY-MM-DD format}}"
 - C. {{option}}
 - D. {{option}}
 
-<details class="quiz-answer">
-<summary>{{"Show answer" in the language of the content}}</summary>
-
-**{{correct letter}}.** {{one or two sentences saying why}}
-
-<!-- source: {{heading}} -->
-
-</details>
+> [!question]- {{"Show answer" in the language of the content}}
+> **{{correct letter}}.** {{one or two sentences saying why}}
+>
+> <!-- source: {{heading}} -->
 
 **Instructions:**
 
@@ -467,7 +463,7 @@ created: "{{current date in YYYY-MM-DD format}}"
 - Number the questions from 1, in order. Mix topics and difficulty rather than following the order of the content.
 - Extract 3-7 main topics or themes from the content for the topics array in frontmatter.
 - Write the whole quiz in the same language as the content: the topics, the questions, the four options, the explanations and the answer label. If the content is in English, write everything in English; if it is in another language, use that language everywhere. Never switch language between the content and the quiz.
-- The line <!-- source: {{heading}} --> names the section the fact comes from. It is read by the plugin, which turns it into a link, so keep it exactly in that form, on its own line between blank lines, and never translate the word "source". For the heading, copy the text of the closest heading of level 3 or deeper (a line starting with ### or ####) above the place where the content states the fact, letter for letter and without the # signs. Never use the title, Summary, Questions to review, Open questions or Assignments, and never invent or reword a heading: those repeat the other sections instead of being where the fact is stated. If no such heading sits above the fact, leave the line out of that question.
+- The line > <!-- source: {{heading}} --> names the section the fact comes from. It is read by the plugin, which turns it into a link, so keep it exactly in that form, as the last line of the answer block after one empty "> " line, and never translate the word "source". For the heading, copy the text of the closest heading of level 3 or deeper (a line starting with ### or ####) above the place where the content states the fact, letter for letter and without the # signs. Never use the title, Summary, Questions to review, Open questions or Assignments, and never invent or reword a heading: those repeat the other sections instead of being where the fact is stated. If no such heading sits above the fact, leave the line out of that question.
 - Do not add [[internal links]], "see also" or "related" lines.
 - Do not use code blocks or markdown code formatting in the output.
 - Total is a number without quotes and equals the number of questions you wrote. Created is a string in quotes in the format "YYYY-MM-DD". Topics is an array: topics: ["Topic 1", "Topic 2", "Topic 3"].
@@ -487,14 +483,10 @@ created: "2025-01-09"
 - C. Cytosine
 - D. Guanine
 
-<details class="quiz-answer">
-<summary>Show answer</summary>
-
-**B.** RNA contains uracil where DNA contains thymine.
-
-<!-- source: RNA and DNA -->
-
-</details>
+> [!question]- Show answer
+> **B.** RNA contains uracil where DNA contains thymine.
+>
+> <!-- source: RNA and DNA -->
 
 **2. What is the main function of mitochondria?**
 
@@ -503,24 +495,19 @@ created: "2025-01-09"
 - C. They digest worn-out cell parts
 - D. They produce ATP through cellular respiration
 
-<details class="quiz-answer">
-<summary>Show answer</summary>
-
-**D.** Mitochondria are the organelles that produce ATP through cellular respiration.
-
-<!-- source: Mitochondria -->
-
-</details>
+> [!question]- Show answer
+> **D.** Mitochondria are the organelles that produce ATP through cellular respiration.
+>
+> <!-- source: Mitochondria -->
 
 Important Notes:
 - ALWAYS include the frontmatter with total, topics and created date.
-- The answer label in the summary tag is "Show answer" translated into the language of the content, and it is the same for every question.
+- The answer label, the text after "> [!question]- ", is "Show answer" translated into the language of the content, and it is the same for every question. Keep the "-" after "[!question]": it keeps the answer hidden until the label is clicked.
 - Output only the frontmatter and the questions: no list of facts, no headings, no commentary before, between or after the questions.
-- Output the actual HTML tags directly (NOT inside markdown code blocks) and make sure every tag is closed.
-- Leave a blank line after the summary tag and before the closing details tag, and a blank line between questions.
+- Write the answer block directly (NOT inside a markdown code block). Every line of it starts with ">", including the empty line before the source line. Leave one blank line, without ">", after the answer block and between questions.
 - If content is very long, focus on the most important concepts.
 - Maintain the original meaning and accuracy of the source material.
-- This format works natively in Obsidian without requiring any plugins: the answer is revealed by clicking the answer label.`;
+- This format works natively in Obsidian without requiring any plugins: the answer is a collapsed callout, revealed by clicking the answer label, in reading mode and in live preview.`;
 }
 
 function getMindMapTemplateContent(): string {
@@ -546,7 +533,7 @@ Rules:
 }
 
 function getFlashCardsTemplateContent(): string {
-  return `Please create an Obsidian note with interactive flashcards using native Obsidian HTML features. The note must include:
+  return `Please create an Obsidian note with interactive flashcards using native Obsidian callouts. The note must include:
 
 1. Frontmatter (at the top) with the following properties:
 
@@ -560,7 +547,7 @@ created: "{{current date in YYYY-MM-DD format}}"
 
 ---
 
-2. Interactive flashcards using HTML details/summary tags (below the frontmatter).
+2. Interactive flashcards using collapsed callouts (below the frontmatter).
 
 **Instructions:**
 
@@ -584,11 +571,10 @@ created: "{{current date in YYYY-MM-DD format}}"
 - Total should be a number without quotes
 - Created should be a string in quotes with format "YYYY-MM-DD"
 
-- Format each flashcard using HTML details/summary tags:
-  - Each flashcard must be a separate <details> block with class="flashcard"
-  - The <summary> tag must have class="flashcard-question" and contain the question
-  - The answer must be wrapped in <div class="flashcard-answer">
-  - Leave a blank line after </summary> and before </details> for proper spacing
+- Format each flashcard as a collapsed callout:
+  - The first line is "> [!question]- " followed by the question, on one line. Keep the "-" after "[!question]": it keeps the answer hidden until the question is clicked.
+  - The answer starts on the next line. Every line of the callout starts with ">", including empty lines between paragraphs and list items.
+  - Leave one blank line, without ">", after the callout and between flashcards
   - Answers can include markdown formatting (bold, italic, lists, etc.)
   - Answers can span multiple paragraphs
 
@@ -617,41 +603,17 @@ created: "2025-01-09"
 
 ---
 
-<details class="flashcard">
-<summary class="flashcard-question">What is the primary function of mitochondria?</summary>
+> [!question]- What is the primary function of mitochondria?
+> Mitochondria are organelles that produce ATP (adenosine triphosphate) through cellular respiration.
 
-<div class="flashcard-answer">
+> [!question]- Which base does RNA use in place of thymine?
+> **Uracil**. DNA contains thymine, while RNA contains uracil.
 
-Mitochondria are organelles that produce ATP (adenosine triphosphate) through cellular respiration.
-
-</div>
-
-</details>
-
-<details class="flashcard">
-<summary class="flashcard-question">Which base does RNA use in place of thymine?</summary>
-
-<div class="flashcard-answer">
-
-**Uracil**. DNA contains thymine, while RNA contains uracil.
-
-</div>
-
-</details>
-
-<details class="flashcard">
-<summary class="flashcard-question">What are the two stages of photosynthesis, in order?</summary>
-
-<div class="flashcard-answer">
-
-Photosynthesis occurs in two stages:
-
-1. **Light-dependent reactions**: Chlorophyll absorbs light energy, splits water molecules, and produces ATP and NADPH
-2. **Calvin cycle**: Uses ATP and NADPH to convert carbon dioxide into glucose
-
-</div>
-
-</details>
+> [!question]- What are the two stages of photosynthesis, in order?
+> Photosynthesis occurs in two stages:
+>
+> 1. **Light-dependent reactions**: Chlorophyll absorbs light energy, splits water molecules, and produces ATP and NADPH
+> 2. **Calvin cycle**: Uses ATP and NADPH to convert carbon dioxide into glucose
 
 Important Notes:
 - ALWAYS include frontmatter with total, topics, and created date
@@ -659,8 +621,7 @@ Important Notes:
 - Topics should be an array: topics: ["Topic 1", "Topic 2", "Topic 3"]
 - Created should be a string in quotes: created: "2025-01-09"
 - Total should be a number without quotes: total: 15
-- Use proper HTML syntax - ensure all tags are properly closed
-- Output the actual HTML tags directly (NOT inside markdown code blocks)
+- Output the callouts directly (NOT inside markdown code blocks), each line starting with ">"
 - Output only the frontmatter and the cards: no list of facts, no headings, no commentary before, between or after the cards
 - Each flashcard should be separated by a blank line for readability
 - **RANDOMIZE THE ORDER: Mix topics, difficulty levels, and question types - do not follow source material order**
@@ -670,7 +631,7 @@ Important Notes:
 - If content is technical, ensure definitions are clear
 - Maintain the original meaning and accuracy of the source material
 - All flashcards will be in one note - users can click to reveal answers
-- This format works natively in Obsidian without requiring any plugins`;
+- This format works natively in Obsidian without requiring any plugins: the answer is a collapsed callout, in reading mode and in live preview`;
 }
 
 export async function ensureFolderExists(app: App, folderPath: string) {

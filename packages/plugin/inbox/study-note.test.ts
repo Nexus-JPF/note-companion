@@ -290,12 +290,8 @@ created: "2026-11-24"
 - C. L’immunité générale
 - D. L’immunité sans mémoire
 
-<details class="quiz-answer">
-<summary>Show answer</summary>
-
-**B.** Les vaccins entraînent principalement l’immunité adaptative, qui est spécifique et possède une mémoire.
-
-</details>
+> [!question]- Show answer
+> **B.** Les vaccins entraînent principalement l’immunité adaptative, qui est spécifique et possède une mémoire.
 
 **2. Qu’est-ce qu’un vaccin ?**
 
@@ -304,12 +300,8 @@ created: "2026-11-24"
 - C. Une réponse rapide et générale du système immunitaire
 - D. Une protéine qui se lie à un antigène précis
 
-<details class="quiz-answer">
-<summary>Show answer</summary>
-
-**B.** Un vaccin présente au corps un aperçu inoffensif d’un agent pathogène afin de préparer le système immunitaire.
-
-</details>
+> [!question]- Show answer
+> **B.** Un vaccin présente au corps un aperçu inoffensif d’un agent pathogène afin de préparer le système immunitaire.
 
 **3. Quel est le rôle des lymphocytes B ?**
 
@@ -318,17 +310,13 @@ created: "2026-11-24"
 - C. Ils produisent des anticorps liés à des antigènes précis
 - D. Ils coordonnent toute la réponse immunitaire
 
-<details class="quiz-answer">
-<summary>Show answer</summary>
-
-**C.** Les lymphocytes B fabriquent des anticorps qui se lient à un antigène précis de l’agent pathogène.
-
-</details>
+> [!question]- Show answer
+> **C.** Les lymphocytes B fabriquent des anticorps qui se lient à un antigène précis de l’agent pathogène.
 `;
 
 /** Each question as { options by letter, correct letter, correct text }, read from the note the way a student would. */
 function readQuiz(content: string) {
-  return [...content.matchAll(/((?:- [A-D]\. [^\n]*\n){3}- [A-D]\. [^\n]*)[\s\S]*?\n\*\*([A-D])\./g)].map(m => {
+  return [...content.matchAll(/((?:- [A-D]\. [^\n]*\n){3}- [A-D]\. [^\n]*)[\s\S]*?\n(?:> )?\*\*([A-D])\./g)].map(m => {
     const options = m[1].split("\n").map(line => line.replace(/^- [A-D]\. /, ""));
     return { options, letter: m[2], correct: options["ABCD".indexOf(m[2])] };
   });
@@ -354,9 +342,9 @@ describe("shuffleQuizOptions", () => {
     });
 
     const text = shuffleQuizOptions(REAL_QUIZ, seeded(1));
-    expect(text.split("\n").filter(l => !/^- [A-D]\. /.test(l) && !/^\*\*[A-D]\./.test(l)))
-      .toEqual(REAL_QUIZ.split("\n").filter(l => !/^- [A-D]\. /.test(l) && !/^\*\*[A-D]\./.test(l)));
-    expect(text).toContain("<summary>Show answer</summary>");
+    expect(text.split("\n").filter(l => !/^- [A-D]\. /.test(l) && !/^(> )?\*\*[A-D]\./.test(l)))
+      .toEqual(REAL_QUIZ.split("\n").filter(l => !/^- [A-D]\. /.test(l) && !/^(> )?\*\*[A-D]\./.test(l)));
+    expect(text).toContain("> [!question]- Show answer\n> **");
   });
 
   it("keeps the explanation text after the letter", () => {
@@ -399,6 +387,39 @@ describe("shuffleQuizOptions", () => {
     expect(finishStudyContent(cards, "flash_cards")).toBe(cards);
     const out = finishStudyContent(REAL_QUIZ, "Templates/quiz.md", { random: seeded(2) });
     expect(readQuiz(out).map(q => q.correct)).toEqual(before.map(q => q.correct));
+  });
+});
+
+describe("a quiz written with <details>, as earlier templates did", () => {
+  /** The same quiz in the old layout, which a vault with an older or edited quiz template still produces. */
+  const OLD_QUIZ = REAL_QUIZ.replace(
+    /> \[!question\]- Show answer\n((?:>.*\n?)+)/g,
+    (_m, body: string) =>
+      `<details class="quiz-answer">\n<summary>Show answer</summary>\n\n${body.replace(/^> ?/gm, "").trimEnd()}\n\n</details>\n`
+  );
+
+  it("is still shuffled, keeping every correct answer and the <details> block", () => {
+    expect(OLD_QUIZ).toContain('<details class="quiz-answer">');
+    const out = shuffleQuizOptions(OLD_QUIZ, seeded(4));
+    expect(readQuiz(out).map(q => q.correct)).toEqual(readQuiz(OLD_QUIZ).map(q => q.correct));
+    expect(out).toContain("<summary>Show answer</summary>");
+    expect(countSkippedQuizQuestions(OLD_QUIZ)).toBe(0);
+  });
+});
+
+describe("the answer callout", () => {
+  it("is always written as a folded question callout, so no answer is shown by default", () => {
+    for (const header of ["> [!question]+ Show answer", "> [!question] Show answer", "> [!note]- Show answer", "> [!faq]+ Réponse"]) {
+      const quiz = REAL_QUIZ.replace(/> \[!question\]- Show answer/g, header);
+      const out = shuffleQuizOptions(quiz, seeded(2));
+      expect(out.match(/^> \[!question\]- /gm)).toHaveLength(3);
+      expect(out).not.toMatch(/\[!(note|faq)\]|\[!question\][+ ]/);
+    }
+  });
+
+  it("keeps the label the model wrote, in the language of the content", () => {
+    const out = shuffleQuizOptions(REAL_QUIZ.replace(/Show answer/g, "Afficher la réponse"), seeded(2));
+    expect(out).toContain("> [!question]- Afficher la réponse\n> **");
   });
 });
 
