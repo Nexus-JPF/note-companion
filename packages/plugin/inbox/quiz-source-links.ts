@@ -108,7 +108,9 @@ export function sourceLinkFor(named: string, headings: string[], sourceBasename:
   return heading ? `[[${sourceBasename}#${heading}]]` : null;
 }
 
-const collapseBlankLines = (text: string): string => text.replace(/\n{3,}/g, "\n\n");
+/** Collapses blank-line runs and drops empty `>` lines left at the end of a callout where a marker was removed. */
+const collapseBlankLines = (text: string): string =>
+  text.replace(/(?:\n>[ \t]*)+(?=\n\n|\n?$)/g, "").replace(/\n{3,}/g, "\n\n");
 
 /** The content without any source marker. */
 export function stripSourceMarkers(content: string): string {

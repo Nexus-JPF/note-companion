@@ -198,6 +198,10 @@ describe("a marker can never reach the note", () => {
     expect(content).toContain("> **B.** Why.");
     expect(content).toContain("\n\n**2. Next?**");
   });
+  it("leaves no empty '>' line when the marker was unclosed and only its text could be removed", () => {
+    const { content } = linkQuizSources("> **B.** Why.\n>\n> <!-- source: Memory cells\n\n**2.**", headings, "L");
+    expect(content).toBe("> **B.** Why.\n\n**2.**");
+  });
   it("keeps the link inside the callout and writes nothing else around it", () => {
     const { content } = linkQuizSources("> **B.** Why.\n>\n> <!-- source: memory cells -->\n\n**2.**", headings, "Lecture");
     expect(content).toBe("> **B.** Why.\n>\n> 🔗 [[Lecture#Memory cells]]\n\n**2.**");

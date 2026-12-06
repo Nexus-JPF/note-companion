@@ -14,6 +14,7 @@ import {
   STUDY_FORMATS,
   resolveStudyTemplate,
   shuffleQuizOptions,
+  endAnswerCallouts,
   studyNoteSource,
   studyNoteBasename,
   studyNoteLabel,
@@ -408,6 +409,13 @@ describe("a quiz written with <details>, as earlier templates did", () => {
 });
 
 describe("the answer callout", () => {
+  it("is closed by a blank line even when the model ran the next question straight after it", () => {
+    const glued = REAL_QUIZ.replace(/\n\n(\*\*[23]\.)/g, "\n$1");
+    expect(glued).not.toBe(REAL_QUIZ);
+    expect(endAnswerCallouts(glued)).toBe(REAL_QUIZ);
+    expect(finishStudyContent(glued, "quiz", { random: seeded(2) })).toMatch(/\n\n\*\*2\./);
+  });
+
   it("is always written as a folded question callout, so no answer is shown by default", () => {
     for (const header of ["> [!question]+ Show answer", "> [!question] Show answer", "> [!note]- Show answer", "> [!faq]+ Réponse"]) {
       const quiz = REAL_QUIZ.replace(/> \[!question\]- Show answer/g, header);
@@ -427,6 +435,10 @@ describe("countSkippedQuizQuestions", () => {
   it("is zero when every question matches the template shape or the content is not a quiz", () => {
     expect(countSkippedQuizQuestions(REAL_QUIZ)).toBe(0);
     expect(countSkippedQuizQuestions('<details class="flashcard"><summary>Q</summary>A</details>')).toBe(0);
+  });
+
+  it("does not count flashcard callouts, which use the same header", () => {
+    expect(countSkippedQuizQuestions("> [!question]- What is X?\n> **Uracil**. It is X.\n\n> [!question]- Why?\n> Because.")).toBe(0);
   });
 
   it("counts the questions the shuffle cannot read", () => {
