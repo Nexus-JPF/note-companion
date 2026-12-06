@@ -35,6 +35,14 @@ describe("citableHeadings", () => {
       expect(headings).not.toContain(h);
   });
 
+  it("keeps characters inside a word, so the link still resolves", () => {
+    expect(citableHeadings("### snake_case and a=b\n### _wrapped_ and ==marked== and ~~gone~~ and `code`")).toEqual([
+      "snake_case and a=b",
+      "wrapped and marked and gone and code",
+    ]);
+    expect(sourceLinkFor("snake_case", ["snake_case"], "N")).toBe("[[N#snake_case]]");
+  });
+
   it("skips headings nested under Questions to review, in English and French", () => {
     expect(citableHeadings("## Key concepts\n### A\n## Questions to review\n### B\n## Details\n### C")).toEqual(["A", "C"]);
     expect(citableHeadings("## Questions à réviser\n### B\n## Détails\n### C")).toEqual(["C"]);
@@ -129,6 +137,20 @@ describe("finishStudyContent on the real quizzes", () => {
     });
     expect(out).not.toContain("<!--");
     expect(out).not.toContain("🔗");
+  });
+
+  it("reports a linking failure and still returns the questions without markers", () => {
+    const onError = jest.fn();
+    const out = finishStudyContent(withMarkers(EN_QUIZ, ["Memory cells"]), "quiz", Math.random, {
+      source: studySource(EN_NOTE),
+      get sourceBasename(): string {
+        throw new Error("boom");
+      },
+      onError,
+    } as never);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(out).not.toContain("<!--");
+    expect(out.match(/<details class="quiz-answer"/g)).toHaveLength(EN_QUIZ.match(/<details class="quiz-answer"/g)!.length);
   });
 
   it("leaves other templates untouched", () => {

@@ -175,6 +175,8 @@ export interface QuizSourceContext {
   source: string;
   sourceBasename: string;
   onLinks?: (stats: SourceLinkStats) => void;
+  /** Called when linking threw and the markers were stripped instead. */
+  onError?: (error: unknown) => void;
 }
 
 /**
@@ -200,7 +202,8 @@ export function finishStudyContent(
     );
     quizSource?.onLinks?.(stats);
     return linked;
-  } catch {
+  } catch (error) {
+    quizSource?.onError?.(error);
     return stripSourceMarkers(shuffledContent);
   }
 }

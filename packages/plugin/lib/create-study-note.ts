@@ -63,6 +63,8 @@ export async function createStudyNote(
   const content = finishStudyContent(cleaned, template, Math.random, {
     source,
     sourceBasename: sourceFile.basename,
+    onError: error =>
+      logger.warn("Quiz source links failed; questions kept without links", { file: sourceFile.path, error }),
     onLinks: ({ kept, dropped }) => {
       if (kept + dropped > 0) logger.info("Quiz source links", { file: sourceFile.path, kept, dropped });
     },

@@ -23,19 +23,27 @@ const HEADING = /^(#{1,6})[ \t]+(.+?)[ \t]*#*[ \t]*$/;
 /** Characters Obsidian drops or breaks inside a heading link. */
 const LINK_BREAKERS = /[#^[\]|]/g;
 
-/** A heading's text as plain words: wikilinks, markdown links, emphasis and code marks removed. */
+/**
+ * A heading's text as plain words, as it goes after `#` in a link: wikilinks,
+ * markdown links and emphasis marks removed, and the characters Obsidian
+ * breaks on replaced by a space. Underscores, tildes and equals signs inside
+ * a word are kept (`snake_case`), since only the wrapping marks are emphasis.
+ */
 function plainHeading(raw: string): string {
   return raw
     .replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, "$2")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[*_`~=]+/g, "")
+    .replace(/[*`]+|~{2,}|={2,}/g, "")
+    .replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, "")
     .replace(LINK_BREAKERS, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
+const fold = (text: string): string => text.normalize("NFC").toLocaleLowerCase();
+
 /** What two headings are compared on: plain words, NFC, case-folded. */
-const comparable = (raw: string): string => plainHeading(raw).normalize("NFC").toLocaleLowerCase();
+const comparable = (raw: string): string => fold(plainHeading(raw));
 
 /**
  * Level 2 sections of the lecture template that repeat or follow the content,
@@ -76,7 +84,7 @@ export function citableHeadings(source: string): string[] {
     if (!match) continue;
     const text = plainHeading(match[2]);
     if (match[1].length <= 2) {
-      excluded = match[1].length === 2 && NON_SOURCE_SECTIONS.has(text.normalize("NFC").toLocaleLowerCase());
+      excluded = match[1].length === 2 && NON_SOURCE_SECTIONS.has(fold(text));
       continue;
     }
     if (text && !excluded) out.push(text);
@@ -92,9 +100,11 @@ export function sourceLinkFor(named: string, headings: string[], sourceBasename:
   return heading ? `[[${sourceBasename}#${heading}]]` : null;
 }
 
+const collapseBlankLines = (text: string): string => text.replace(/\n{3,}/g, "\n\n");
+
 /** The content without any source marker. */
 export function stripSourceMarkers(content: string): string {
-  return content.replace(MARKER_LINE, "").replace(STRAY_MARKER, "").replace(/\n{3,}/g, "\n\n");
+  return collapseBlankLines(content.replace(MARKER_LINE, "").replace(STRAY_MARKER, ""));
 }
 
 /** Counts of what happened to the markers, to log how well the model follows the rule. */
@@ -127,5 +137,5 @@ export function linkQuizSources(
     stats.dropped++;
     return "";
   });
-  return { content: out.replace(/\n{3,}/g, "\n\n"), stats };
+  return { content: collapseBlankLines(out), stats };
 }
