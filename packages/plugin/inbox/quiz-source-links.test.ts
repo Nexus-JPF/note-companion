@@ -83,10 +83,9 @@ describe("finishStudyContent on the real quizzes", () => {
   const run = (quiz: string, note: string, base: string, headings: string[]) => {
     const marked = withMarkers(quiz, headings);
     const stats = { kept: 0, dropped: 0 };
-    const out = finishStudyContent(marked, "quiz", () => 0.3, {
-      source: studySource(note),
-      sourceBasename: base,
-      onLinks: s => Object.assign(stats, s),
+    const out = finishStudyContent(marked, "quiz", {
+      random: () => 0.3,
+      quizSource: { source: studySource(note), sourceBasename: base, onLinks: s => Object.assign(stats, s) },
     });
     return { out, stats };
   };
@@ -121,9 +120,8 @@ describe("finishStudyContent on the real quizzes", () => {
 
   it("survives the option shuffle: the marker stays with its own question", () => {
     const quiz = withMarkers(EN_QUIZ, ["Vaccines", "Memory cells", "Herd immunity"]);
-    const out = finishStudyContent(quiz, "quiz", Math.random, {
-      source: studySource(EN_NOTE),
-      sourceBasename: "L",
+    const out = finishStudyContent(quiz, "quiz", {
+      quizSource: { source: studySource(EN_NOTE), sourceBasename: "L" },
     });
     const links = [...out.matchAll(/🔗 \[\[L#([^\]]+)\]\]/g)].map(m => m[1]);
     expect(links.slice(0, 3)).toEqual(["Vaccines", "Memory cells", "Herd immunity"]);
@@ -131,9 +129,8 @@ describe("finishStudyContent on the real quizzes", () => {
 
   it("removes markers when the model was given the transcript (no headings)", () => {
     const quiz = withMarkers(EN_QUIZ, ["Memory cells"]);
-    const out = finishStudyContent(quiz, "quiz", Math.random, {
-      source: "Spoken words only, no headings. ".repeat(20),
-      sourceBasename: "L",
+    const out = finishStudyContent(quiz, "quiz", {
+      quizSource: { source: "Spoken words only, no headings. ".repeat(20), sourceBasename: "L" },
     });
     expect(out).not.toContain("<!--");
     expect(out).not.toContain("🔗");
@@ -141,13 +138,15 @@ describe("finishStudyContent on the real quizzes", () => {
 
   it("reports a linking failure and still returns the questions without markers", () => {
     const onError = jest.fn();
-    const out = finishStudyContent(withMarkers(EN_QUIZ, ["Memory cells"]), "quiz", Math.random, {
-      source: studySource(EN_NOTE),
-      get sourceBasename(): string {
-        throw new Error("boom");
-      },
-      onError,
-    } as never);
+    const out = finishStudyContent(withMarkers(EN_QUIZ, ["Memory cells"]), "quiz", {
+      quizSource: {
+        source: studySource(EN_NOTE),
+        get sourceBasename(): string {
+          throw new Error("boom");
+        },
+        onError,
+      } as never,
+    });
     expect(onError).toHaveBeenCalledTimes(1);
     expect(out).not.toContain("<!--");
     expect(out.match(/<details class="quiz-answer"/g)).toHaveLength(EN_QUIZ.match(/<details class="quiz-answer"/g)!.length);

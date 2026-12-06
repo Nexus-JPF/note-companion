@@ -18,6 +18,10 @@ _Avoid_: Cards note, flash cards (two words)
 A study note made of multiple-choice questions, each with the correct option and a short explanation revealed on click. Not scored in its first version. Every wrong option is a real term, number or statement from the source note, used in the wrong place; a wrong option is never invented and never made wrong by a giveaway word. A wrong option that is a real term from a different concept may be easy to rule out, which is acceptable; one that is wrong only because of a giveaway word is not. Each explanation links back to the section of the source note the fact comes from, and has no link when that section cannot be verified.
 _Avoid_: Test, exam, practice exam
 
+**Mind map**:
+A study note that shows the content of a note as a diagram of linked ideas, one central topic with branches from it. Every idea in it comes from the source note and is a short label, never a sentence.
+_Avoid_: Concept map, brainstorm, outline
+
 **Wrong option**:
 An answer in a Quiz question that is not the correct one.
 _Avoid_: Distractor, decoy, incorrect choice

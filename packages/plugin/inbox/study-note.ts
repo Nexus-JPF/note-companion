@@ -1,5 +1,6 @@
 import { appendBeforeBackupFooter, extractAudioSource, stripAudioSource } from "../lib/audio-source";
 import { resolveAudioDefaultTemplate } from "./audio-template";
+import { buildMindMap } from "../lib/mind-map";
 import { citableHeadings, linkQuizSources, stripSourceMarkers, type SourceLinkStats } from "./quiz-source-links";
 
 /**
@@ -19,13 +20,12 @@ export const MIN_STUDY_SOURCE_CHARS = 200;
 /** A formatted note shorter than this is probably just a stub, so the transcript is used instead. */
 const THIN_NOTE_CHARS = 600;
 
-const LABELS: Record<string, string> = { flash_cards: "Flashcards", quiz: "Quiz" };
 
 /** Human label for a template: `flash_cards` -> "Flashcards", `practice_quiz` -> "Practice quiz". */
 export function studyNoteLabel(template: string): string {
   const name = template.replace(/\.md$/i, "").trim();
-  const known = LABELS[name.toLowerCase()];
-  if (known) return known;
+  const known = STUDY_FORMAT_SPECS[name.toLowerCase()];
+  if (known) return known.label;
   const spaced = name.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
   return spaced ? spaced.charAt(0).toUpperCase() + spaced.slice(1) : "Study note";
 }
@@ -93,18 +93,8 @@ const templateKey = (template: string) =>
  * so vaults that still hold an older copy of the template get it too.
  */
 export function withStudyLimits(instructions: string, template: string, source: string): string {
-  const name = templateKey(template);
-  if (name === "flash_cards") {
-    return `${instructions}\n\nHARD LIMIT for this content: write at most ${maxFlashcards(
-      source
-    )} cards, and fewer if the content has fewer distinct facts. Before you finish, drop any card that repeats a fact another card already tests, then set total to the number of cards you wrote.`;
-  }
-  if (name === "quiz") {
-    return `${instructions}\n\nHARD LIMIT for this content: write at most ${maxQuizQuestions(
-      source
-    )} questions, and fewer if the content has fewer distinct facts. Before you finish, drop any question that tests a fact another question already tests, then set total to the number of questions you wrote.`;
-  }
-  return instructions;
+  const limit = STUDY_FORMAT_SPECS[templateKey(template)]?.limit?.(source);
+  return limit ? `${instructions}\n\n${limit}` : instructions;
 }
 
 const LETTERS = ["A", "B", "C", "D"] as const;
@@ -180,33 +170,78 @@ export interface QuizSourceContext {
 }
 
 /**
- * Template-specific tidy-up of generated study content. Only the quiz needs
- * one today: shuffle the options, then turn the model's source markers into
- * links. A failure while linking drops the markers and keeps the questions.
+ * Turns the model's source markers into links. A failure while linking drops
+ * the markers and keeps the questions. No context means no headings, so every
+ * marker is simply removed.
+ */
+function linkQuizContent(shuffled: string, quizSource?: QuizSourceContext): string {
+  try {
+    const headings = quizSource ? citableHeadings(quizSource.source) : [];
+    const { content, stats } = linkQuizSources(shuffled, headings, quizSource?.sourceBasename ?? "");
+    quizSource?.onLinks?.(stats);
+    return content;
+  } catch (error) {
+    quizSource?.onError?.(error);
+    return stripSourceMarkers(shuffled);
+  }
+}
+
+/**
+ * Template-specific tidy-up of generated study content: the quiz gets its
+ * options spread over A to D and its source markers turned into links, the
+ * mind map outline becomes a diagram (`title` is its root when the outline has
+ * no single root of its own).
  */
 export function finishStudyContent(
   content: string,
   template: string,
-  random: () => number = Math.random,
-  quizSource?: QuizSourceContext
+  options: { random?: () => number; title?: string; quizSource?: QuizSourceContext } = {}
 ): string {
-  if (templateKey(template) !== "quiz") return content;
-  const shuffledContent = shuffleQuizOptions(content, random);
-  try {
-    // No context means no headings, so every marker is simply removed.
-    const headings = quizSource ? citableHeadings(quizSource.source) : [];
-    const { content: linked, stats } = linkQuizSources(
-      shuffledContent,
-      headings,
-      quizSource?.sourceBasename ?? ""
-    );
-    quizSource?.onLinks?.(stats);
-    return linked;
-  } catch (error) {
-    quizSource?.onError?.(error);
-    return stripSourceMarkers(shuffledContent);
-  }
+  const finish = STUDY_FORMAT_SPECS[templateKey(template)]?.finish;
+  return finish
+    ? finish(content, {
+        random: options.random ?? Math.random,
+        title: options.title ?? "",
+        quizSource: options.quizSource,
+      })
+    : content;
 }
+
+/**
+ * What each built-in study format is: its label and, where it has one, a
+ * limit stated to the model and a tidy-up of the output. The one place a new
+ * format is added; the label, the on-demand format list and the "stands alone
+ * in a new file" rule all derive from it.
+ */
+const STUDY_FORMAT_SPECS: Record<
+  string,
+  {
+    label: string;
+    limit?: (source: string) => string;
+    finish?: (
+      content: string,
+      ctx: { random: () => number; title: string; quizSource?: QuizSourceContext }
+    ) => string;
+  }
+> = {
+  flash_cards: {
+    label: "Flashcards",
+    limit: source =>
+      `HARD LIMIT for this content: write at most ${maxFlashcards(
+        source
+      )} cards, and fewer if the content has fewer distinct facts. Before you finish, drop any card that repeats a fact another card already tests, then set total to the number of cards you wrote.`,
+  },
+  quiz: {
+    label: "Quiz",
+    limit: source =>
+      `HARD LIMIT for this content: write at most ${maxQuizQuestions(
+        source
+      )} questions, and fewer if the content has fewer distinct facts. Before you finish, drop any question that tests a fact another question already tests, then set total to the number of questions you wrote.`,
+    finish: (content, { random, quizSource }) => linkQuizContent(shuffleQuizOptions(content, random), quizSource),
+  },
+  // Depth and node count are enforced by buildMindMap, so nothing is stated to the model.
+  mind_map: { label: "Mind map", finish: (content, { title }) => buildMindMap(content, title) },
+};
 
 const FRONTMATTER_BLOCK = /^---\n([\s\S]*?)\n---(\n|$)/;
 
@@ -232,10 +267,9 @@ export function studyNoteSource(noteContent: string): string | null {
 }
 
 /** Formats the on-demand command offers. The label comes from the template name. */
-export const STUDY_FORMATS: ReadonlyArray<{ template: string; label: string }> = [
-  { template: "flash_cards", label: studyNoteLabel("flash_cards") },
-  { template: "quiz", label: studyNoteLabel("quiz") },
-];
+export const STUDY_FORMATS: ReadonlyArray<{ template: string; label: string }> = Object.entries(
+  STUDY_FORMAT_SPECS
+).map(([template, { label }]) => ({ template, label }));
 
 const escapeForRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -288,5 +322,5 @@ export function linksToStudyNote(noteContent: string, studyBasename: string): bo
  * creates one, the source audio and transcript must not be copied into it.
  */
 export function keepsAudioSourceInNewFile(templateName: string): boolean {
-  return !["flash_cards", "quiz"].includes(templateKey(templateName));
+  return !(templateKey(templateName) in STUDY_FORMAT_SPECS);
 }

@@ -86,6 +86,8 @@ export type SavedContextItems = {
 interface ContextItemsState extends ContextCollections {
   currentFile: FileContextItem | null;
   includeCurrentFile: boolean;
+  // Paths added with "Chat about this note": never also shown as the current file (text would be sent twice)
+  chatNotePaths: string[];
   isLightweightMode: boolean;
 
   // Actions for each type
@@ -116,6 +118,14 @@ interface ContextItemsState extends ContextCollections {
   removeByReference: (reference: string) => void;
 }
 
+// A note added with "Chat about this note" that is still in the context. If the user removed its chip, it may be the current file again.
+const isChatNoteInContext = (
+  state: Pick<ContextItemsState, "chatNotePaths" | "files">,
+  path: string
+) =>
+  state.chatNotePaths.includes(path) &&
+  Object.values(state.files).some(f => f.path === path);
+
 export const useContextItems = create<ContextItemsState>((set, get) => ({
   // Initial state
   files: {},
@@ -126,6 +136,7 @@ export const useContextItems = create<ContextItemsState>((set, get) => ({
   textSelections: {},
   currentFile: null,
   includeCurrentFile: true,
+  chatNotePaths: [],
   isLightweightMode: false,
 
   // Add toggle function
@@ -252,7 +263,12 @@ export const useContextItems = create<ContextItemsState>((set, get) => ({
     }),
 
   setCurrentFile: file =>
-    set({ currentFile: file ? { ...file, reference: "Current File", type: "file" } : null }),
+    set(state => ({
+      currentFile:
+        file && !isChatNoteInContext(state, file.path)
+          ? { ...file, reference: "Current File", type: "file" }
+          : null,
+    })),
 
   toggleCurrentFile: () =>
     set(state => ({
@@ -269,6 +285,7 @@ export const useContextItems = create<ContextItemsState>((set, get) => ({
       textSelections: {},
       includeCurrentFile: false,
       currentFile: null,
+      chatNotePaths: [],
     }),
 
   // Clear only ephemeral context items
@@ -382,6 +399,55 @@ export const addFileContext = (file: {
     createdAt: Date.now(),
     ephemeral: file.ephemeral,
   });
+};
+
+type ChatNote = { path: string; title: string; content: string };
+
+/**
+ * "Chat about this note": put the note's text in the chat context.
+ * The note is remembered in `chatNotePaths`, so it is never also the current file (its text would be sent twice).
+ */
+export const addNoteToChatContext = (note: ChatNote) => {
+  addFileContext(note);
+  useContextItems.setState(state => ({
+    chatNotePaths: state.chatNotePaths.includes(note.path)
+      ? state.chatNotePaths
+      : [...state.chatNotePaths, note.path],
+    currentFile:
+      state.currentFile?.path === note.path ? null : state.currentFile,
+  }));
+};
+
+// Notes asked for before the chat has loaded its session. When the assistant view is created by the
+// "Chat about this note" call, the chat clears the context once it loads a session, which would wipe
+// the note. The chat consumes this queue right after that.
+let chatSessionReady = false;
+let pendingChatNotes: ChatNote[] = [];
+
+/** The chat calls this once it has loaded a session (true) and when it unmounts (false). */
+export const setChatSessionReady = (ready: boolean) => {
+  chatSessionReady = ready;
+  if (!ready) pendingChatNotes = [];
+};
+
+/** Add the note now if the chat is loaded, else queue it. Returns what happened. */
+export const requestNoteInChat = (note: ChatNote): "added" | "queued" => {
+  if (chatSessionReady) {
+    addNoteToChatContext(note);
+    return "added";
+  }
+  pendingChatNotes = [
+    ...pendingChatNotes.filter(n => n.path !== note.path),
+    note,
+  ];
+  return "queued";
+};
+
+/** Called by the chat right after it loads or resets a session. */
+export const consumePendingChatNotes = () => {
+  const notes = pendingChatNotes;
+  pendingChatNotes = [];
+  notes.forEach(addNoteToChatContext);
 };
 
 // New helper: Add file reference WITHOUT full content (metadata-only, ephemeral)

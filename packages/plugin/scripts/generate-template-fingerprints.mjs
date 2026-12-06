@@ -31,6 +31,7 @@ const FUNCTIONS = {
   getLectureNotesTemplateContent: "lecture_notes.md",
   getQuizTemplateContent: "quiz.md",
   getFlashCardsTemplateContent: "flash_cards.md",
+  getMindMapTemplateContent: "mind_map.md",
 };
 
 // Before the templates became functions (76e2a4db) four of them were literals inside checkAndCreateTemplates.

@@ -54,6 +54,8 @@ import {
 import {
   getUniqueReferences,
   useContextItems,
+  setChatSessionReady,
+  consumePendingChatNotes,
 } from "./use-context-items";
 import { ContextItems } from "./components/context-items";
 import { useCurrentFile } from "./hooks/use-current-file";
@@ -1088,6 +1090,9 @@ export const ChatComponent: React.FC<ChatComponentProps> = ({
     });
   }, [messages]);
 
+  // Tell the context store when this chat is gone, so queued notes are not applied to a stale chat
+  useEffect(() => () => setChatSessionReady(false), []);
+
   // Load messages when activeChatId changes
   useEffect(() => {
     if (activeChatId) {
@@ -1200,8 +1205,9 @@ export const ChatComponent: React.FC<ChatComponentProps> = ({
                 // Set as current file and ensure includeCurrentFile is enabled
                 // clearAll() sets includeCurrentFile to false, so we need to enable it
                 // Use setState to update both currentFile and includeCurrentFile at once
+                // setCurrentFile skips a note that was added with "Chat about this note"
+                useContextItems.getState().setCurrentFile(fileContextItem);
                 useContextItems.setState({
-                  currentFile: fileContextItem,
                   includeCurrentFile: true, // Enable display of current file
                 });
 
@@ -1224,6 +1230,10 @@ export const ChatComponent: React.FC<ChatComponentProps> = ({
           }
         }
       }
+      // "Chat about this note" may have been asked for before this session loaded
+      // (the view was just created). Add it now, after the clearAll() above.
+      setChatSessionReady(true);
+      consumePendingChatNotes();
       // Reset loading flag after a brief delay to allow state to update
       window.setTimeout(() => {
         isLoadingSessionRef.current = false;
