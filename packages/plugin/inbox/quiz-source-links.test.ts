@@ -13,10 +13,17 @@ const FR_QUIZ = fixture("vaccins-fr-quiz.md");
 
 const studySource = (note: string) => stripStudyNoteLinks(stripAudioSource(note));
 
-/** The real quiz with a marker added to every explanation, the way the template now asks. */
-const withMarkers = (quiz: string, headings: string[]) => {
+/** Answer blocks in a quiz: one folded callout per question. */
+const answerBlocks = (quiz: string) => quiz.match(/^> \[!question\]- /gm) ?? [];
+
+/** The real quiz with its markers pointed at the given headings in turn (the fixtures hold the model's own markers). */
+const withMarkers = (rawQuiz: string, headings: string[]) => {
   let i = 0;
-  return quiz.replace(/\n\n<\/details>/g, () => `\n\n<!-- source: ${headings[i++ % headings.length]} -->\n\n</details>`);
+  const quiz = stripSourceMarkers(rawQuiz);
+  return quiz.replace(
+    /(\n> \*\*[A-D]\.[^\n]*)(\n\n|\n?$)/g,
+    (_m, answer: string, end: string) => `${answer}\n>\n> <!-- source: ${headings[i++ % headings.length]} -->${end}`
+  );
 };
 
 describe("citableHeadings", () => {
@@ -92,10 +99,12 @@ describe("finishStudyContent on the real quizzes", () => {
 
   it("links every explanation to a real heading and keeps all questions (English)", () => {
     const { out, stats } = run(EN_QUIZ, EN_NOTE, "How Vaccines Train the Immune System 1 2", ["Memory cells", "T cells"]);
-    const blocks = EN_QUIZ.match(/<details class="quiz-answer"/g)!.length;
+    const blocks = answerBlocks(EN_QUIZ).length;
     expect(stats).toEqual({ kept: blocks, dropped: 0 });
-    expect(out.match(/<details class="quiz-answer"/g)).toHaveLength(blocks);
-    expect(out).toContain("🔗 [[How Vaccines Train the Immune System 1 2#Memory cells]]\n\n</details>");
+    expect(answerBlocks(out)).toHaveLength(blocks);
+    // The link stays inside the callout, as its last line, so it is hidden and clickable with the answer.
+    expect(out).toMatch(/\n>\n> 🔗 \[\[How Vaccines Train the Immune System 1 2#Memory cells\]\]\n\n/);
+    expect(out).not.toContain("<details");
     expect(out).not.toContain("<!--");
   });
 
@@ -114,8 +123,10 @@ describe("finishStudyContent on the real quizzes", () => {
     expect(out).not.toContain("🔗");
     expect(out).not.toContain("<!--");
     expect(out).not.toMatch(/\n{3,}/);
-    expect(out.match(/<details class="quiz-answer"/g)).toHaveLength(EN_QUIZ.match(/<details class="quiz-answer"/g)!.length);
-    expect(out).toContain("\n\n</details>");
+    expect(answerBlocks(out)).toHaveLength(answerBlocks(EN_QUIZ).length);
+    // No empty ">" line is left dangling where a marker was dropped.
+    expect(out).not.toMatch(/^>[ \t]*\n\n/m);
+    expect(out).toContain("\n\n**2.");
   });
 
   it("survives the option shuffle: the marker stays with its own question", () => {
@@ -149,7 +160,8 @@ describe("finishStudyContent on the real quizzes", () => {
     });
     expect(onError).toHaveBeenCalledTimes(1);
     expect(out).not.toContain("<!--");
-    expect(out.match(/<details class="quiz-answer"/g)).toHaveLength(EN_QUIZ.match(/<details class="quiz-answer"/g)!.length);
+    expect(answerBlocks(out)).toHaveLength(answerBlocks(EN_QUIZ).length);
+    expect(out).not.toMatch(/^>[ \t]*\n\n/m);
   });
 
   it("leaves other templates untouched", () => {
@@ -172,6 +184,36 @@ describe("a marker can never reach the note", () => {
     expect(content).not.toContain("<!--");
     expect(content).toContain("**B.**");
     expect(content).toContain("</details>");
+  });
+  it.each([
+    ["no spaces", ">  <!--source:Memory cells-->"],
+    ["upper case", "> <!-- SOURCE: memory cells -->"],
+    ["no space after >", "><!-- source: Memory cells -->"],
+    ["inline after the explanation", "> **B.** Because. <!-- source: Memory cells -->"],
+    ["unclosed", "> <!-- source: Memory cells"],
+    ["unknown heading", "> <!-- source: Nothing like it -->"],
+  ])("inside the answer callout: %s", (_name, line) => {
+    const { content } = linkQuizSources(`> [!question]- Show answer\n> **B.** Why.\n>\n${line}\n\n**2. Next?**`, headings, "L");
+    expect(content).not.toContain("<!--");
+    expect(content).toContain("> **B.** Why.");
+    expect(content).toContain("\n\n**2. Next?**");
+  });
+  it("leaves no empty '>' line when the marker was unclosed and only its text could be removed", () => {
+    const { content } = linkQuizSources("> **B.** Why.\n>\n> <!-- source: Memory cells\n\n**2.**", headings, "L");
+    expect(content).toBe("> **B.** Why.\n\n**2.**");
+  });
+  it("keeps the link inside the callout and writes nothing else around it", () => {
+    const { content } = linkQuizSources("> **B.** Why.\n>\n> <!-- source: memory cells -->\n\n**2.**", headings, "Lecture");
+    expect(content).toBe("> **B.** Why.\n>\n> 🔗 [[Lecture#Memory cells]]\n\n**2.**");
+  });
+  it("drops the marker and the empty line above it, leaving a clean callout", () => {
+    const { content, stats } = linkQuizSources("> **B.** Why.\n>\n> <!-- source: Nothing like it -->\n\n**2.**", headings, "L");
+    expect(content).toBe("> **B.** Why.\n\n**2.**");
+    expect(stats).toEqual({ kept: 0, dropped: 1 });
+  });
+  it("still reads the bare marker of the <details> quiz", () => {
+    const { content } = linkQuizSources("**B.** Why.\n\n<!-- source: Memory cells -->\n\n</details>", headings, "L");
+    expect(content).toBe("**B.** Why.\n\n🔗 [[L#Memory cells]]\n\n</details>");
   });
   it("stripSourceMarkers removes them all", () => {
     expect(stripSourceMarkers("a\n\n<!-- source: x -->\n\nb")).toBe("a\n\nb");
