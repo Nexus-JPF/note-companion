@@ -62,7 +62,7 @@ describe("DEFAULT_TEMPLATES", () => {
   it("is the one list: names derive from it and it includes lecture_notes", () => {
     expect(DEFAULT_TEMPLATE_NAMES).toEqual(DEFAULT_TEMPLATES.map(t => t.name));
     expect(DEFAULT_TEMPLATE_NAMES).toContain("lecture_notes.md");
-    expect(DEFAULT_TEMPLATE_NAMES).toHaveLength(11);
+    expect(DEFAULT_TEMPLATE_NAMES).toHaveLength(12);
   });
 
   it("creates every default template when missing and leaves existing files alone", async () => {

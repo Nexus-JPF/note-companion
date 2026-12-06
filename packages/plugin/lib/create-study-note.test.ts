@@ -185,6 +185,31 @@ total: 1
   });
 });
 
+describe("createStudyNote mind map", () => {
+  const OUTLINE = "- Vaccines (overview)\n  - Innate: first line\n    - Fever\n  - Adaptive\n    - Memory cells";
+
+  it("writes a mermaid mindmap, links it and puts the lecture in the source property", async () => {
+    const { plugin, source, files } = setup({ generated: OUTLINE });
+    const created = await createStudyNote(plugin, source, "mind_map");
+
+    expect(created?.path).toBe("Lectures/Immunity - Mind map.md");
+    const note = files.get(created!.path)!;
+    expect(note).toContain('source: "[[Immunity]]"');
+    expect(note).toContain(
+      '```mermaid\nmindmap\n  root(("Vaccines overview"))\n    n1["Innate - first line"]\n      n2["Fever"]\n    n3["Adaptive"]\n      n4["Memory cells"]\n```'
+    );
+    expect(note).not.toContain("![[");
+    expect(files.get("Lectures/Immunity.md")).toContain("**Mind map:** [[Immunity - Mind map]]");
+  });
+
+  it("falls back to a nested list instead of failing on a thin outline", async () => {
+    const { plugin, source, files } = setup({ generated: "- Only\n  - One" });
+    const created = await createStudyNote(plugin, source, "mind_map");
+    expect(files.get(created!.path)).toContain("- Only\n  - One");
+    expect(files.get(created!.path)).not.toContain("mermaid");
+  });
+});
+
 describe("createStudyNote failures leave notes untouched", () => {
   it("creates no file when generation rejects", async () => {
     const { plugin, source, files, formatStream } = setup();

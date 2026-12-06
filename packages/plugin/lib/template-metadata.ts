@@ -17,6 +17,8 @@ const TEMPLATE_HINTS: Record<string, string> = {
     "Interactive flashcards using Obsidian details/summary blocks.",
   quiz:
     "Multiple-choice quiz with four options per question; the answer is revealed on click.",
+  mind_map:
+    "Mind map of the note: one central topic with branches from it.",
   lecture_notes:
     "Study notes from a lecture or class recording: summary, key concepts, details, review questions, assignments.",
   enhance:

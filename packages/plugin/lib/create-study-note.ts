@@ -60,7 +60,7 @@ export async function createStudyNote(
   if (skipped > 0) {
     logger.warn("Quiz questions left in the model's option order", { file: sourceFile.path, skipped });
   }
-  const content = finishStudyContent(cleaned, template);
+  const content = finishStudyContent(cleaned, template, { title: sourceFile.basename });
   if (!content) throw new Error("the AI returned an empty note");
 
   if (options.replace) {

@@ -53,6 +53,7 @@ describe("known default fingerprints", () => {
     "flash_cards.md": 4,
     "lecture_notes.md": 3,
     "quiz.md": 2,
+    "mind_map.md": 1,
   };
 
   it("covers every default template, with the current text last", () => {
