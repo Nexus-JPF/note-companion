@@ -70,10 +70,12 @@ describe("the backup footer and tags the pipeline appends", () => {
 });
 
 describe("createStudyNote on a note built like the pipeline builds it", () => {
-  function setup(note: string) {
+  function setup(note: string, generated?: string) {
     const files = new Map<string, string>([["Research/Immunity.md", note]]);
     const source = { path: "Research/Immunity.md", basename: "Immunity", parent: { path: "Research" } };
-    const formatStream = jest.fn(async () => '---\ntotal: 1\n---\n\n<details class="flashcard"><summary>Q</summary>A</details>');
+    const formatStream = jest.fn(
+      async () => generated ?? '---\ntotal: 1\n---\n\n<details class="flashcard"><summary>Q</summary>A</details>'
+    );
     const plugin = {
       settings: { maxFormattingTokens: 100000, API_KEY: "k" },
       app: {
@@ -115,5 +117,22 @@ describe("createStudyNote on a note built like the pipeline builds it", () => {
     expect(sent).not.toContain("Link to original file");
     expect(sent).not.toContain("#vaccines");
     expect(sent).not.toContain("lecture.m4a");
+  });
+
+  it("links a quiz explanation to a section of the formatted note, and drops a link it cannot verify", async () => {
+    const formatted = `# Vaccines\n\n## Summary\n${"Vaccines train the adaptive immune system. ".repeat(20)}\n\n## Key concepts\n\n### Memory cells\n\nThey survive for years.\n\n## Questions to review\n\n### Not a concept`;
+    const note = buildNoteLikeThePipeline({ formatted, backupPath: "Backups/lecture", tags: ["#vaccines"] });
+    const question = (n: number, marker: string) =>
+      `**${n}. Q${n}?**\n\n- A. a\n- B. b\n- C. c\n- D. d\n\n<details class="quiz-answer">\n<summary>Show answer</summary>\n\n**A.** Because.\n\n${marker}\n\n</details>`;
+    const quiz = `---\ntotal: 3\n---\n\n${question(1, "<!-- source: Memory cells -->")}\n\n${question(2, "<!-- source: Summary -->")}\n\n${question(3, "<!-- source: Not a concept -->")}`;
+    const { plugin, source, files } = setup(note, quiz);
+
+    await createStudyNote(plugin, source, "quiz");
+
+    const out = files.get("Research/Immunity - Quiz.md")!;
+    expect(out).toContain("🔗 [[Immunity#Memory cells]]");
+    expect(out.match(/🔗/g)).toHaveLength(1);
+    expect(out.match(/<details class="quiz-answer"/g)).toHaveLength(3);
+    expect(out).not.toContain("<!--");
   });
 });

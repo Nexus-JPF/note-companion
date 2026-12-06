@@ -56,6 +56,30 @@ describe("bundled quiz template", () => {
   });
 });
 
+describe("quiz source marker", () => {
+  it("asks for the marker the plugin turns into a link, and shows it in every example question", async () => {
+    const { app, files } = fakeApp();
+    await checkAndCreateTemplates(app, settings);
+    const template = files.get("Templates/quiz.md")!;
+
+    // The layout: the marker sits on its own line, between blank lines, as the last thing before </details>.
+    expect(template).toContain("\n\n<!-- source: {{heading}} -->\n\n</details>");
+    // The rule the plugin's validation relies on.
+    expect(template).toContain('never translate the word "source"');
+    expect(template).toContain("letter for letter");
+    expect(template).toContain("level 3 or deeper");
+    expect(template).toContain("Never use the title, Summary, Questions to review, Open questions or Assignments");
+    expect(template).toContain("leave the line out of that question");
+    // Every example question shows the marker with a real heading, in the exact form the plugin reads.
+    const answers = template.split('<details class="quiz-answer">').slice(1);
+    const examples = answers.slice(1);
+    expect(examples.length).toBeGreaterThan(0);
+    for (const block of examples) {
+      expect(block).toMatch(/\n\n<!-- source: [^{}\n]+ -->\n\n<\/details>/);
+    }
+  });
+});
+
 describe("quiz wrong options", () => {
   it("keeps the wrong-option rules added after live runs", async () => {
     const { app, files } = fakeApp();

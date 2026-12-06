@@ -34,6 +34,7 @@ export const KNOWN_DEFAULT_FINGERPRINTS: Record<string, readonly string[]> = {
     "1f99de8f1532a7", // fd6c2f0d
     "02373991e0f8b6", // 29bb46da
     "03ba5815eaef70", // 31e05116
+    "197f8ec184a29e", // af97cc12
   ],
   "research_paper.md": [
     "086b89fbe0d49b", // 14a28cfa

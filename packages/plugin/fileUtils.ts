@@ -445,6 +445,8 @@ created: "{{current date in YYYY-MM-DD format}}"
 
 **{{correct letter}}.** {{one or two sentences saying why}}
 
+<!-- source: {{heading}} -->
+
 </details>
 
 **Instructions:**
@@ -465,6 +467,7 @@ created: "{{current date in YYYY-MM-DD format}}"
 - Number the questions from 1, in order. Mix topics and difficulty rather than following the order of the content.
 - Extract 3-7 main topics or themes from the content for the topics array in frontmatter.
 - Write the whole quiz in the same language as the content: the topics, the questions, the four options, the explanations and the answer label. If the content is in English, write everything in English; if it is in another language, use that language everywhere. Never switch language between the content and the quiz.
+- The line <!-- source: {{heading}} --> names the section the fact comes from. It is read by the plugin, which turns it into a link, so keep it exactly in that form, on its own line between blank lines, and never translate the word "source". For the heading, copy the text of the closest heading of level 3 or deeper (a line starting with ### or ####) above the place where the content states the fact, letter for letter and without the # signs. Never use the title, Summary, Questions to review, Open questions or Assignments, and never invent or reword a heading: those repeat the other sections instead of being where the fact is stated. If no such heading sits above the fact, leave the line out of that question.
 - Do not add [[internal links]], "see also" or "related" lines.
 - Do not use code blocks or markdown code formatting in the output.
 - Total is a number without quotes and equals the number of questions you wrote. Created is a string in quotes in the format "YYYY-MM-DD". Topics is an array: topics: ["Topic 1", "Topic 2", "Topic 3"].
@@ -489,6 +492,8 @@ created: "2025-01-09"
 
 **B.** RNA contains uracil where DNA contains thymine.
 
+<!-- source: RNA and DNA -->
+
 </details>
 
 **2. What is the main function of mitochondria?**
@@ -502,6 +507,8 @@ created: "2025-01-09"
 <summary>Show answer</summary>
 
 **D.** Mitochondria are the organelles that produce ATP through cellular respiration.
+
+<!-- source: Mitochondria -->
 
 </details>
 

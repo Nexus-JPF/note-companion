@@ -1,6 +1,7 @@
 import { appendBeforeBackupFooter, extractAudioSource, stripAudioSource } from "../lib/audio-source";
 import { resolveAudioDefaultTemplate } from "./audio-template";
 import { buildMindMap } from "../lib/mind-map";
+import { citableHeadings, linkQuizSources, stripSourceMarkers, type SourceLinkStats } from "./quiz-source-links";
 
 /**
  * Pure helpers for the "study note from recordings" feature: after a recording
@@ -159,18 +160,51 @@ export function countSkippedQuizQuestions(content: string): number {
   return Math.max(0, blocks - [...content.matchAll(QUIZ_QUESTION)].length);
 }
 
+/** Where a quiz explanation may link back to: the text the model was given and the note it came from. */
+export interface QuizSourceContext {
+  source: string;
+  sourceBasename: string;
+  onLinks?: (stats: SourceLinkStats) => void;
+  /** Called when linking threw and the markers were stripped instead. */
+  onError?: (error: unknown) => void;
+}
+
+/**
+ * Turns the model's source markers into links. A failure while linking drops
+ * the markers and keeps the questions. No context means no headings, so every
+ * marker is simply removed.
+ */
+function linkQuizContent(shuffled: string, quizSource?: QuizSourceContext): string {
+  try {
+    const headings = quizSource ? citableHeadings(quizSource.source) : [];
+    const { content, stats } = linkQuizSources(shuffled, headings, quizSource?.sourceBasename ?? "");
+    quizSource?.onLinks?.(stats);
+    return content;
+  } catch (error) {
+    quizSource?.onError?.(error);
+    return stripSourceMarkers(shuffled);
+  }
+}
+
 /**
  * Template-specific tidy-up of generated study content: the quiz gets its
- * options spread over A to D, the mind map outline becomes a diagram (`title`
- * is its root when the outline has no single root of its own).
+ * options spread over A to D and its source markers turned into links, the
+ * mind map outline becomes a diagram (`title` is its root when the outline has
+ * no single root of its own).
  */
 export function finishStudyContent(
   content: string,
   template: string,
-  options: { random?: () => number; title?: string } = {}
+  options: { random?: () => number; title?: string; quizSource?: QuizSourceContext } = {}
 ): string {
   const finish = STUDY_FORMAT_SPECS[templateKey(template)]?.finish;
-  return finish ? finish(content, { random: options.random ?? Math.random, title: options.title ?? "" }) : content;
+  return finish
+    ? finish(content, {
+        random: options.random ?? Math.random,
+        title: options.title ?? "",
+        quizSource: options.quizSource,
+      })
+    : content;
 }
 
 /**
@@ -184,7 +218,10 @@ const STUDY_FORMAT_SPECS: Record<
   {
     label: string;
     limit?: (source: string) => string;
-    finish?: (content: string, ctx: { random: () => number; title: string }) => string;
+    finish?: (
+      content: string,
+      ctx: { random: () => number; title: string; quizSource?: QuizSourceContext }
+    ) => string;
   }
 > = {
   flash_cards: {
@@ -200,7 +237,7 @@ const STUDY_FORMAT_SPECS: Record<
       `HARD LIMIT for this content: write at most ${maxQuizQuestions(
         source
       )} questions, and fewer if the content has fewer distinct facts. Before you finish, drop any question that tests a fact another question already tests, then set total to the number of questions you wrote.`,
-    finish: (content, { random }) => shuffleQuizOptions(content, random),
+    finish: (content, { random, quizSource }) => linkQuizContent(shuffleQuizOptions(content, random), quizSource),
   },
   // Depth and node count are enforced by buildMindMap, so nothing is stated to the model.
   mind_map: { label: "Mind map", finish: (content, { title }) => buildMindMap(content, title) },

@@ -60,7 +60,18 @@ export async function createStudyNote(
   if (skipped > 0) {
     logger.warn("Quiz questions left in the model's option order", { file: sourceFile.path, skipped });
   }
-  const content = finishStudyContent(cleaned, template, { title: sourceFile.basename });
+  const content = finishStudyContent(cleaned, template, {
+    title: sourceFile.basename,
+    quizSource: {
+      source,
+      sourceBasename: sourceFile.basename,
+      onError: error =>
+        logger.warn("Quiz source links failed; questions kept without links", { file: sourceFile.path, error }),
+      onLinks: ({ kept, dropped }) => {
+        if (kept + dropped > 0) logger.info("Quiz source links", { file: sourceFile.path, kept, dropped });
+      },
+    },
+  });
   if (!content) throw new Error("the AI returned an empty note");
 
   if (options.replace) {
