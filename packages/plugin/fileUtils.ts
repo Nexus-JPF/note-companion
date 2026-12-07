@@ -554,7 +554,7 @@ created: "{{current date in YYYY-MM-DD format}}"
 - Extract key concepts, facts, definitions, relationships, and important information from the content
 - Identify all testable knowledge points: definitions, concepts, facts, formulas, relationships, processes, dates, names, theories, principles, etc.
 - Extract 3-7 main topics or themes from the content for the topics array in frontmatter
-- Write the frontmatter values, questions and answers in the language of the content. Do not translate them into English.
+- Write the frontmatter values, questions and answers in the same language as the content: if the content is in English, write everything in English; if it is in another language, use that language everywhere. Never switch language between the content and the cards.
 - **CRITICAL: Randomize the order of flashcards - mix different topics, difficulty levels, and question types together. Do NOT follow the original content order or group by topic. Create a varied, shuffled study experience.**
 - **One card per distinct fact.** First identify the distinct testable facts in the content, privately: never print that list. Then write one card for each. Never pad: if two candidate cards test the same fact, keep only the better one. Aim for about one card per two or three sentences of the content, and fewer if it repeats itself, but never more than 30 cards however long the content is. Fewer good cards beat more repetitive ones.
 - **Use only facts stated in the content.** Do not add outside knowledge, examples or explanations, even if they are true. If something is not in the content, there is no card for it.

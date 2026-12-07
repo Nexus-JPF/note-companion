@@ -128,4 +128,17 @@ describe("bundled flash_cards template", () => {
     // A multi-paragraph answer keeps its ">" on the empty lines and list items.
     expect(template).toContain("> Photosynthesis occurs in two stages:\n>\n> 1. ");
   });
+
+  it("names the content's language instead of only forbidding English", async () => {
+    const { app, files } = fakeApp();
+    await checkAndCreateTemplates(app, settings);
+    const template = files.get("Templates/flash_cards.md")!;
+
+    // Live runs: with "Do not translate them into English" an English lecture came back as Spanish flashcards in 3 of 4 runs
+    // (and in 3 of 3 before that), while the same sentence worded like the quiz template's gave English in 4 of 4.
+    expect(template).not.toContain("Do not translate them into English");
+    expect(template).toContain("in the same language as the content");
+    expect(template).toContain("if the content is in English, write everything in English");
+    expect(template).toContain("Never switch language between the content and the cards");
+  });
 });
