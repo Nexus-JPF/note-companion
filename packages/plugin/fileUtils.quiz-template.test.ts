@@ -41,8 +41,10 @@ describe("bundled quiz template", () => {
     await checkAndCreateTemplates(app, settings);
     const template = files.get("Templates/quiz.md")!;
 
-    expect(template).toContain('<details class="quiz-answer">');
-    expect(template).toContain("<summary>Show answer</summary>");
+    // A folded callout, not <details>: <details> with blank lines in it renders empty in reading mode
+    // and leaves the answer visible below it, and its wikilinks are not clickable in live preview.
+    expect(template).toContain("> [!question]- Show answer");
+    expect(template).not.toMatch(/<details|<summary/);
     expect(template).toContain("- A. ");
     expect(template).toContain("- D. ");
     expect(template).toContain("Never refer to another option by its letter");
@@ -52,7 +54,8 @@ describe("bundled quiz template", () => {
     expect(template).not.toMatch(/Afficher|Réponse|français|French/i);
     expect(template).toContain("Never switch language between the content and the quiz");
     // The label follows the content's language; the example output keeps English.
-    expect(template).toContain('in the language of the content}}</summary>');
+    expect(template).toContain('> [!question]- {{"Show answer" in the language of the content}}');
+    expect(template).toContain('Keep the "-" after "[!question]"');
   });
 });
 
@@ -62,8 +65,8 @@ describe("quiz source marker", () => {
     await checkAndCreateTemplates(app, settings);
     const template = files.get("Templates/quiz.md")!;
 
-    // The layout: the marker sits on its own line, between blank lines, as the last thing before </details>.
-    expect(template).toContain("\n\n<!-- source: {{heading}} -->\n\n</details>");
+    // The layout: the marker is the last line of the answer callout, after one empty ">" line.
+    expect(template).toContain("\n>\n> <!-- source: {{heading}} -->\n");
     // The rule the plugin's validation relies on.
     expect(template).toContain('never translate the word "source"');
     expect(template).toContain("letter for letter");
@@ -71,11 +74,11 @@ describe("quiz source marker", () => {
     expect(template).toContain("Never use the title, Summary, Questions to review, Open questions or Assignments");
     expect(template).toContain("leave the line out of that question");
     // Every example question shows the marker with a real heading, in the exact form the plugin reads.
-    const answers = template.split('<details class="quiz-answer">').slice(1);
+    const answers = template.split(/^> \[!question\]- /m).slice(1);
     const examples = answers.slice(1);
     expect(examples.length).toBeGreaterThan(0);
     for (const block of examples) {
-      expect(block).toMatch(/\n\n<!-- source: [^{}\n]+ -->\n\n<\/details>/);
+      expect(block).toMatch(/\n>\n> <!-- source: [^{}\n]+ -->\n/);
     }
   });
 });
@@ -113,6 +116,19 @@ describe("bundled lecture_notes template", () => {
 });
 
 describe("bundled flash_cards template", () => {
+  it("uses folded callouts, one per card, with the question as the title", async () => {
+    const { app, files } = fakeApp();
+    await checkAndCreateTemplates(app, settings);
+    const template = files.get("Templates/flash_cards.md")!;
+
+    expect(template).not.toMatch(/<details|<summary|flashcard-answer/);
+    const cards = template.match(/^> \[!question\]- .+$/gm) ?? [];
+    expect(cards).toHaveLength(3);
+    expect(template).toContain('Keep the "-" after "[!question]"');
+    // A multi-paragraph answer keeps its ">" on the empty lines and list items.
+    expect(template).toContain("> Photosynthesis occurs in two stages:\n>\n> 1. ");
+  });
+
   it("names the content's language instead of only forbidding English", async () => {
     const { app, files } = fakeApp();
     await checkAndCreateTemplates(app, settings);

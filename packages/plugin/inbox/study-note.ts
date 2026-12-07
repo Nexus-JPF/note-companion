@@ -100,12 +100,32 @@ export function withStudyLimits(instructions: string, template: string, source: 
 const LETTERS = ["A", "B", "C", "D"] as const;
 
 /**
+ * The opening of a quiz answer block: the collapsed callout the template asks
+ * for, or the `<details>` block earlier templates wrote (kept so a vault that
+ * still holds an older or edited quiz template is shuffled and linked too).
+ */
+const ANSWER_OPEN = String.raw`\n\n(?:> \[!\w+\][+-]?[^\n]*\n> |<details[^\n]*>\n<summary>[^\n]*<\/summary>\n\n)`;
+
+/**
  * One quiz question as the quiz template writes it: heading, four options
  * A to D, then the answer block whose first line starts with the correct
  * letter. Anything that does not match this shape exactly is left alone.
  */
-const QUIZ_QUESTION =
-  /(^\*\*\d+\.[^\n]*\*\*\n\n)((?:- [A-D]\. [^\n]*\n){3}- [A-D]\. [^\n]*)(\n\n<details[^\n]*>\n<summary>[^\n]*<\/summary>\n\n)\*\*([A-D])\./gm;
+const QUIZ_QUESTION = new RegExp(
+  String.raw`(^\*\*\d+\.[^\n]*\*\*\n\n)((?:- [A-D]\. [^\n]*\n){3}- [A-D]\. [^\n]*)(${ANSWER_OPEN})\*\*([A-D])\.`,
+  "gm"
+);
+
+/** A callout left unfolded (`+` or no sign) would show every answer, so the plugin writes the quiz callout as `question`, folded. */
+const FOLDED_QUESTION_CALLOUT = "[!question]-";
+
+/**
+ * A blank line after every answer callout. Without one the next question
+ * heading is a lazy continuation of the quote, and Obsidian would fold the
+ * whole next question into the previous answer.
+ */
+export const endAnswerCallouts = (content: string): string =>
+  content.replace(/^(>[^\n]*)\n(?=\*\*\d+\.)/gm, "$1\n\n");
 
 const shuffled = <T>(items: T[], random: () => number): T[] => {
   const out = [...items];
@@ -146,7 +166,8 @@ export function shuffleQuizOptions(content: string, random: () => number = Math.
     const reordered = [...wrong.slice(0, slot), correctText, ...wrong.slice(slot)];
 
     const rebuilt = reordered.map((text, i) => `- ${LETTERS[i]}. ${text}`).join("\n");
-    return `${heading}${rebuilt}${details}**${LETTERS[slot]}.`;
+    const opening = details.replace(/\[!\w+\][+-]?/, FOLDED_QUESTION_CALLOUT);
+    return `${heading}${rebuilt}${opening}**${LETTERS[slot]}.`;
   });
 }
 
@@ -156,7 +177,8 @@ export function shuffleQuizOptions(content: string, random: () => number = Math.
  * content that is not a quiz. Logged so a change in the model's output shows up.
  */
 export function countSkippedQuizQuestions(content: string): number {
-  const blocks = (content.match(/<details class="quiz-answer"/g) ?? []).length;
+  // A quiz callout's body opens with the correct letter; a flashcard callout's does not, and is no quiz question.
+  const blocks = (content.match(/<details class="quiz-answer"|^> \[!\w+\][+-]?[^\n]*\n> \*\*[A-D]\./gm) ?? []).length;
   return Math.max(0, blocks - [...content.matchAll(QUIZ_QUESTION)].length);
 }
 
@@ -237,7 +259,8 @@ const STUDY_FORMAT_SPECS: Record<
       `HARD LIMIT for this content: write at most ${maxQuizQuestions(
         source
       )} questions, and fewer if the content has fewer distinct facts. Before you finish, drop any question that tests a fact another question already tests, then set total to the number of questions you wrote.`,
-    finish: (content, { random, quizSource }) => linkQuizContent(shuffleQuizOptions(content, random), quizSource),
+    finish: (content, { random, quizSource }) =>
+      linkQuizContent(shuffleQuizOptions(endAnswerCallouts(content), random), quizSource),
   },
   // Depth and node count are enforced by buildMindMap, so nothing is stated to the model.
   mind_map: { label: "Mind map", finish: (content, { title }) => buildMindMap(content, title) },
