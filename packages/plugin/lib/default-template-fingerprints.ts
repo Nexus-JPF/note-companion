@@ -16,9 +16,8 @@ export const KNOWN_DEFAULT_FINGERPRINTS: Record<string, readonly string[]> = {
     "14245ed39a7b00", // fadd122d
     "004cc9b4e52a09", // c16006cc
     "0e691343ef0413", // 7c257a6a
-    "05b1eab8b43f01", // 192aa641
     "00b1779db4e15d", // e95c9bf5
-    "0587f132825d2f", // 795e73ba
+    "0587f132825d2f", // 9869a50f
   ],
   "lecture_notes.md": [
     "19befc9bcacefd", // c8aa2d2c
@@ -30,6 +29,7 @@ export const KNOWN_DEFAULT_FINGERPRINTS: Record<string, readonly string[]> = {
   ],
   "mind_map.md": [
     "0e5f6cf8f4d130", // ab5a680d
+    "0889ec155c324a", // a5431894
   ],
   "quiz.md": [
     "03687b9de23402", // f20a1d0d
