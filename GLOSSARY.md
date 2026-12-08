@@ -19,7 +19,7 @@ A study note made of multiple-choice questions, each with the correct option and
 _Avoid_: Test, exam, practice exam
 
 **Mind map**:
-A study note that shows the content of a note as a diagram of linked ideas, one central topic with branches from it. Every idea in it comes from the source note and is a short label, never a sentence.
+A study note that shows the content of a note as a diagram of linked ideas, one central topic with at most seven branches from it. Every idea in it comes from the source note and is a short label, never a sentence.
 _Avoid_: Concept map, brainstorm, outline
 
 **Wrong option**:

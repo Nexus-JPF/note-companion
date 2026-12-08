@@ -260,3 +260,31 @@ describe("limitMindMapBranches", () => {
     expect((await run(first, async () => "")).out).toBe(first);
   });
 });
+
+describe("a wide map shaped like the 3.6.53 French lecture", () => {
+  // Root, 9 branches, 33 nodes, depth 3, as in the map that was too wide to read. The root and
+  // branch names are the real ones; the points under them are written here, not the original text.
+  const WIDE = [
+    "- Entraînement du système immunitaire",
+    "  - Vaccin\n    - Antigène affaibli\n    - Réaction en quelques minutes ou quelques heures",
+    "  - Immunité innée\n    - Réponse immédiate\n      - Fièvre\n    - Cellules phagocytaires",
+    "  - Immunité adaptative\n    - Réponse en quelques heures à quelques jours\n    - Spécifique à l'antigène",
+    "  - Antigène\n    - Reconnu par les anticorps",
+    "  - Lymphocytes B\n    - Produisent des anticorps\n    - Plasmocytes",
+    "  - Lymphocytes T\n    - T auxiliaires\n    - T cytotoxiques",
+    "  - Cellules dendritiques\n    - Présentent l'antigène",
+    "  - Cellules mémoire\n    - Réponse plus rapide\n    - Durée de plusieurs années",
+    "  - Nouvelle exposition\n    - Réponse secondaire",
+  ].join("\n");
+
+  it("is over the branch limit, which is what the retry reacts to", () => {
+    expect(mindMapBranchCount(WIDE, "Cours")).toBe(9);
+    expect(mindMapBranchCount(WIDE, "Cours")).toBeGreaterThan(MIND_MAP_MAX_BRANCHES);
+  });
+
+  it("keeps a range whole through the cleaning of node text", () => {
+    const out = buildMindMap(WIDE, "Cours");
+    expect(out).toContain('["Réaction en quelques minutes ou quelques heures"]');
+    expect(out).toContain('["Réponse en quelques heures à quelques jours"]');
+  });
+});

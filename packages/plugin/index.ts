@@ -33,6 +33,7 @@ import { FileOrganizerSettings, DEFAULT_SETTINGS } from "./settings";
 
 import { extractSelectionToNewNote } from "./commands/extract-selection-to-note";
 import { registerEventHandlers } from "./handlers/eventHandlers";
+import { registerMindMapViewer } from "./lib/mind-map-viewer-ui";
 import { shouldAutoOpenOnboarding } from "./onboarding-gate";
 import {
   initializeOrganizer,
@@ -1846,6 +1847,8 @@ export default class FileOrganizer extends Plugin {
     if (this.settings.useInbox) {
       void this.processBacklog();
     }
+
+    registerMindMapViewer(this);
 
     this.addCommand({
       id: "open-organizer-tab",
