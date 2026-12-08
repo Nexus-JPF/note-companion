@@ -515,13 +515,14 @@ function getMindMapTemplateContent(): string {
 
 Layout:
 - The first line is one bullet naming the overall topic of the content in a few words. It is the only bullet at the left edge, so the map has exactly one root.
-- Under it, indented two spaces, one bullet for each main branch.
+- Under it, indented two spaces, one bullet for each main branch. Write at most 7 main branches: when the content has more topics, merge the small ones under the branch they belong to.
 - Under a branch, indented four spaces, the points that belong to it.
 - Under a point, indented six spaces, a detail, only when it is worth showing. Go no deeper than that.
 
 Rules:
 - Use only what the content says. Every bullet names an idea, term, number or step that the content itself states, in the content's own words. Do not add outside knowledge, even if it is true.
 - A bullet is a label of two to six words, not a sentence. Write a term exactly as the content writes it.
+- When the content gives a range, keep the whole range in the bullet: both ends and the word that joins them, in the content's own words. Never keep one end alone, because the missing end reads as a different fact. A range may take a few more words than a plain label.
 - Never join two terms from the content into a new term, and never invent a name for a group of ideas. When a branch groups points that the content does not name as a group, label it with the plain words the content uses for what those points share.
 - Group by subject, not by the layout of the content: its own section headings are not branches. Put an idea under the branch it is about, and never put two different concepts under one branch as if they were one.
 - A bullet must make sense on its own, without the bullet above it. Name the thing it is about; a bare property, number or fragment of a sentence is not enough.

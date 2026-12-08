@@ -1,4 +1,12 @@
-import { buildMindMap, cleanNodeText, MIND_MAP_MAX_DEPTH, MIND_MAP_MAX_NODES } from "./mind-map";
+import {
+  buildMindMap,
+  cleanNodeText,
+  limitMindMapBranches,
+  MIND_MAP_MAX_BRANCHES,
+  MIND_MAP_MAX_DEPTH,
+  MIND_MAP_MAX_NODES,
+  mindMapBranchCount,
+} from "./mind-map";
 
 /** The diagram as `depth text` lines (root is depth 0), whatever the node syntax. */
 function tree(out: string): string[] {
@@ -181,5 +189,74 @@ describe("buildMindMap on real model output", () => {
     expect(nodes.filter(l => l.startsWith("1 ")).length).toBe(REAL_OUTLINE.split("\n").filter(l => /^ {2}- /.test(l)).length);
     expect(nodes.length).toBeLessThanOrEqual(MIND_MAP_MAX_NODES);
     expect(out).toContain('"Main vaccine types"');
+  });
+});
+
+/** A one-root outline with `n` branches, each with one point. */
+const outlineWith = (n: number) =>
+  ["- Immune system", ...Array.from({ length: n }, (_, i) => `  - Branch ${i + 1}\n    - Point ${i + 1}`)].join("\n");
+
+describe("mindMapBranchCount", () => {
+  it("counts top-level branches under the root", () => {
+    expect(mindMapBranchCount(outlineWith(9), "T")).toBe(9);
+    expect(mindMapBranchCount(outlineWith(7), "T")).toBe(7);
+  });
+
+  it("counts the model's top-level nodes when the title is added as root", () => {
+    expect(mindMapBranchCount("- A\n  - a1\n- B\n  - b1", "Lecture")).toBe(2);
+  });
+
+  it("is 0 for an outline with no readable text", () => {
+    expect(mindMapBranchCount("- ()\n", "T")).toBe(0);
+  });
+});
+
+describe("limitMindMapBranches", () => {
+  const run = (outline: string, regenerate: (m: string) => Promise<string>) => {
+    const warnings: string[] = [];
+    return limitMindMapBranches({ outline, title: "T", regenerate, onWarn: m => warnings.push(m) }).then(out => ({
+      out,
+      warnings,
+    }));
+  };
+
+  it("keeps an outline at the cap without asking again", async () => {
+    const regenerate = jest.fn();
+    const { out, warnings } = await run(outlineWith(MIND_MAP_MAX_BRANCHES), regenerate);
+    expect(out).toBe(outlineWith(7));
+    expect(regenerate).not.toHaveBeenCalled();
+    expect(warnings).toEqual([]);
+  });
+
+  it("regenerates once over the cap, naming the limit, and uses the better outline", async () => {
+    const regenerate = jest.fn(async (_message: string) => outlineWith(6));
+    const { out, warnings } = await run(outlineWith(9), regenerate);
+    expect(regenerate).toHaveBeenCalledTimes(1);
+    expect(regenerate.mock.calls[0][0]).toContain("9 main branches");
+    expect(regenerate.mock.calls[0][0]).toContain("at most 7");
+    expect(out).toBe(outlineWith(6));
+    expect(warnings).toEqual([]);
+  });
+
+  it("keeps the retry with fewer branches and warns when it is still over", async () => {
+    const regenerate = jest.fn(async (_message: string) => outlineWith(8));
+    const { out, warnings } = await run(outlineWith(9), regenerate);
+    expect(regenerate).toHaveBeenCalledTimes(1);
+    expect(out).toBe(outlineWith(8));
+    expect(warnings).toHaveLength(1);
+  });
+
+  it("keeps the first outline, without merging any branch, when the retry is no better", async () => {
+    const first = outlineWith(9);
+    const { out, warnings } = await run(first, async () => outlineWith(11));
+    expect(out).toBe(first);
+    expect(tree(buildMindMap(out, "T")).filter(l => l.startsWith("1 "))).toHaveLength(9);
+    expect(warnings).toHaveLength(1);
+  });
+
+  it("keeps the first outline when the retry fails or is empty", async () => {
+    const first = outlineWith(9);
+    expect((await run(first, async () => { throw new Error("network"); })).out).toBe(first);
+    expect((await run(first, async () => "")).out).toBe(first);
   });
 });

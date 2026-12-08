@@ -12,6 +12,8 @@
 export const MIND_MAP_MAX_DEPTH = 3;
 /** Nodes drawn, root included. A bigger map is unreadable. */
 export const MIND_MAP_MAX_NODES = 40;
+/** Top-level branches a reader can take in. The prompt asks for this; the code checks it. */
+export const MIND_MAP_MAX_BRANCHES = 7;
 /** A node is a label, not a sentence. */
 const MAX_NODE_CHARS = 60;
 const MAX_NODE_WORDS = 10;
@@ -135,4 +137,51 @@ export function buildMindMap(outline: string, fallbackRoot: string): string {
   const { nodes: rooted, addedRoot } = withSingleRoot(parsed, fallbackRoot);
   const nodes = capNodes(rooted, MIND_MAP_MAX_DEPTH + (addedRoot ? 1 : 0));
   return nodes.length >= MIN_NODES ? mermaidBlock(nodes) : nestedList(nodes);
+}
+
+/** Top-level branches that would be drawn for this outline. */
+export function mindMapBranchCount(outline: string, fallbackRoot: string): number {
+  const parsed = parseOutline(outline);
+  if (parsed.length === 0) return 0;
+  const { nodes: rooted, addedRoot } = withSingleRoot(parsed, fallbackRoot);
+  return capNodes(rooted, MIND_MAP_MAX_DEPTH + (addedRoot ? 1 : 0)).filter(n => n.depth === 1).length;
+}
+
+/** Added to the template when the outline came back with too many branches. */
+export function mindMapBranchLimitMessage(count: number): string {
+  return `Your previous outline had ${count} main branches. The limit is ${MIND_MAP_MAX_BRANCHES}: write the outline again with at most ${MIND_MAP_MAX_BRANCHES} main branches, merging small topics under the branch they belong to. Keep every other rule.`;
+}
+
+/**
+ * Holds the outline to MIND_MAP_MAX_BRANCHES. Over the limit, the model is
+ * asked once more with the limit named. If that is still over, the answer with
+ * fewer branches is kept as it is and a warning is logged: moving a branch
+ * under its neighbour in code would state a grouping the content never made,
+ * and a wide map is still true, and the viewer can zoom and pan it. Never
+ * throws; a failed retry keeps the first outline.
+ */
+export async function limitMindMapBranches(params: {
+  outline: string;
+  title: string;
+  regenerate: (message: string) => Promise<string>;
+  onWarn?: (message: string, detail?: unknown) => void;
+}): Promise<string> {
+  const { outline, title, regenerate, onWarn } = params;
+  const count = mindMapBranchCount(outline, title);
+  if (count <= MIND_MAP_MAX_BRANCHES) return outline;
+
+  try {
+    const retry = await regenerate(mindMapBranchLimitMessage(count));
+    const retryCount = mindMapBranchCount(retry, title);
+    if (retryCount > 0 && retryCount < count) {
+      if (retryCount > MIND_MAP_MAX_BRANCHES) {
+        onWarn?.("Mind map still has too many branches after a retry; kept as is", { count: retryCount });
+      }
+      return retry;
+    }
+  } catch (error) {
+    onWarn?.("Mind map branch retry failed; kept the first outline", error);
+  }
+  onWarn?.("Mind map has too many branches; kept as is", { count });
+  return outline;
 }
