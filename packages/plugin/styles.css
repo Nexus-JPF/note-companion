@@ -532,6 +532,10 @@
 .nc-mindmap-viewport.is-dragging {
   cursor: grabbing;
 }
+.nc-mindmap-stage svg {
+  /* Mermaid sets an inline max-width that would shrink the drawing to its container. */
+  max-width: none !important;
+}
 .nc-mindmap-stage {
   position: absolute;
   top: 0;

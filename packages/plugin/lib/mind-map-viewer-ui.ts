@@ -42,7 +42,11 @@ class MindMapModal extends Modal {
     super(app);
   }
 
-  async onOpen(): Promise<void> {
+  onOpen(): void {
+    void this.start();
+  }
+
+  private async start(): Promise<void> {
     this.modalEl.addClass("nc-mindmap-modal");
     this.setTitle(this.title);
     const { contentEl } = this;
@@ -95,7 +99,9 @@ class MindMapModal extends Modal {
   }
 
   private async draw(): Promise<void> {
-    const mermaid = await loadMermaid();
+    const mermaid = (await loadMermaid()) as {
+      render(id: string, text: string): Promise<{ svg: string }>;
+    };
     const id = `nc-mindmap-${Date.now().toString(36)}`;
     let markup: string;
     try {
@@ -111,7 +117,6 @@ class MindMapModal extends Modal {
 
     svg.setAttribute("width", String(size.width));
     svg.setAttribute("height", String(size.height));
-    svg.style.maxWidth = "none";
     this.natural = size;
     this.stage.style.width = `${size.width}px`;
     this.stage.style.height = `${size.height}px`;
