@@ -37,6 +37,7 @@ class MindMapModal extends Modal {
   private viewport!: HTMLElement;
   private stage!: HTMLElement;
   private resizeObserver?: ResizeObserver;
+  private closed = false;
 
   constructor(app: App, private readonly source: string, private readonly title: string) {
     super(app);
@@ -57,7 +58,7 @@ class MindMapModal extends Modal {
     this.toolbarButton(toolbar, "zoom-in", "Zoom in", () => this.zoomFromCentre(BUTTON_ZOOM));
     this.toolbarButton(toolbar, "zoom-out", "Zoom out", () => this.zoomFromCentre(1 / BUTTON_ZOOM));
     this.toolbarButton(toolbar, "maximize", "Fit to window", () => this.fit());
-    toolbar.createSpan({ cls: "nc-mindmap-hint", text: "Scroll to zoom, drag to pan, double-click to fit" });
+    toolbar.createSpan({ cls: "nc-mindmap-hint", text: "Scroll or pinch to zoom, drag to pan, double-click to fit" });
 
     this.viewport = contentEl.createDiv({ cls: "nc-mindmap-viewport" });
     this.stage = this.viewport.createDiv({ cls: "nc-mindmap-stage" });
@@ -65,11 +66,13 @@ class MindMapModal extends Modal {
     try {
       await this.draw();
     } catch (error) {
+      if (this.closed) return;
       logger.error("Could not draw the mind map larger", error);
       new Notice("Could not draw the mind map");
       this.close();
       return;
     }
+    if (this.closed) return;
     this.bindInteractions();
     this.fit();
     this.resizeObserver = new ResizeObserver(() => {
@@ -79,6 +82,7 @@ class MindMapModal extends Modal {
   }
 
   onClose(): void {
+    this.closed = true;
     this.resizeObserver?.disconnect();
     this.contentEl.empty();
   }
@@ -167,24 +171,34 @@ class MindMapModal extends Modal {
       { passive: false }
     );
 
-    let drag: { id: number; x: number; y: number } | null = null;
+    // One finger or the mouse pans; two fingers pinch (zoom around their midpoint) and pan together.
+    const pointers = new Map<number, { x: number; y: number }>();
+    const gesture = () => {
+      const [a, b] = [...pointers.values()];
+      return b
+        ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, gap: Math.hypot(a.x - b.x, a.y - b.y) }
+        : { x: a.x, y: a.y, gap: 0 };
+    };
     viewport.addEventListener("pointerdown", event => {
-      if (event.button !== 0) return;
-      drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      if (event.button !== 0 || pointers.size >= 2) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       viewport.setPointerCapture(event.pointerId);
       viewport.addClass("is-dragging");
     });
     viewport.addEventListener("pointermove", event => {
-      if (!drag || drag.id !== event.pointerId) return;
-      this.view = panBy(this.view, event.clientX - drag.x, event.clientY - drag.y);
-      drag = { id: drag.id, x: event.clientX, y: event.clientY };
+      if (!pointers.has(event.pointerId)) return;
+      const before = gesture();
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      const after = gesture();
+      const rect = viewport.getBoundingClientRect();
+      this.view = panBy(this.view, after.x - before.x, after.y - before.y);
+      if (before.gap > 0 && after.gap > 0) this.zoomBy(after.gap / before.gap, after.x - rect.left, after.y - rect.top);
       this.following = false;
       this.apply();
     });
     const endDrag = (event: PointerEvent) => {
-      if (!drag || drag.id !== event.pointerId) return;
-      drag = null;
-      viewport.removeClass("is-dragging");
+      pointers.delete(event.pointerId);
+      if (pointers.size === 0) viewport.removeClass("is-dragging");
     };
     viewport.addEventListener("pointerup", endDrag);
     viewport.addEventListener("pointercancel", endDrag);
