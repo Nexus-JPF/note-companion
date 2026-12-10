@@ -87,6 +87,9 @@ export function maxQuizQuestions(source: string): number {
 const templateKey = (template: string) =>
   (template.split("/").pop() ?? "").replace(/\.md$/i, "").trim().toLowerCase();
 
+/** True for the mind map template (by file name, in any folder). */
+export const isMindMapTemplate = (template: string) => templateKey(template) === "mind_map";
+
 /**
  * Template instructions plus, for the flashcards and quiz templates, a hard
  * limit computed from the source. Done here rather than in the template file

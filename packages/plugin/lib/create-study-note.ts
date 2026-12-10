@@ -9,10 +9,12 @@ import {
   studyNoteSource,
   withStudyNoteLink,
   hasEnoughToStudy,
+  isMindMapTemplate,
   studyNoteBasename,
   withSourceProperty,
   withStudyLimits,
 } from "../inbox/study-note";
+import { limitMindMapBranches } from "./mind-map";
 import { measureFormatContentTokens } from "../inbox/services/youtube-service";
 
 /**
@@ -47,14 +49,24 @@ export async function createStudyNote(
     throw new Error(`the template "${template}" was not found`);
   }
 
-  const generated = await plugin.formatStream(
-    source,
-    withStudyLimits(instructions, template, source),
-    plugin.getServerUrl(),
-    settings.API_KEY,
-    () => {},
-    { purpose: "study-note" }
-  );
+  const generate = (extra = "") =>
+    plugin.formatStream(
+      source,
+      withStudyLimits(instructions, template, source) + extra,
+      plugin.getServerUrl(),
+      settings.API_KEY,
+      () => {},
+      { purpose: "study-note" }
+    );
+  let generated = await generate();
+  if (isMindMapTemplate(template)) {
+    generated = await limitMindMapBranches({
+      outline: plugin.cleanupTagsInContent(generated).trim(),
+      title: sourceFile.basename,
+      regenerate: async message => plugin.cleanupTagsInContent(await generate(`\n\n${message}`)).trim(),
+      onWarn: (message, detail) => logger.warn(message, { file: sourceFile.path, detail }),
+    });
+  }
   const cleaned = plugin.cleanupTagsInContent(generated).trim();
   const skipped = countSkippedQuizQuestions(cleaned);
   if (skipped > 0) {

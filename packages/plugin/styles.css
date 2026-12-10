@@ -472,3 +472,73 @@
   flex-wrap: wrap;
   justify-content: flex-start;
 }
+
+/* Mind map viewer: the expand button on a rendered mind map, and the zoom / pan window. */
+.nc-mindmap-host {
+  position: relative;
+}
+.nc-mindmap-expand {
+  position: absolute;
+  top: var(--size-4-1);
+  right: var(--size-4-1);
+  z-index: 1;
+  opacity: 0;
+}
+.nc-mindmap-host:hover .nc-mindmap-expand,
+.nc-mindmap-expand:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .nc-mindmap-expand {
+    opacity: 1;
+  }
+}
+
+.modal.nc-mindmap-modal {
+  width: 90vw;
+  max-width: 90vw;
+  height: 85vh;
+  display: flex;
+  flex-direction: column;
+}
+.nc-mindmap-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: var(--size-4-1);
+}
+.nc-mindmap-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-1);
+}
+.nc-mindmap-hint {
+  margin-left: var(--size-4-2);
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+.nc-mindmap-viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+}
+.nc-mindmap-viewport.is-dragging {
+  cursor: grabbing;
+}
+.nc-mindmap-stage svg {
+  /* Mermaid sets an inline max-width that would shrink the drawing to its container. */
+  max-width: none !important;
+}
+.nc-mindmap-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}

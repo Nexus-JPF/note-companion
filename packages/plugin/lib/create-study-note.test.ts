@@ -198,6 +198,26 @@ describe("createStudyNote mind map", () => {
     expect(files.get("Lectures/Immunity.md")).toContain("**Mind map:** [[Immunity - Mind map]]");
   });
 
+  it("asks again with the branch limit named when the outline has too many branches", async () => {
+    const wide = ["- Immune system", ...Array.from({ length: 9 }, (_, i) => `  - Branch ${i + 1}\n    - Point ${i + 1}`)].join("\n");
+    const { plugin, source, files, formatStream } = setup({ generated: wide });
+    formatStream.mockResolvedValueOnce(wide).mockResolvedValueOnce(OUTLINE);
+    const created = await createStudyNote(plugin, source, "mind_map");
+
+    expect(formatStream).toHaveBeenCalledTimes(2);
+    expect((formatStream.mock.calls[1] as unknown[])[1] as string).toContain("at most 7 main branches");
+    expect((formatStream.mock.calls[0] as unknown[])[1] as string).not.toContain("previous outline");
+    expect(files.get(created!.path)).toContain('n3["Adaptive"]');
+  });
+
+  it("keeps the wide outline when the retry fails", async () => {
+    const wide = ["- Immune system", ...Array.from({ length: 9 }, (_, i) => `  - Branch ${i + 1}\n    - Point ${i + 1}`)].join("\n");
+    const { plugin, source, files, formatStream } = setup({ generated: wide });
+    formatStream.mockResolvedValueOnce(wide).mockRejectedValueOnce(new Error("server down"));
+    const created = await createStudyNote(plugin, source, "mind_map");
+    expect(files.get(created!.path)).toContain('["Branch 9"]');
+  });
+
   it("falls back to a nested list instead of failing on a thin outline", async () => {
     const { plugin, source, files } = setup({ generated: "- Only\n  - One" });
     const created = await createStudyNote(plugin, source, "mind_map");
