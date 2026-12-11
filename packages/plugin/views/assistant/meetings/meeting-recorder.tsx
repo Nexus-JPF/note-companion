@@ -245,7 +245,7 @@ export const MeetingRecorder: React.FC<MeetingRecorderProps> = ({ plugin }) => {
           <div
             className={tw(
               "h-3 w-3 rounded-full transition-all",
-              isRecording ? "bg-red-500 animate-pulse" : "bg-[--text-muted]"
+              isRecording ? "bg-[--color-red] animate-pulse" : "bg-[--text-muted]"
             )}
           />
           <h3 className={tw("text-lg font-medium text-[--text-normal]")}>
@@ -257,7 +257,7 @@ export const MeetingRecorder: React.FC<MeetingRecorderProps> = ({ plugin }) => {
           disabled={isSaving}
           className={tw(
             "flex items-center gap-2",
-            isRecording && "bg-red-500 hover:bg-red-600"
+            isRecording && "bg-[--color-red] text-[--text-on-accent] hover:bg-[--color-red] hover:opacity-90"
           )}
         >
           {isSaving ? (

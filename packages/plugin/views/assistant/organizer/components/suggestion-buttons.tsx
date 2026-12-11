@@ -4,9 +4,9 @@ import { motion } from "framer-motion";
 // Confidence Badge Component
 const ConfidenceBadge: React.FC<{ score: number }> = ({ score }) => {
   const getConfidenceColor = (score: number) => {
-    if (score >= 80) return "bg-[--text-success] text-white";
-    if (score >= 60) return "bg-[--text-warning] text-white";
-    return "bg-[--text-muted] text-white";
+    if (score >= 80) return "bg-[--text-success] text-[--text-on-accent]";
+    if (score >= 60) return "bg-[--text-warning] text-[--text-on-accent]";
+    return "bg-[--text-muted] text-[--text-on-accent]";
   };
 
   const getConfidenceLabel = (score: number) => {

@@ -159,7 +159,7 @@ export function CreateTemplateHandler({
             setIsConfirmed(true);
             void handleConfirmCreate();
           }}
-          className="flex-1 px-3 py-1.5 text-xs bg-[--interactive-accent] hover:bg-[--interactive-accent-hover] text-white"
+          className="flex-1 px-3 py-1.5 text-xs bg-[--interactive-accent] hover:bg-[--interactive-accent-hover] text-[--text-on-accent]"
         >
           Create Template
         </button>

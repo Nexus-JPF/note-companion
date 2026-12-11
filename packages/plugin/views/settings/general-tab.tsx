@@ -292,7 +292,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
                       (usageData.tokenUsage / usageData.maxTokenUsage) * 100
                     )}%`,
                   }}
-                  className={`shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center ${
+                  className={`shadow-none flex flex-col text-center whitespace-nowrap text-[--text-on-accent] justify-center ${
                     usageData.tokenUsage > usageData.maxTokenUsage * 0.9
                       ? "bg-[--text-error]"
                       : "bg-[--text-accent]"
@@ -326,7 +326,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
                           100
                       )}%`,
                     }}
-                    className={`shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center ${
+                    className={`shadow-none flex flex-col text-center whitespace-nowrap text-[--text-on-accent] justify-center ${
                       (usageData.audioTranscriptionMinutes || 0) >
                       usageData.maxAudioTranscriptionMinutes * 0.9
                         ? "bg-[--text-error]"
@@ -362,13 +362,13 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
               usageData.maxAudioTranscriptionMinutes > 0 &&
               usageData.audioTranscriptionMinutes >=
                 usageData.maxAudioTranscriptionMinutes && (
-                <div className="mt-2 p-3 bg-[--background-] bg-opacity-20 rounded text-[--text-error] text-sm">
+                <div className="mt-2 p-3 border border-[--text-error] rounded text-[--text-error] text-sm">
                   Audio transcription quota reached. Please upgrade your plan or
                   wait for the next billing cycle.
                 </div>
               )}
             {usageData && usageData.tokenUsage >= usageData.maxTokenUsage && (
-              <div className="mt-2 p-3 bg-[--background-] bg-opacity-20 rounded text-[--text-error] text-sm">
+              <div className="mt-2 p-3 border border-[--text-error] rounded text-[--text-error] text-sm">
                 {usageData.maxTokenUsage === FREE_TIER_TOKEN_LIMIT ? (
                   <>
                     <strong>Token limit reached!</strong> You've used all your
