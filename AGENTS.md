@@ -1188,7 +1188,7 @@ pnpm start
 
 ### 2. Making Changes
 
-1. **Understand the context** - Read relevant cursor rules
+1. **Understand the context** - Read the section of this guide for the area you are changing (see below)
 2. **Check styling requirements** - Use StyledContainer for plugin UI
 3. **Follow patterns** - Match existing code style
 4. **Test locally** - Verify changes work
@@ -1197,37 +1197,38 @@ pnpm start
 ### 3. Working with Specific Areas
 
 **If working on uploads:**
-- Read `file-upload-flow.mdc`
+- Read "File Upload Flow (Mobile → Server)" and "Audio Transcription" above
 - Understand presigned URL flow
 - Test with various file sizes
 - Handle offline scenarios
 
 **If working on AI features:**
-- Read `ai-sdk-integration.mdc`
+- Read "AI SDK Integration (Vercel AI SDK)" above
 - Use Vercel AI SDK patterns
 - Track token usage
 - Implement proper error handling
 
 **If working on chatbot:**
-- Read `chatbot-integration.mdc`
+- Read "Chatbot Integration & Local Tool Execution" above
 - Use streaming responses
 - Integrate Obsidian tools
 - Handle context properly
 
 **If working on plugin:**
-- Read `plugin-development.mdc`
-- Follow Obsidian guidelines
+- Read "Styling System" above; for inbox changes, "File Processing Pipeline" and "Changing the inbox pipeline"
+- Follow Obsidian guidelines (https://docs.obsidian.md/)
+- Run `pnpm --filter @file-organizer/plugin check:colours` before pushing UI changes
 - Use StyledContainer for UI
 - Test with real vault
 
 **If working on web:**
-- Read `web-development.mdc`
+- Read "API Backward Compatibility" below before changing an endpoint
 - Follow Next.js conventions
 - Secure all endpoints
 - Test authentication flow
 
 **If working on mobile:**
-- Read `mobile.mdc` and `file-upload-flow.mdc`
+- Read "File Upload Flow (Mobile → Server)" above, and `packages/mobile/README.md` for setup and TestFlight builds
 - Test on both platforms
 - Handle offline mode
 - Implement background sync
