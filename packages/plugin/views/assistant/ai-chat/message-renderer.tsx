@@ -180,11 +180,11 @@ export const MessageRenderer: React.FC<MessageRendererProps> = ({
                     </div>
                   )}
                   {attachment.url && (
-                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 transition-opacity flex items-center justify-center opacity-0 group-hover:opacity-100">
+                    <div className="absolute inset-0 bg-[--background-modifier-cover] transition-opacity flex items-center justify-center opacity-0 group-hover:opacity-100">
                       <a
                         href={attachment.url}
                         download={attachment.filename}
-                        className="text-white text-sm bg-black bg-opacity-75 px-3 py-1 rounded-full"
+                        className="text-[--text-on-accent] text-sm bg-[--interactive-accent] px-3 py-1 rounded-full"
                       >
                         Download
                       </a>

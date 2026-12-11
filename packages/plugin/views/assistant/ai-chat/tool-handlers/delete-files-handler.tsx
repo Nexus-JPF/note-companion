@@ -188,7 +188,7 @@ export function DeleteFilesHandler({
             setIsConfirmed(true);
             void handleConfirmDelete();
           }}
-          className="flex-1 px-3 py-1.5 text-xs bg-[--text-error] hover:opacity-90 text-white"
+          className="flex-1 px-3 py-1.5 text-xs bg-[--text-error] hover:opacity-90 text-[--text-on-accent]"
         >
           Delete {validFiles.length} File{validFiles.length !== 1 ? "s" : ""}
         </button>

@@ -227,7 +227,7 @@ export const AccountData: React.FC<AccountDataProps> = ({
 
         <div className="space-y-4 mb-6">
           {error && (
-            <div className="bg-red-50 text-red-700 p-3 rounded-md text-sm">
+            <div className="border border-[--text-error] text-[--text-error] p-3 rounded-md text-sm">
               {error}
             </div>
           )}
@@ -291,7 +291,7 @@ export const AccountData: React.FC<AccountDataProps> = ({
             {isLoading ? (
               <span className="flex items-center justify-center">
                 <svg
-                  className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                  className="animate-spin -ml-1 mr-2 h-4 w-4 text-[--text-on-accent]"
                   xmlns="http://www.w3.org/2000/svg"
                   fill="none"
                   viewBox="0 0 24 24"
@@ -380,7 +380,7 @@ export const AccountData: React.FC<AccountDataProps> = ({
                 <button
                   onClick={() => { void handleDevTopUp(); }}
                   disabled={isLoading}
-                  className="bg-green-600 text-white px-4 py-2 rounded-md font-medium hover:bg-green-700 transition-colors disabled:opacity-50"
+                  className="bg-[--interactive-accent] text-[--text-on-accent] px-4 py-2 rounded-md font-medium hover:bg-[--interactive-accent-hover] transition-colors disabled:opacity-50"
                 >
                   {isLoading ? "Adding..." : "Add Tokens"}
                 </button>
@@ -396,7 +396,7 @@ export const AccountData: React.FC<AccountDataProps> = ({
                 <button
                   onClick={() => { void handleDevTopUpMinutes(); }}
                   disabled={isLoading}
-                  className="bg-green-600 text-white px-4 py-2 rounded-md font-medium hover:bg-green-700 transition-colors disabled:opacity-50"
+                  className="bg-[--interactive-accent] text-[--text-on-accent] px-4 py-2 rounded-md font-medium hover:bg-[--interactive-accent-hover] transition-colors disabled:opacity-50"
                 >
                   {isLoading ? "Adding..." : "Add Minutes"}
                 </button>
@@ -454,7 +454,7 @@ export const AccountData: React.FC<AccountDataProps> = ({
                 <button
                   onClick={() => { void handleDevTopUp(); }}
                   disabled={isLoading}
-                  className="bg-green-600 text-white px-4 py-2 rounded-md font-medium hover:bg-green-700 transition-colors disabled:opacity-50"
+                  className="bg-[--interactive-accent] text-[--text-on-accent] px-4 py-2 rounded-md font-medium hover:bg-[--interactive-accent-hover] transition-colors disabled:opacity-50"
                 >
                   {isLoading ? "Adding..." : "Add Tokens"}
                 </button>
@@ -473,7 +473,7 @@ export const AccountData: React.FC<AccountDataProps> = ({
                 <button
                   onClick={() => { void handleDevTopUpMinutes(); }}
                   disabled={isLoading}
-                  className="bg-green-600 text-white px-4 py-2 rounded-md font-medium hover:bg-green-700 transition-colors disabled:opacity-50"
+                  className="bg-[--interactive-accent] text-[--text-on-accent] px-4 py-2 rounded-md font-medium hover:bg-[--interactive-accent-hover] transition-colors disabled:opacity-50"
                 >
                   {isLoading ? "Adding..." : "Add Minutes"}
                 </button>

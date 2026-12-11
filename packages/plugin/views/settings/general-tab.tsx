@@ -292,7 +292,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
                       (usageData.tokenUsage / usageData.maxTokenUsage) * 100
                     )}%`,
                   }}
-                  className={`shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center ${
+                  className={`shadow-none flex flex-col text-center whitespace-nowrap text-[--text-on-accent] justify-center ${
                     usageData.tokenUsage > usageData.maxTokenUsage * 0.9
                       ? "bg-[--text-error]"
                       : "bg-[--text-accent]"
@@ -326,7 +326,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
                           100
                       )}%`,
                     }}
-                    className={`shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center ${
+                    className={`shadow-none flex flex-col text-center whitespace-nowrap text-[--text-on-accent] justify-center ${
                       (usageData.audioTranscriptionMinutes || 0) >
                       usageData.maxAudioTranscriptionMinutes * 0.9
                         ? "bg-[--text-error]"
