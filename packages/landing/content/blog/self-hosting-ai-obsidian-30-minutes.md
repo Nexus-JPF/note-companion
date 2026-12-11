@@ -1,10 +1,11 @@
 ---
-title: 'Self-Hosting AI in Obsidian: Get Private, Fast AI Assistance in 30 Minutes'
+title: 'Local AI Assistant for Obsidian: Self-Host in 30 Minutes'
 slug: 'self-hosting-ai-obsidian-30-minutes'
 date: '2026-09-26'
+updated: '2026-12-10'
 category: 'Product'
 tags: ['obsidian', 'self-hosting', 'ai', 'pkm', 'workflow']
-excerpt: 'Set up your own private, local AI assistant for Obsidian in 30 minutes. Learn a step-by-step workflow for fast, secure, and customizable note organization.'
+excerpt: 'Set up a local AI assistant for Obsidian in 30 minutes. Self-host a private setup with a step-by-step workflow for fast, secure note organization.'
 image: '/blog/images/self-hosting-ai-obsidian-30-minutes.png'
 ---
 
