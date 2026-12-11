@@ -362,13 +362,13 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
               usageData.maxAudioTranscriptionMinutes > 0 &&
               usageData.audioTranscriptionMinutes >=
                 usageData.maxAudioTranscriptionMinutes && (
-                <div className="mt-2 p-3 bg-[--background-] bg-opacity-20 rounded text-[--text-error] text-sm">
+                <div className="mt-2 p-3 border border-[--text-error] rounded text-[--text-error] text-sm">
                   Audio transcription quota reached. Please upgrade your plan or
                   wait for the next billing cycle.
                 </div>
               )}
             {usageData && usageData.tokenUsage >= usageData.maxTokenUsage && (
-              <div className="mt-2 p-3 bg-[--background-] bg-opacity-20 rounded text-[--text-error] text-sm">
+              <div className="mt-2 p-3 border border-[--text-error] rounded text-[--text-error] text-sm">
                 {usageData.maxTokenUsage === FREE_TIER_TOKEN_LIMIT ? (
                   <>
                     <strong>Token limit reached!</strong> You've used all your
