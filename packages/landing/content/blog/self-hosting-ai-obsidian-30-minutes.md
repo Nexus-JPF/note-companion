@@ -9,8 +9,6 @@ excerpt: 'Set up a local AI assistant for Obsidian in 30 minutes. Self-host a pr
 image: '/blog/images/self-hosting-ai-obsidian-30-minutes.png'
 ---
 
-# Self-Hosting AI in Obsidian: Get Private, Fast AI Assistance in 30 Minutes
-
 ## Why Self-Hosting AI Is Worth Considering for Obsidian
 
 AI is transforming how we work with notes, but sending your private thoughts and research to a third-party cloud service isn’t always appealing. Many Obsidian users want AI-powered workflows—summaries, auto-tagging, smart suggestions—but hesitate due to privacy, cost, or wanting more control.
