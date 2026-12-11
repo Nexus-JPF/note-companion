@@ -208,7 +208,7 @@ pnpm dev
 
 ### Plugin UI Styling
 
-**CRITICAL:** The plugin uses a theme-agnostic, native Obsidian styling approach. See [AGENTS.MD](AGENTS.MD) for detailed styling guidelines.
+**CRITICAL:** The plugin uses a theme-agnostic, native Obsidian styling approach. See [AGENTS.md](AGENTS.md) for detailed styling guidelines.
 
 Key rules:
 - Always wrap components in `StyledContainer`
@@ -287,7 +287,7 @@ Note Companion supports multiple AI providers:
 
 ### Project Documentation
 
-- `/AGENTS.MD` - AI assistant instructions and development guide
+- `/AGENTS.md` - AI assistant instructions and development guide
 - `/memory/` - Project learnings and decisions
 - `/SELF-HOSTING.md` - Self-hosting setup guide
 - Package-specific READMEs in each package directory

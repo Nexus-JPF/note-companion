@@ -41,6 +41,23 @@ The project is a **monorepo** with four main packages:
 
 ---
 
+## Repository Conventions
+
+These were in `.cursorrules`, which Cursor read and other tools did not. This file is now the one place for them; `CLAUDE.md` loads it for Claude Code.
+
+- **Package manager:** pnpm only.
+- **Node:** 24.x (see `.nvmrc`).
+- **Web dev server:** `pnpm --filter web dev`, on port 3010.
+- **File names:** kebab-case.
+- **React:** 19 in web, landing, mobile and video; the plugin is on React 18.3.1.
+- **TypeScript strict mode:** on in landing, mobile, video and release-notes; off in plugin and web.
+- **Git:** do not run `git add` or `git commit` unless the user asks, so they can test locally first. The main branch is `master`.
+- **Verifying UI changes (web, landing):** use Playwright and take screenshots of the key flows. Test account: benjamin.shafii+testinglove@gmail.com.
+- **Development database:** Neon project `file-organizer-2000-dev` (ID `mute-snow-96515814`), database `verceldb`. Use the Neon MCP tool. Schema: `packages/web/drizzle/schema.ts`.
+- **Project memory:** before a task, check `/memory` for notes on the same area. When you learn something unexpected, add `/memory/YYYY-MM-DD-description.md` with what happened and how to apply it next time.
+
+---
+
 ## AI Model Recommendations
 
 **Use these models for specific tasks:**
@@ -176,7 +193,7 @@ When building standard web components, translate them to Obsidian equivalents:
 1. **Always** wrap component root in `StyledContainer`
 2. **Always** use `tw()` function for className merging
 3. **Always** use Obsidian CSS variables (e.g., `bg-[--background-primary]`)
-4. **Never** use hardcoded colors (`bg-white`, `bg-gray-800`, `#fff`)
+4. **Never** use hardcoded colors (`bg-white`, `bg-gray-800`, `#fff`). CI enforces this: `pnpm --filter @file-organizer/plugin check:colours` (`packages/plugin/scripts/check-theme-colours.sh`) fails on Tailwind palette colours, `white`/`black` and hex arbitrary values in plugin `.ts`/`.tsx` files
 5. **Never** use heavy shadows (`shadow-lg`, `drop-shadow`)
 6. **Never** use excessive spacing (max 24px)
 7. **Prefer** existing UI components from `components/ui/`
@@ -1382,7 +1399,7 @@ export async function POST(req: NextRequest) {
 
 ---
 
-**Last Updated:** 2025-01-22
+**Last Updated:** 2026-12-10
 
 **Maintained by:** Note Companion Development Team
 
