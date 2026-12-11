@@ -18,6 +18,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # AGENTS.md forbids hardcoded colours in plugin UI (they break user themes).
+      # Runs before install so a violation fails in seconds.
+      - name: Check plugin uses Obsidian theme colours
+        run: bash packages/plugin/scripts/check-theme-colours.sh
+
       - name: Install pnpm
         uses: pnpm/action-setup@v6
         with:

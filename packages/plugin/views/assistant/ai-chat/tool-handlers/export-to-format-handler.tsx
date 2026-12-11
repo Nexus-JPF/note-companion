@@ -272,7 +272,7 @@ ${content.replace(/\n/g, "<br>\n")}
             setIsConfirmed(true);
             void handleConfirmExport();
           }}
-          className="flex-1 px-3 py-1.5 text-xs bg-[--interactive-accent] hover:bg-[--interactive-accent-hover] text-white"
+          className="flex-1 px-3 py-1.5 text-xs bg-[--interactive-accent] hover:bg-[--interactive-accent-hover] text-[--text-on-accent]"
         >
           Export {validFiles.length} File{validFiles.length !== 1 ? "s" : ""}
         </button>

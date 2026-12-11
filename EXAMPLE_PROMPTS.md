@@ -192,6 +192,6 @@ This document contains example prompts that trigger each of the AI tools impleme
 
 ## Need Help?
 
-- Check `AGENTS.MD` for technical documentation
+- Check `AGENTS.md` for technical documentation
 - Check `IMPLEMENTATION-LOCAL-TOOLS.md` for tool implementation details
 - Open an issue if a tool isn't working as expected

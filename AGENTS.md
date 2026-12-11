@@ -13,7 +13,7 @@ Note Companion is a **document transcription and organization system** that brid
 
 ### Package Structure
 
-The project is a **monorepo** with four main packages:
+The project is a **monorepo** with four main packages and two supporting ones:
 
 1. **`packages/plugin/`** - Obsidian plugin (TypeScript)
    - Core file organization logic
@@ -38,6 +38,27 @@ The project is a **monorepo** with four main packages:
 4. **`packages/landing/`** - Marketing website (Next.js)
    - Public-facing website
    - Tutorial and documentation pages
+
+Supporting packages:
+- **`packages/video/`** - Remotion kit for product videos (see its README)
+- **`packages/release-notes/`** - Release notes generator
+
+---
+
+## Repository Conventions
+
+These were in `.cursorrules`, which Cursor read and other tools did not. This file is now the one place for them; `CLAUDE.md` loads it for Claude Code.
+
+- **Package manager:** pnpm only.
+- **Node:** 24.x (see `.nvmrc`).
+- **Web dev server:** `pnpm --filter web dev`, on port 3010.
+- **File names:** kebab-case.
+- **React:** 19 in web, landing, mobile and video; the plugin is on React 18.3.1.
+- **TypeScript strict mode:** on in landing, mobile, video and release-notes; off in plugin and web.
+- **Git:** do not run `git add` or `git commit` unless the user asks, so they can test locally first. The main branch is `master`.
+- **Verifying UI changes (web, landing):** use Playwright and take screenshots of the key flows. Sign in with the shared test account; ask a maintainer for it, and don't write its address or password into code, docs or PRs.
+- **Development database:** Neon project `file-organizer-2000-dev` (ID `mute-snow-96515814`), database `verceldb`. Use the Neon MCP tool. Schema: `packages/web/drizzle/schema.ts`.
+- **Project memory:** before a task, check `/memory` for notes on the same area. When you learn something unexpected, add `/memory/YYYY-MM-DD-description.md` with what happened and how to apply it next time.
 
 ---
 
@@ -176,7 +197,7 @@ When building standard web components, translate them to Obsidian equivalents:
 1. **Always** wrap component root in `StyledContainer`
 2. **Always** use `tw()` function for className merging
 3. **Always** use Obsidian CSS variables (e.g., `bg-[--background-primary]`)
-4. **Never** use hardcoded colors (`bg-white`, `bg-gray-800`, `#fff`)
+4. **Never** use hardcoded colors (`bg-white`, `bg-gray-800`, `#fff`). CI runs `pnpm --filter @file-organizer/plugin check:colours` (`packages/plugin/scripts/check-theme-colours.sh`) on plugin `.ts`/`.tsx` files. It catches Tailwind palette and `white`/`black` classes (including `border-t-…`, `ring-offset-…`), literal colours in arbitrary values (`bg-[#fff]`, `text-[rgb(…)]`), `fill`/`stroke`/`color` attributes, and style objects (`style={{ color: "#fff" }}`). It does not read CSS inside template strings or `.css` files, so check those by hand
 5. **Never** use heavy shadows (`shadow-lg`, `drop-shadow`)
 6. **Never** use excessive spacing (max 24px)
 7. **Prefer** existing UI components from `components/ui/`
@@ -1171,7 +1192,7 @@ pnpm start
 
 ### 2. Making Changes
 
-1. **Understand the context** - Read relevant cursor rules
+1. **Understand the context** - Read the section of this guide for the area you are changing (see below)
 2. **Check styling requirements** - Use StyledContainer for plugin UI
 3. **Follow patterns** - Match existing code style
 4. **Test locally** - Verify changes work
@@ -1180,37 +1201,38 @@ pnpm start
 ### 3. Working with Specific Areas
 
 **If working on uploads:**
-- Read `file-upload-flow.mdc`
+- Read "File Upload Flow (Mobile → Server)" and "Audio Transcription" above
 - Understand presigned URL flow
 - Test with various file sizes
 - Handle offline scenarios
 
 **If working on AI features:**
-- Read `ai-sdk-integration.mdc`
+- Read "AI SDK Integration (Vercel AI SDK)" above
 - Use Vercel AI SDK patterns
 - Track token usage
 - Implement proper error handling
 
 **If working on chatbot:**
-- Read `chatbot-integration.mdc`
+- Read "Chatbot Integration & Local Tool Execution" above
 - Use streaming responses
 - Integrate Obsidian tools
 - Handle context properly
 
 **If working on plugin:**
-- Read `plugin-development.mdc`
-- Follow Obsidian guidelines
+- Read "Styling System" above; for inbox changes, "File Processing Pipeline" and "Changing the inbox pipeline"
+- Follow Obsidian guidelines (https://docs.obsidian.md/)
+- Run `pnpm --filter @file-organizer/plugin check:colours` before pushing UI changes
 - Use StyledContainer for UI
 - Test with real vault
 
 **If working on web:**
-- Read `web-development.mdc`
+- Read "API Backward Compatibility" below before changing an endpoint
 - Follow Next.js conventions
 - Secure all endpoints
 - Test authentication flow
 
 **If working on mobile:**
-- Read `mobile.mdc` and `file-upload-flow.mdc`
+- Read "File Upload Flow (Mobile → Server)" above, and `packages/mobile/README.md` for setup and TestFlight builds
 - Test on both platforms
 - Handle offline mode
 - Implement background sync
@@ -1382,7 +1404,7 @@ export async function POST(req: NextRequest) {
 
 ---
 
-**Last Updated:** 2025-01-22
+**Last Updated:** 2026-12-10
 
 **Maintained by:** Note Companion Development Team
 

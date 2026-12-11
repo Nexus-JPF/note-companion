@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document outlines the implementation plan for extending Note Companion's local tool execution capabilities with comprehensive Obsidian API functions. All tools follow the **server-defined, client-executed** pattern documented in AGENTS.MD.
+This document outlines the implementation plan for extending Note Companion's local tool execution capabilities with comprehensive Obsidian API functions. All tools follow the **server-defined, client-executed** pattern documented in AGENTS.md.
 
 ---
 
