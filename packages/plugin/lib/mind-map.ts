@@ -14,9 +14,23 @@ export const MIND_MAP_MAX_DEPTH = 3;
 export const MIND_MAP_MAX_NODES = 40;
 /** Top-level branches a reader can take in. The prompt asks for this; the code checks it. */
 export const MIND_MAP_MAX_BRANCHES = 7;
-/** A node is a label, not a sentence. */
-const MAX_NODE_CHARS = 60;
-const MAX_NODE_WORDS = 10;
+/**
+ * A node is a label, not a sentence. The prompt asks for two to six words, and a range a few more;
+ * these caps only catch a label that turned into a sentence. Mermaid wraps a long label onto several
+ * lines, so a few extra characters cost height, not width.
+ */
+const MAX_NODE_CHARS = 90;
+const MAX_NODE_WORDS = 14;
+/**
+ * A label whose cut would land inside a range is kept whole up to this length. Cutting there drops
+ * the end of the range ("a few hours to a few days instead of several…"), and one end alone reads
+ * as a different fact. Past this, the cut moves outside the range instead.
+ */
+const MAX_RANGE_NODE_CHARS = 140;
+/** Words that join the two ends of a range, in the languages the default templates are used in. */
+const RANGE_CONNECTOR = /\s(?:à|ou|au lieu de|to|or|instead of)\s/gi;
+/** Words on each side of a connector taken as the two ends of the range. */
+const RANGE_END_WORDS = 3;
 /** Root plus at least two branches, or it is a list with a title, not a map. */
 const MIN_NODES = 3;
 
@@ -44,13 +58,55 @@ export function cleanNodeText(raw: string): string {
     .replace(/\s+/g, " ")
     .replace(/^[-–—\s]+|[-–—\s]+$/g, "")
     .trim();
+  return shortenLabel(text);
+}
+
+/** Where the range around a connector starts and ends: RANGE_END_WORDS words on each side of it. */
+function rangeAround(text: string, at: number, length: number): { start: number; end: number } {
+  const before = text.slice(0, at).split(" ");
+  const after = text.slice(at + length).split(" ");
+  return {
+    start: before.slice(0, -RANGE_END_WORDS).join(" ").length,
+    end: text.length - after.slice(RANGE_END_WORDS).join(" ").length,
+  };
+}
+
+/**
+ * A cut position that splits no range. Ranges can chain ("a few hours to a few days instead of
+ * several weeks"), so the cut walks back to the start of the first one; when that chain opens the
+ * label, it walks forward to the end of the last one instead.
+ */
+function cutOutsideRanges(end: number, rangeSplitAt: (at: number) => { start: number; end: number } | undefined): number {
+  let back = end;
+  for (let r = rangeSplitAt(back); r; r = rangeSplitAt(back)) back = r.start;
+  if (back > 0) return back;
+  let forward = end;
+  for (let r = rangeSplitAt(forward); r; r = rangeSplitAt(forward)) forward = r.end;
+  return forward;
+}
+
+/**
+ * The label within the word and character caps, ending in "…" when cut. A cut never drops the far
+ * end of a range: such a label is kept whole up to MAX_RANGE_NODE_CHARS, and past that it is cut
+ * outside the range, so what is left still states complete facts.
+ */
+function shortenLabel(text: string): string {
   const words = text.split(" ");
-  if (words.length > MAX_NODE_WORDS) text = `${words.slice(0, MAX_NODE_WORDS).join(" ")}…`;
-  if (text.length > MAX_NODE_CHARS) {
-    const cut = text.slice(0, MAX_NODE_CHARS);
-    text = `${cut.slice(0, Math.max(cut.lastIndexOf(" "), MAX_NODE_CHARS / 2)).trim()}…`;
+  let end = text.length;
+  if (words.length > MAX_NODE_WORDS) end = words.slice(0, MAX_NODE_WORDS).join(" ").length;
+  if (end > MAX_NODE_CHARS) {
+    const lastSpace = text.slice(0, MAX_NODE_CHARS).lastIndexOf(" ");
+    end = Math.max(lastSpace, MAX_NODE_CHARS / 2);
   }
-  return text;
+  if (end >= text.length) return text;
+
+  const ranges = [...text.matchAll(RANGE_CONNECTOR)].map(m => rangeAround(text, m.index ?? 0, m[0].length));
+  const rangeSplitAt = (at: number) => ranges.find(r => r.start < at && at < r.end);
+  if (rangeSplitAt(end)) {
+    if (text.length <= MAX_RANGE_NODE_CHARS) return text;
+    end = cutOutsideRanges(end, rangeSplitAt);
+  }
+  return `${text.slice(0, end).trim()}…`;
 }
 
 /** Outline lines to nodes. Depth comes from relative indentation, so 2, 4 or tab indents all work. */

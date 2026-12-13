@@ -38,14 +38,14 @@ describe("cleanNodeText", () => {
   });
 
   it("shortens a long label at a word boundary", () => {
-    const out = cleanNodeText("one two three four five six seven eight nine ten eleven twelve thirteen");
-    expect(out.length).toBeLessThanOrEqual(61);
+    const out = cleanNodeText("antibodies neutralise pathogens circulating throughout bloodstream lymphatic tissues mucosal surfaces everywhere");
+    expect(out.length).toBeLessThanOrEqual(91);
     expect(out.endsWith("…")).toBe(true);
     expect(out).not.toMatch(/ …$/);
   });
 
   it("limits a label to a few words", () => {
-    expect(cleanNodeText("a b c d e f g h i j k l")).toBe("a b c d e f g h i j…");
+    expect(cleanNodeText("a b c d e f g h i j k l m n o p")).toBe("a b c d e f g h i j k l m n…");
   });
 
   it("returns empty when nothing readable is left", () => {
@@ -286,5 +286,78 @@ describe("a wide map shaped like the 3.6.53 French lecture", () => {
     const out = buildMindMap(WIDE, "Cours");
     expect(out).toContain('["Réaction en quelques minutes ou quelques heures"]');
     expect(out).toContain('["Réponse en quelques heures à quelques jours"]');
+  });
+});
+
+describe("labels that hold a range", () => {
+  // The map a user got in 3.6.54 from a French lecture: the root, the seven branches and the points
+  // under "Cellules mémoire" as they came out of the model. Its last point was drawn as
+  // "Quelques heures à quelques jours au lieu de plusieurs…", losing the end of the range.
+  const REAL_FR_OUTLINE = [
+    "- Système immunitaire et vaccins",
+    "  - Vaccin",
+    "  - Immunité innée",
+    "  - Immunité adaptative",
+    "  - Antigène",
+    "  - Lymphocytes B",
+    "  - Lymphocytes T",
+    "  - Cellules mémoire",
+    "    - Survivent pendant des années",
+    "    - Cellules activées",
+    "    - Nouvelle exposition au véritable agent pathogène",
+    "    - Quelques heures à quelques jours au lieu de plusieurs semaines",
+  ].join("\n");
+  const RANGE = "Quelques heures à quelques jours au lieu de plusieurs semaines";
+
+  it("draws every label of the real French map unchanged", () => {
+    const labels = REAL_FR_OUTLINE.split("\n").map(l => l.replace(/^\s*- /, ""));
+    expect(tree(buildMindMap(REAL_FR_OUTLINE, "Cours")).map(l => l.slice(2))).toEqual(labels);
+    expect(cleanNodeText(RANGE)).toBe(RANGE);
+  });
+
+  it("keeps a long label whole rather than cut through a range after the plain cap", () => {
+    const label = `Réponse immunitaire secondaire des cellules mémoire, ${RANGE.toLowerCase()}`;
+    expect(label.length).toBeGreaterThan(90);
+    expect(cleanNodeText(label)).toBe(label);
+  });
+
+  it("cuts before the range, never inside it, when the label is too long even for a range", () => {
+    const label =
+      "Mémoire immunitaire durable des lymphocytes B et T, réponse en quelques heures à quelques jours au lieu de plusieurs semaines après la vaccination";
+    expect(label.length).toBeGreaterThan(140);
+    expect(cleanNodeText(label)).toBe("Mémoire immunitaire durable des lymphocytes B et T, réponse…");
+  });
+
+  it("cuts before a chain of ranges, not between its links", () => {
+    const label =
+      "Les cellules mémoire répondent en quelques heures à quelques jours au lieu de plusieurs semaines lors d'une nouvelle exposition au véritable agent pathogène";
+    // Cutting just before "au lieu de" would leave "en quelques heures…", one end of the first range.
+    expect(cleanNodeText(label)).toBe("Les cellules mémoire répondent…");
+  });
+
+  it("keeps the whole range when the label opens with it and is too long", () => {
+    const label = `${RANGE} pour la réponse secondaire des lymphocytes B et T mémoire après la vaccination contre la grippe`;
+    expect(label.length).toBeGreaterThan(140);
+    const out = cleanNodeText(label);
+    expect(out.startsWith(RANGE)).toBe(true);
+    expect(out.endsWith("…")).toBe(true);
+  });
+
+  it("still shortens a long label with no range at the new cap", () => {
+    const label =
+      "Les cellules dendritiques capturent l'antigène dans les tissus périphériques et migrent vers les ganglions lymphatiques";
+    const out = cleanNodeText(label);
+    expect(out).toBe("Les cellules dendritiques capturent l'antigène dans les tissus périphériques et migrent…");
+    expect(out.length).toBeLessThanOrEqual(91);
+  });
+
+  it("keeps English ranges whole where the plain cap would cut them", () => {
+    // The 14-word cap falls between "minutes" and "to hours", and between "days" and "instead of weeks".
+    const fromTo = "Once memory cells exist in the body the secondary immune response arrives from minutes to hours";
+    const insteadOf = "Thanks to memory cells the secondary immune response to the real pathogen takes days instead of weeks";
+    expect(fromTo.split(" ").length).toBeGreaterThan(14);
+    expect(insteadOf.split(" ").length).toBeGreaterThan(14);
+    expect(cleanNodeText(fromTo)).toBe(fromTo);
+    expect(cleanNodeText(insteadOf)).toBe(insteadOf);
   });
 });
