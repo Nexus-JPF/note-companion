@@ -27,10 +27,17 @@ const MAX_NODE_WORDS = 14;
  * as a different fact. Past this, the cut moves outside the range instead.
  */
 const MAX_RANGE_NODE_CHARS = 140;
-/** Words that join the two ends of a range, in the languages the default templates are used in. */
+/** Words that join the two ends of a range, in French and English. */
 const RANGE_CONNECTOR = /\s(?:à|ou|au lieu de|to|or|instead of)\s/gi;
 /** Words on each side of a connector taken as the two ends of the range. */
 const RANGE_END_WORDS = 3;
+/**
+ * A number, an amount or a unit of time. A connector joins a range only when each side holds one
+ * ("quelques heures à quelques jours", "days instead of weeks"); "à", "to", "ou" and "or" are
+ * otherwise everyday words ("present it to T cells"), and a label holding one is cut as usual.
+ */
+const QUANTITY_WORD =
+  /^(\d.*|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt|trente|cent|mille|quelques|plusieurs|one|two|three|four|five|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|hundred|thousand|few|several|many|dozens?|seconds?|secondes?|minutes?|hours?|heures?|days?|jours?|weeks?|semaines?|months?|mois|years?|ans|années?)$/i;
 /** Root plus at least two branches, or it is a list with a title, not a map. */
 const MIN_NODES = 3;
 
@@ -61,10 +68,23 @@ export function cleanNodeText(raw: string): string {
   return shortenLabel(text);
 }
 
-/** Where the range around a connector starts and ends: RANGE_END_WORDS words on each side of it. */
-function rangeAround(text: string, at: number, length: number): { start: number; end: number } {
+/** Character positions in a label, end excluded. */
+interface Span {
+  start: number;
+  end: number;
+}
+
+const holdsQuantity = (words: string[]) =>
+  words.some(w => QUANTITY_WORD.test(w.replace(/^[^\p{L}\d]+|[^\p{L}\d%]+$/gu, "")));
+
+/**
+ * The range around a connector, RANGE_END_WORDS words on each side of it, or null when one side
+ * holds no quantity and the connector is an ordinary word.
+ */
+function rangeAround(text: string, at: number, length: number): Span | null {
   const before = text.slice(0, at).split(" ");
   const after = text.slice(at + length).split(" ");
+  if (!holdsQuantity(before.slice(-RANGE_END_WORDS)) || !holdsQuantity(after.slice(0, RANGE_END_WORDS))) return null;
   return {
     start: before.slice(0, -RANGE_END_WORDS).join(" ").length,
     end: text.length - after.slice(RANGE_END_WORDS).join(" ").length,
@@ -76,12 +96,14 @@ function rangeAround(text: string, at: number, length: number): { start: number;
  * several weeks"), so the cut walks back to the start of the first one; when that chain opens the
  * label, it walks forward to the end of the last one instead.
  */
-function cutOutsideRanges(end: number, rangeSplitAt: (at: number) => { start: number; end: number } | undefined): number {
-  let back = end;
+function cutOutsideRanges(text: string, cut: number, rangeSplitAt: (at: number) => Span | undefined): number {
+  let back = cut;
   for (let r = rangeSplitAt(back); r; r = rangeSplitAt(back)) back = r.start;
   if (back > 0) return back;
-  let forward = end;
+  let forward = cut;
   for (let r = rangeSplitAt(forward); r; r = rangeSplitAt(forward)) forward = r.end;
+  // A chain of ranges longer than the range cap cannot be kept whole: cut it at that cap.
+  if (forward > MAX_RANGE_NODE_CHARS) return text.slice(0, MAX_RANGE_NODE_CHARS).lastIndexOf(" ");
   return forward;
 }
 
@@ -92,21 +114,24 @@ function cutOutsideRanges(end: number, rangeSplitAt: (at: number) => { start: nu
  */
 function shortenLabel(text: string): string {
   const words = text.split(" ");
-  let end = text.length;
-  if (words.length > MAX_NODE_WORDS) end = words.slice(0, MAX_NODE_WORDS).join(" ").length;
-  if (end > MAX_NODE_CHARS) {
+  let cut = text.length;
+  if (words.length > MAX_NODE_WORDS) cut = words.slice(0, MAX_NODE_WORDS).join(" ").length;
+  if (cut > MAX_NODE_CHARS) {
     const lastSpace = text.slice(0, MAX_NODE_CHARS).lastIndexOf(" ");
-    end = Math.max(lastSpace, MAX_NODE_CHARS / 2);
+    cut = Math.max(lastSpace, MAX_NODE_CHARS / 2);
   }
-  if (end >= text.length) return text;
+  if (cut >= text.length) return text;
 
-  const ranges = [...text.matchAll(RANGE_CONNECTOR)].map(m => rangeAround(text, m.index ?? 0, m[0].length));
+  const ranges = [...text.matchAll(RANGE_CONNECTOR)]
+    .map(m => rangeAround(text, m.index ?? 0, m[0].length))
+    .filter((r): r is Span => r !== null);
   const rangeSplitAt = (at: number) => ranges.find(r => r.start < at && at < r.end);
-  if (rangeSplitAt(end)) {
+  if (rangeSplitAt(cut)) {
     if (text.length <= MAX_RANGE_NODE_CHARS) return text;
-    end = cutOutsideRanges(end, rangeSplitAt);
+    cut = cutOutsideRanges(text, cut, rangeSplitAt);
   }
-  return `${text.slice(0, end).trim()}…`;
+  // Nothing is dropped when the cut reaches the end, so there is nothing to mark with "…".
+  return cut >= text.length ? text : `${text.slice(0, cut).trim()}…`;
 }
 
 /** Outline lines to nodes. Depth comes from relative indentation, so 2, 4 or tab indents all work. */

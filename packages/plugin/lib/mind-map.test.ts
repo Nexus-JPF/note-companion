@@ -8,6 +8,9 @@ import {
   mindMapBranchCount,
 } from "./mind-map";
 
+/** Longest shortened label: the 90-character cap plus the "…". */
+const MAX_SHORTENED_CHARS = 91;
+
 /** The diagram as `depth text` lines (root is depth 0), whatever the node syntax. */
 function tree(out: string): string[] {
   return out
@@ -39,7 +42,7 @@ describe("cleanNodeText", () => {
 
   it("shortens a long label at a word boundary", () => {
     const out = cleanNodeText("antibodies neutralise pathogens circulating throughout bloodstream lymphatic tissues mucosal surfaces everywhere");
-    expect(out.length).toBeLessThanOrEqual(91);
+    expect(out.length).toBeLessThanOrEqual(MAX_SHORTENED_CHARS);
     expect(out.endsWith("…")).toBe(true);
     expect(out).not.toMatch(/ …$/);
   });
@@ -348,7 +351,30 @@ describe("labels that hold a range", () => {
       "Les cellules dendritiques capturent l'antigène dans les tissus périphériques et migrent vers les ganglions lymphatiques";
     const out = cleanNodeText(label);
     expect(out).toBe("Les cellules dendritiques capturent l'antigène dans les tissus périphériques et migrent…");
-    expect(out.length).toBeLessThanOrEqual(91);
+    expect(out.length).toBeLessThanOrEqual(MAX_SHORTENED_CHARS);
+  });
+
+  it("cuts a label at the plain cap when à, to, ou or or is an ordinary word, not a range", () => {
+    const fr =
+      "Les cellules dendritiques capturent l'antigène dans les tissus et le présentent à des lymphocytes T naïfs voisins";
+    const en =
+      "Dendritic cells capture the antigen in peripheral tissues and then present it to naive T lymphocytes nearby";
+    for (const label of [fr, en]) {
+      const out = cleanNodeText(label);
+      expect(out.endsWith("…")).toBe(true);
+      expect(out.length).toBeLessThanOrEqual(MAX_SHORTENED_CHARS);
+    }
+    expect(cleanNodeText("B or T lymphocytes recognise the antigen through receptors on their surface and multiply quickly")).toMatch(/…$/);
+  });
+
+  it("never goes past the range cap or adds a stray … when a long chain of ranges opens the label", () => {
+    const label =
+      "Deux à trois jours ou quatre à cinq jours ou six à sept jours ou huit à neuf jours ou dix à onze jours ou douze à treize jours ou quatorze à quinze jours ou seize";
+    expect(label.length).toBeGreaterThan(140);
+    const out = cleanNodeText(label);
+    expect(out.length).toBeLessThanOrEqual(141);
+    expect(out.endsWith("…")).toBe(true);
+    expect(label.startsWith(out.slice(0, -1))).toBe(true);
   });
 
   it("keeps English ranges whole where the plain cap would cut them", () => {
