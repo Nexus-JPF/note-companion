@@ -8,6 +8,9 @@ import {
   mindMapBranchCount,
 } from "./mind-map";
 
+/** Longest shortened label: the 90-character cap plus the "…". */
+const MAX_SHORTENED_CHARS = 91;
+
 /** The diagram as `depth text` lines (root is depth 0), whatever the node syntax. */
 function tree(out: string): string[] {
   return out
@@ -38,14 +41,14 @@ describe("cleanNodeText", () => {
   });
 
   it("shortens a long label at a word boundary", () => {
-    const out = cleanNodeText("one two three four five six seven eight nine ten eleven twelve thirteen");
-    expect(out.length).toBeLessThanOrEqual(61);
+    const out = cleanNodeText("antibodies neutralise pathogens circulating throughout bloodstream lymphatic tissues mucosal surfaces everywhere");
+    expect(out.length).toBeLessThanOrEqual(MAX_SHORTENED_CHARS);
     expect(out.endsWith("…")).toBe(true);
     expect(out).not.toMatch(/ …$/);
   });
 
   it("limits a label to a few words", () => {
-    expect(cleanNodeText("a b c d e f g h i j k l")).toBe("a b c d e f g h i j…");
+    expect(cleanNodeText("a b c d e f g h i j k l m n o p")).toBe("a b c d e f g h i j k l m n…");
   });
 
   it("returns empty when nothing readable is left", () => {
@@ -286,5 +289,116 @@ describe("a wide map shaped like the 3.6.53 French lecture", () => {
     const out = buildMindMap(WIDE, "Cours");
     expect(out).toContain('["Réaction en quelques minutes ou quelques heures"]');
     expect(out).toContain('["Réponse en quelques heures à quelques jours"]');
+  });
+});
+
+describe("labels that hold a range", () => {
+  // The map a user got in 3.6.54 from a French lecture: the root, the seven branches and the points
+  // under "Cellules mémoire" as they came out of the model. Its last point was drawn as
+  // "Quelques heures à quelques jours au lieu de plusieurs…", losing the end of the range.
+  const REAL_FR_OUTLINE = [
+    "- Système immunitaire et vaccins",
+    "  - Vaccin",
+    "  - Immunité innée",
+    "  - Immunité adaptative",
+    "  - Antigène",
+    "  - Lymphocytes B",
+    "  - Lymphocytes T",
+    "  - Cellules mémoire",
+    "    - Survivent pendant des années",
+    "    - Cellules activées",
+    "    - Nouvelle exposition au véritable agent pathogène",
+    "    - Quelques heures à quelques jours au lieu de plusieurs semaines",
+  ].join("\n");
+  const RANGE = "Quelques heures à quelques jours au lieu de plusieurs semaines";
+
+  it("draws every label of the real French map unchanged", () => {
+    const labels = REAL_FR_OUTLINE.split("\n").map(l => l.replace(/^\s*- /, ""));
+    expect(tree(buildMindMap(REAL_FR_OUTLINE, "Cours")).map(l => l.slice(2))).toEqual(labels);
+    expect(cleanNodeText(RANGE)).toBe(RANGE);
+  });
+
+  it("keeps a long label whole rather than cut through a range after the plain cap", () => {
+    const label = `Réponse immunitaire secondaire des cellules mémoire, ${RANGE.toLowerCase()}`;
+    expect(label.length).toBeGreaterThan(90);
+    expect(cleanNodeText(label)).toBe(label);
+  });
+
+  it("cuts before the range, never inside it, when the label is too long even for a range", () => {
+    const label =
+      "Mémoire immunitaire durable des lymphocytes B et T, réponse en quelques heures à quelques jours au lieu de plusieurs semaines après la vaccination";
+    expect(label.length).toBeGreaterThan(140);
+    expect(cleanNodeText(label)).toBe("Mémoire immunitaire durable des lymphocytes B et T, réponse…");
+  });
+
+  it("cuts before a chain of ranges, not between its links", () => {
+    const label =
+      "Les cellules mémoire répondent en quelques heures à quelques jours au lieu de plusieurs semaines lors d'une nouvelle exposition au véritable agent pathogène";
+    // Cutting just before "au lieu de" would leave "en quelques heures…", one end of the first range.
+    expect(cleanNodeText(label)).toBe("Les cellules mémoire répondent…");
+  });
+
+  it("keeps the whole range when the label opens with it and is too long", () => {
+    const label = `${RANGE} pour la réponse secondaire des lymphocytes B et T mémoire après la vaccination contre la grippe`;
+    expect(label.length).toBeGreaterThan(140);
+    const out = cleanNodeText(label);
+    expect(out.startsWith(RANGE)).toBe(true);
+    expect(out.endsWith("…")).toBe(true);
+  });
+
+  it("still shortens a long label with no range at the new cap", () => {
+    const label =
+      "Les cellules dendritiques capturent l'antigène dans les tissus périphériques et migrent vers les ganglions lymphatiques";
+    const out = cleanNodeText(label);
+    expect(out).toBe("Les cellules dendritiques capturent l'antigène dans les tissus périphériques et migrent…");
+    expect(out.length).toBeLessThanOrEqual(MAX_SHORTENED_CHARS);
+  });
+
+  it("cuts a label at the plain cap when à, to, ou or or is an ordinary word, not a range", () => {
+    const fr =
+      "Les cellules dendritiques capturent l'antigène dans les tissus et le présentent à des lymphocytes T naïfs voisins";
+    const en =
+      "Dendritic cells capture the antigen in peripheral tissues and then present it to naive T lymphocytes nearby";
+    for (const label of [fr, en]) {
+      const out = cleanNodeText(label);
+      expect(out.endsWith("…")).toBe(true);
+      expect(out.length).toBeLessThanOrEqual(MAX_SHORTENED_CHARS);
+    }
+    expect(cleanNodeText("B or T lymphocytes recognise the antigen through receptors on their surface and multiply quickly")).toMatch(/…$/);
+  });
+
+  it("knows spelled-out numbers from eleven to the tens, in French and English", () => {
+    // The two labels from the PR 610 review, cut as "...en onze à…" before.
+    const fr = "Les lymphocytes mémoire répondent très vite lors d'une nouvelle exposition, en onze à quinze jours après le contact";
+    const en = "Memory lymphocytes respond very fast on a new exposure to the real pathogen, in eleven to fifteen days after contact";
+    expect(cleanNodeText(fr)).toBe(fr);
+    expect(cleanNodeText(en)).toBe(en);
+  });
+
+  it("does not take the articles un and une for amounts unless the other end is a plain amount", () => {
+    const articles = "Les lymphocytes B de la mémoire reconnaissent un antigène grâce à un récepteur membranaire bien précis";
+    expect(cleanNodeText(articles)).toMatch(/…$/);
+    const amount = "Après une seconde exposition à l'agent pathogène, les lymphocytes mémoire répondent en un à deux jours seulement";
+    expect(cleanNodeText(amount)).toBe(amount);
+  });
+
+  it("never goes past the range cap or adds a stray … when a long chain of ranges opens the label", () => {
+    const label =
+      "Deux à trois jours ou quatre à cinq jours ou six à sept jours ou huit à neuf jours ou dix à onze jours ou douze à treize jours ou quatorze à quinze jours ou seize";
+    expect(label.length).toBeGreaterThan(140);
+    const out = cleanNodeText(label);
+    expect(out.length).toBeLessThanOrEqual(141);
+    expect(out.endsWith("…")).toBe(true);
+    expect(label.startsWith(out.slice(0, -1))).toBe(true);
+  });
+
+  it("keeps English ranges whole where the plain cap would cut them", () => {
+    // The 14-word cap falls between "minutes" and "to hours", and between "days" and "instead of weeks".
+    const fromTo = "Once memory cells exist in the body the secondary immune response arrives from minutes to hours";
+    const insteadOf = "Thanks to memory cells the secondary immune response to the real pathogen takes days instead of weeks";
+    expect(fromTo.split(" ").length).toBeGreaterThan(14);
+    expect(insteadOf.split(" ").length).toBeGreaterThan(14);
+    expect(cleanNodeText(fromTo)).toBe(fromTo);
+    expect(cleanNodeText(insteadOf)).toBe(insteadOf);
   });
 });

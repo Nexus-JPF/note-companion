@@ -14,9 +14,49 @@ export const MIND_MAP_MAX_DEPTH = 3;
 export const MIND_MAP_MAX_NODES = 40;
 /** Top-level branches a reader can take in. The prompt asks for this; the code checks it. */
 export const MIND_MAP_MAX_BRANCHES = 7;
-/** A node is a label, not a sentence. */
-const MAX_NODE_CHARS = 60;
-const MAX_NODE_WORDS = 10;
+/**
+ * A node is a label, not a sentence. The prompt asks for two to six words, and a range a few more;
+ * these caps only catch a label that turned into a sentence. Mermaid wraps a long label onto several
+ * lines, so a few extra characters cost height, not width.
+ */
+const MAX_NODE_CHARS = 90;
+const MAX_NODE_WORDS = 14;
+/**
+ * A label whose cut would land inside a range is kept whole up to this length. Cutting there drops
+ * the end of the range ("a few hours to a few days instead of several…"), and one end alone reads
+ * as a different fact. Past this, the cut moves outside the range instead.
+ */
+const MAX_RANGE_NODE_CHARS = 140;
+/** Words that join the two ends of a range, in French and English. */
+const RANGE_CONNECTOR = /\s(?:à|ou|au lieu de|to|or|instead of)\s/gi;
+/** Words on each side of a connector taken as the two ends of the range. */
+const RANGE_END_WORDS = 3;
+/**
+ * A number, an amount or a unit of time. A connector joins a range only when each side holds one
+ * ("quelques heures à quelques jours", "days instead of weeks"); "à", "to", "ou" and "or" are
+ * otherwise everyday words ("present it to T cells"), and a label holding one is cut as usual.
+ * Compound numbers ("dix-sept", "quatre-vingts", "twenty-one") match on their first part.
+ */
+const QUANTITY_WORD = new RegExp(
+  "^(\\d.*|" +
+    // French
+    "deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|" +
+    "quarante|cinquante|soixante|septante|huitante|nonante|cents?|mille|milliers?|millions?|milliards?|" +
+    "dizaines?|douzaines?|centaines?|quelques|plusieurs|" +
+    "secondes?|minutes?|heures?|jours?|semaines?|mois|ans|années?|" +
+    // English
+    "two|three|four|five|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|" +
+    "eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|" +
+    "millions?|billions?|dozens?|few|several|many|" +
+    "seconds?|hours?|days?|weeks?|months?|years?" +
+    ")(-[\\p{L}-]+)?$",
+  "iu"
+);
+/**
+ * "un", "une" and "one" are amounts in "un à deux jours" but articles or pronouns in "un antigène
+ * grâce à un récepteur", so they count only when the other end of the range holds a plain amount.
+ */
+const ARTICLE_QUANTITY_WORD = /^(un|une|one)$/i;
 /** Root plus at least two branches, or it is a list with a title, not a map. */
 const MIN_NODES = 3;
 
@@ -44,13 +84,79 @@ export function cleanNodeText(raw: string): string {
     .replace(/\s+/g, " ")
     .replace(/^[-–—\s]+|[-–—\s]+$/g, "")
     .trim();
+  return shortenLabel(text);
+}
+
+/** Character positions in a label, end excluded. */
+interface Span {
+  start: number;
+  end: number;
+}
+
+/** How strongly words read as an amount: 2 for a plain amount, 1 for "un"/"une"/"one" alone, 0 for none. */
+function quantityLevel(words: string[]): number {
+  const bare = words.map(w => w.replace(/^[^\p{L}\d]+|[^\p{L}\d%]+$/gu, ""));
+  if (bare.some(w => QUANTITY_WORD.test(w))) return 2;
+  return bare.some(w => ARTICLE_QUANTITY_WORD.test(w)) ? 1 : 0;
+}
+
+/**
+ * The range around a connector, RANGE_END_WORDS words on each side of it, or null when one side
+ * holds no quantity and the connector is an ordinary word.
+ */
+function rangeAround(text: string, at: number, length: number): Span | null {
+  const before = text.slice(0, at).split(" ");
+  const after = text.slice(at + length).split(" ");
+  const left = quantityLevel(before.slice(-RANGE_END_WORDS));
+  const right = quantityLevel(after.slice(0, RANGE_END_WORDS));
+  if (Math.min(left, right) < 1 || Math.max(left, right) < 2) return null;
+  return {
+    start: before.slice(0, -RANGE_END_WORDS).join(" ").length,
+    end: text.length - after.slice(RANGE_END_WORDS).join(" ").length,
+  };
+}
+
+/**
+ * A cut position that splits no range. Ranges can chain ("a few hours to a few days instead of
+ * several weeks"), so the cut walks back to the start of the first one; when that chain opens the
+ * label, it walks forward to the end of the last one instead.
+ */
+function cutOutsideRanges(text: string, cut: number, rangeSplitAt: (at: number) => Span | undefined): number {
+  let back = cut;
+  for (let r = rangeSplitAt(back); r; r = rangeSplitAt(back)) back = r.start;
+  if (back > 0) return back;
+  let forward = cut;
+  for (let r = rangeSplitAt(forward); r; r = rangeSplitAt(forward)) forward = r.end;
+  // A chain of ranges longer than the range cap cannot be kept whole: cut it at that cap.
+  if (forward > MAX_RANGE_NODE_CHARS) return text.slice(0, MAX_RANGE_NODE_CHARS).lastIndexOf(" ");
+  return forward;
+}
+
+/**
+ * The label within the word and character caps, ending in "…" when cut. A cut never drops the far
+ * end of a range: such a label is kept whole up to MAX_RANGE_NODE_CHARS, and past that it is cut
+ * outside the range, so what is left still states complete facts.
+ */
+function shortenLabel(text: string): string {
   const words = text.split(" ");
-  if (words.length > MAX_NODE_WORDS) text = `${words.slice(0, MAX_NODE_WORDS).join(" ")}…`;
-  if (text.length > MAX_NODE_CHARS) {
-    const cut = text.slice(0, MAX_NODE_CHARS);
-    text = `${cut.slice(0, Math.max(cut.lastIndexOf(" "), MAX_NODE_CHARS / 2)).trim()}…`;
+  let cut = text.length;
+  if (words.length > MAX_NODE_WORDS) cut = words.slice(0, MAX_NODE_WORDS).join(" ").length;
+  if (cut > MAX_NODE_CHARS) {
+    const lastSpace = text.slice(0, MAX_NODE_CHARS).lastIndexOf(" ");
+    cut = Math.max(lastSpace, MAX_NODE_CHARS / 2);
   }
-  return text;
+  if (cut >= text.length) return text;
+
+  const ranges = [...text.matchAll(RANGE_CONNECTOR)]
+    .map(m => rangeAround(text, m.index ?? 0, m[0].length))
+    .filter((r): r is Span => r !== null);
+  const rangeSplitAt = (at: number) => ranges.find(r => r.start < at && at < r.end);
+  if (rangeSplitAt(cut)) {
+    if (text.length <= MAX_RANGE_NODE_CHARS) return text;
+    cut = cutOutsideRanges(text, cut, rangeSplitAt);
+  }
+  // Nothing is dropped when the cut reaches the end, so there is nothing to mark with "…".
+  return cut >= text.length ? text : `${text.slice(0, cut).trim()}…`;
 }
 
 /** Outline lines to nodes. Depth comes from relative indentation, so 2, 4 or tab indents all work. */
