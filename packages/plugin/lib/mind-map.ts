@@ -35,9 +35,28 @@ const RANGE_END_WORDS = 3;
  * A number, an amount or a unit of time. A connector joins a range only when each side holds one
  * ("quelques heures à quelques jours", "days instead of weeks"); "à", "to", "ou" and "or" are
  * otherwise everyday words ("present it to T cells"), and a label holding one is cut as usual.
+ * Compound numbers ("dix-sept", "quatre-vingts", "twenty-one") match on their first part.
  */
-const QUANTITY_WORD =
-  /^(\d.*|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt|trente|cent|mille|quelques|plusieurs|one|two|three|four|five|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|hundred|thousand|few|several|many|dozens?|seconds?|secondes?|minutes?|hours?|heures?|days?|jours?|weeks?|semaines?|months?|mois|years?|ans|années?)$/i;
+const QUANTITY_WORD = new RegExp(
+  "^(\\d.*|" +
+    // French
+    "deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|" +
+    "quarante|cinquante|soixante|septante|huitante|nonante|cents?|mille|milliers?|millions?|milliards?|" +
+    "dizaines?|douzaines?|centaines?|quelques|plusieurs|" +
+    "secondes?|minutes?|heures?|jours?|semaines?|mois|ans|années?|" +
+    // English
+    "two|three|four|five|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|" +
+    "eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|" +
+    "millions?|billions?|dozens?|few|several|many|" +
+    "seconds?|hours?|days?|weeks?|months?|years?" +
+    ")(-[\\p{L}-]+)?$",
+  "iu"
+);
+/**
+ * "un", "une" and "one" are amounts in "un à deux jours" but articles or pronouns in "un antigène
+ * grâce à un récepteur", so they count only when the other end of the range holds a plain amount.
+ */
+const ARTICLE_QUANTITY_WORD = /^(un|une|one)$/i;
 /** Root plus at least two branches, or it is a list with a title, not a map. */
 const MIN_NODES = 3;
 
@@ -74,8 +93,12 @@ interface Span {
   end: number;
 }
 
-const holdsQuantity = (words: string[]) =>
-  words.some(w => QUANTITY_WORD.test(w.replace(/^[^\p{L}\d]+|[^\p{L}\d%]+$/gu, "")));
+/** How strongly words read as an amount: 2 for a plain amount, 1 for "un"/"une"/"one" alone, 0 for none. */
+function quantityLevel(words: string[]): number {
+  const bare = words.map(w => w.replace(/^[^\p{L}\d]+|[^\p{L}\d%]+$/gu, ""));
+  if (bare.some(w => QUANTITY_WORD.test(w))) return 2;
+  return bare.some(w => ARTICLE_QUANTITY_WORD.test(w)) ? 1 : 0;
+}
 
 /**
  * The range around a connector, RANGE_END_WORDS words on each side of it, or null when one side
@@ -84,7 +107,9 @@ const holdsQuantity = (words: string[]) =>
 function rangeAround(text: string, at: number, length: number): Span | null {
   const before = text.slice(0, at).split(" ");
   const after = text.slice(at + length).split(" ");
-  if (!holdsQuantity(before.slice(-RANGE_END_WORDS)) || !holdsQuantity(after.slice(0, RANGE_END_WORDS))) return null;
+  const left = quantityLevel(before.slice(-RANGE_END_WORDS));
+  const right = quantityLevel(after.slice(0, RANGE_END_WORDS));
+  if (Math.min(left, right) < 1 || Math.max(left, right) < 2) return null;
   return {
     start: before.slice(0, -RANGE_END_WORDS).join(" ").length,
     end: text.length - after.slice(RANGE_END_WORDS).join(" ").length,

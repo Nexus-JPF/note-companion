@@ -367,6 +367,21 @@ describe("labels that hold a range", () => {
     expect(cleanNodeText("B or T lymphocytes recognise the antigen through receptors on their surface and multiply quickly")).toMatch(/…$/);
   });
 
+  it("knows spelled-out numbers from eleven to the tens, in French and English", () => {
+    // The two labels from the PR 610 review, cut as "...en onze à…" before.
+    const fr = "Les lymphocytes mémoire répondent très vite lors d'une nouvelle exposition, en onze à quinze jours après le contact";
+    const en = "Memory lymphocytes respond very fast on a new exposure to the real pathogen, in eleven to fifteen days after contact";
+    expect(cleanNodeText(fr)).toBe(fr);
+    expect(cleanNodeText(en)).toBe(en);
+  });
+
+  it("does not take the articles un and une for amounts unless the other end is a plain amount", () => {
+    const articles = "Les lymphocytes B de la mémoire reconnaissent un antigène grâce à un récepteur membranaire bien précis";
+    expect(cleanNodeText(articles)).toMatch(/…$/);
+    const amount = "Après une seconde exposition à l'agent pathogène, les lymphocytes mémoire répondent en un à deux jours seulement";
+    expect(cleanNodeText(amount)).toBe(amount);
+  });
+
   it("never goes past the range cap or adds a stray … when a long chain of ranges opens the label", () => {
     const label =
       "Deux à trois jours ou quatre à cinq jours ou six à sept jours ou huit à neuf jours ou dix à onze jours ou douze à treize jours ou quatorze à quinze jours ou seize";
