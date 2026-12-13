@@ -26,6 +26,10 @@ _Avoid_: Concept map, brainstorm, outline
 An answer in a Quiz question that is not the correct one.
 _Avoid_: Distractor, decoy, incorrect choice
 
+**Range**:
+A fact stated as two amounts and the word that joins them, such as "a few hours to a few days" or "quelques jours au lieu de plusieurs semaines". A study note keeps a range whole: both ends and the joining word, in the source's own words. One end alone reads as a different fact, so a Mind map label is kept longer, or shortened before the range, rather than cut inside it.
+_Avoid_: Interval, span
+
 ### Templates
 
 **Template**:
