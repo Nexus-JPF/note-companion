@@ -217,3 +217,5 @@ This plugin communicates with the following remote services:
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+<!-- osai-verify: 14d34e71074ffdbcf78a -->
