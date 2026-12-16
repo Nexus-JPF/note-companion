@@ -1,5 +1,7 @@
 # Note Companion (formerly File Organizer 2000)
 
+[![olud.ai](https://olud.ai/badge.php?tool=nexus-jpf-note-companion)](https://olud.ai/project/nexus-jpf-note-companion.html)
+
 Turn messy captures into clean, searchable notes — **transcribe audio/YouTube, chat with your vault, and auto-organize files** right inside Obsidian.
 Works with **Note Companion Cloud** or a **self-hosted backend** where you configure your own AI provider keys.
 
@@ -217,5 +219,3 @@ This plugin communicates with the following remote services:
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-<!-- osai-verify: 14d34e71074ffdbcf78a -->
