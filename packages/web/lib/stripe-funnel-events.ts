@@ -15,6 +15,40 @@ function userIdFrom(...sources: Metadata[]): string | undefined {
   return undefined;
 }
 
+type InvoiceWithParent = Stripe.Invoice & {
+  parent?: {
+    subscription_details?: {
+      metadata?: Record<string, string>;
+      subscription?: string | { id: string } | null;
+    };
+  } | null;
+};
+
+/**
+ * The subscription id of an invoice. Older API versions put it on
+ * `invoice.subscription`; newer ones (basil and later) moved it to
+ * `invoice.parent.subscription_details.subscription`.
+ */
+export function invoiceSubscriptionId(invoice: unknown): string | undefined {
+  const inv = invoice as InvoiceWithParent;
+  const sub =
+    inv.subscription ?? inv.parent?.subscription_details?.subscription;
+  if (!sub) return undefined;
+  return typeof sub === 'string' ? sub : sub.id;
+}
+
+function invoiceUserId(
+  invoice: InvoiceWithParent,
+  subscriptionMetadata: Metadata
+): string | undefined {
+  return userIdFrom(
+    invoice.parent?.subscription_details?.metadata,
+    invoice.subscription_details?.metadata,
+    invoice.metadata,
+    subscriptionMetadata
+  );
+}
+
 function intervalOf(subscription: Stripe.Subscription): string | null {
   return subscription.items?.data?.[0]?.price?.recurring?.interval ?? null;
 }
@@ -30,11 +64,16 @@ function intervalOf(subscription: Stripe.Subscription): string | null {
  * - `invoice_payment_failed`: a charge was declined (for example at trial end).
  * - `subscription_canceled`: with the cancellation reason and whether it
  *   happened during the trial.
+ *
+ * Invoice events find the user in the invoice payload first, then in the
+ * subscription metadata passed by the caller.
  */
-export function stripeEventToFunnelEvent(event: {
-  type: string;
-  data: { object: unknown };
-}): FunnelEvent | null {
+export function stripeEventToFunnelEvent(
+  event: { type: string; data: { object: unknown } },
+  // Invoice webhooks often carry no user metadata; the caller can pass the
+  // subscription's metadata (fetched from Stripe) for the retry.
+  subscriptionMetadata?: Metadata
+): FunnelEvent | null {
   switch (event.type) {
     case 'checkout.session.completed': {
       const session = event.data.object as Stripe.Checkout.Session;
@@ -52,16 +91,8 @@ export function stripeEventToFunnelEvent(event: {
     // webhook route handles both). Only map invoice.paid so a payment is
     // counted once.
     case 'invoice.paid': {
-      const invoice = event.data.object as Stripe.Invoice & {
-        parent?: {
-          subscription_details?: { metadata?: Record<string, string> };
-        } | null;
-      };
-      const userId = userIdFrom(
-        invoice.parent?.subscription_details?.metadata,
-        invoice.subscription_details?.metadata,
-        invoice.metadata
-      );
+      const invoice = event.data.object as InvoiceWithParent;
+      const userId = invoiceUserId(invoice, subscriptionMetadata);
       if (!userId) return null;
       return {
         userId,
@@ -75,16 +106,8 @@ export function stripeEventToFunnelEvent(event: {
     }
 
     case 'invoice.payment_failed': {
-      const invoice = event.data.object as Stripe.Invoice & {
-        parent?: {
-          subscription_details?: { metadata?: Record<string, string> };
-        } | null;
-      };
-      const userId = userIdFrom(
-        invoice.parent?.subscription_details?.metadata,
-        invoice.subscription_details?.metadata,
-        invoice.metadata
-      );
+      const invoice = event.data.object as InvoiceWithParent;
+      const userId = invoiceUserId(invoice, subscriptionMetadata);
       if (!userId) return null;
       return {
         userId,

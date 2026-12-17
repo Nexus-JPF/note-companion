@@ -1,4 +1,7 @@
-import { stripeEventToFunnelEvent } from './stripe-funnel-events';
+import {
+  invoiceSubscriptionId,
+  stripeEventToFunnelEvent,
+} from './stripe-funnel-events';
 
 const ev = (type: string, object: unknown) => ({ type, data: { object } });
 
@@ -59,6 +62,36 @@ describe('stripeEventToFunnelEvent', () => {
       event: 'invoice_paid',
       properties: { paid: true, amount_paid: 1500 },
     });
+  });
+
+  it('falls back to the subscription metadata when the invoice has none', () => {
+    const invoice = { amount_paid: 1500, billing_reason: 'subscription_cycle' };
+    expect(stripeEventToFunnelEvent(ev('invoice.paid', invoice))).toBeNull();
+    expect(
+      stripeEventToFunnelEvent(ev('invoice.paid', invoice), { userId: 'u9' })
+    ).toEqual({
+      userId: 'u9',
+      event: 'invoice_paid',
+      properties: {
+        paid: true,
+        amount_paid: 1500,
+        billing_reason: 'subscription_cycle',
+      },
+    });
+    expect(
+      stripeEventToFunnelEvent(ev('invoice.payment_failed', { attempt_count: 1 }), {
+        userId: 'u9',
+      })?.userId
+    ).toBe('u9');
+  });
+
+  it('prefers the invoice payload over the fallback metadata', () => {
+    expect(
+      stripeEventToFunnelEvent(
+        ev('invoice.paid', { amount_paid: 0, metadata: { userId: 'inv' } }),
+        { userId: 'sub' }
+      )?.userId
+    ).toBe('inv');
   });
 
   it('counts a payment once: invoice.payment_succeeded is not mapped', () => {
@@ -129,5 +162,24 @@ describe('stripeEventToFunnelEvent', () => {
       })
     );
     expect(JSON.stringify(mapped)).not.toContain('person@example.com');
+  });
+});
+
+describe('invoiceSubscriptionId', () => {
+  it('reads the old and the new invoice shape', () => {
+    expect(invoiceSubscriptionId({ subscription: 'sub_old' })).toBe('sub_old');
+    expect(invoiceSubscriptionId({ subscription: { id: 'sub_obj' } })).toBe(
+      'sub_obj'
+    );
+    expect(
+      invoiceSubscriptionId({
+        parent: { subscription_details: { subscription: 'sub_new' } },
+      })
+    ).toBe('sub_new');
+  });
+
+  it('returns undefined for a one-off invoice', () => {
+    expect(invoiceSubscriptionId({})).toBeUndefined();
+    expect(invoiceSubscriptionId({ subscription: null, parent: null })).toBeUndefined();
   });
 });
