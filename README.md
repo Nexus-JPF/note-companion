@@ -187,7 +187,7 @@ Want full control and local infrastructure?
 - **GitHub Issues**: [Report bugs or request features](https://github.com/Nexus-JPF/note-companion/issues)
 - **Guides and tutorials**: [notecompanion.ai/blog](https://www.notecompanion.ai/blog?utm_source=github&utm_medium=readme&utm_campaign=repo&utm_content=guides)
 - **Website**: [notecompanion.ai](https://www.notecompanion.ai/?utm_source=github&utm_medium=readme&utm_campaign=repo&utm_content=website)
-- **Obsidian Forum**: [Share feedback and discuss](https://forum.obsidian.md) _(add forum thread link when available)_
+- **Obsidian Forum**: [Share feedback and discuss](https://forum.obsidian.md/t/note-companion-ai-transcription-youtube-capture-and-smart-workflows-for-obsidian/108895)
 
 ---
 
