@@ -2,7 +2,7 @@
 title: 'Local AI Assistant for Obsidian: Self-Host in 30 Minutes'
 slug: 'self-hosting-ai-obsidian-30-minutes'
 date: '2026-09-26'
-updated: '2026-12-16'
+updated: '2026-12-10'
 category: 'Product'
 tags: ['obsidian', 'self-hosting', 'ai', 'pkm', 'workflow']
 excerpt: 'Set up a local AI assistant for Obsidian in 30 minutes. Self-host a private setup with a step-by-step workflow for fast, secure note organization.'
@@ -106,7 +106,7 @@ If you want to combine the strengths of local and cloud AI, consider layering [N
 - Use Note Companion’s AI organization suggestions to get folder and tag ideas beyond your local model’s training data.
 - Rely on Note Companion’s Inbox auto-organization for initial capture, then refine with your private AI.
 
-This hybrid approach gives you maximum privacy for sensitive notes while still tapping into broader AI context or suggestions when you choose. Not tying your vault to a single model is the same idea behind [supporting multiple AI providers](/blog/why-supporting-multiple-ai-providers-matters-for-obsidian-users).
+This hybrid approach gives you maximum privacy for sensitive notes while still tapping into broader AI context or suggestions when you choose.
 
 ## Wrapping Up: Private AI in Obsidian, No Headaches
 
