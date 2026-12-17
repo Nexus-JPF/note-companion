@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import type Stripe from "stripe";
 import { verifyStripeWebhook } from "./verify";
 import { handleSubscriptionUpdated } from "./handlers/subscription-updated";
 import { handleSubscriptionCanceled } from "./handlers/subscription-canceled";
@@ -59,9 +58,13 @@ export async function POST(req: NextRequest) {
 
     // Funnel analytics: only after the event was processed successfully
     let funnelEvent = stripeEventToFunnelEvent(event);
-    if (!funnelEvent && event.type.startsWith("invoice.")) {
+    // invoice.payment_succeeded is handled above but never mapped, so skip it
+    if (
+      !funnelEvent &&
+      (event.type === "invoice.paid" || event.type === "invoice.payment_failed")
+    ) {
       const subscriptionMetadata = await fetchInvoiceSubscriptionMetadata(
-        event.data.object as Stripe.Invoice
+        event.data.object
       );
       if (subscriptionMetadata) {
         funnelEvent = stripeEventToFunnelEvent(event, subscriptionMetadata);

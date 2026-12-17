@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { invoiceSubscriptionId } from "@/lib/stripe-funnel-events";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2024-06-20",
@@ -10,11 +11,10 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
  * analytics must never fail a webhook.
  */
 export async function fetchInvoiceSubscriptionMetadata(
-  invoice: { subscription?: string | { id: string } | null }
+  invoice: unknown
 ): Promise<Record<string, string> | undefined> {
-  const subscription = invoice.subscription;
-  if (!subscription) return undefined;
-  const id = typeof subscription === "string" ? subscription : subscription.id;
+  const id = invoiceSubscriptionId(invoice);
+  if (!id) return undefined;
   try {
     return (await stripe.subscriptions.retrieve(id)).metadata ?? undefined;
   } catch (error) {

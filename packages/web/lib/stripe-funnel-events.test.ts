@@ -1,4 +1,7 @@
-import { stripeEventToFunnelEvent } from './stripe-funnel-events';
+import {
+  invoiceSubscriptionId,
+  stripeEventToFunnelEvent,
+} from './stripe-funnel-events';
 
 const ev = (type: string, object: unknown) => ({ type, data: { object } });
 
@@ -159,5 +162,24 @@ describe('stripeEventToFunnelEvent', () => {
       })
     );
     expect(JSON.stringify(mapped)).not.toContain('person@example.com');
+  });
+});
+
+describe('invoiceSubscriptionId', () => {
+  it('reads the old and the new invoice shape', () => {
+    expect(invoiceSubscriptionId({ subscription: 'sub_old' })).toBe('sub_old');
+    expect(invoiceSubscriptionId({ subscription: { id: 'sub_obj' } })).toBe(
+      'sub_obj'
+    );
+    expect(
+      invoiceSubscriptionId({
+        parent: { subscription_details: { subscription: 'sub_new' } },
+      })
+    ).toBe('sub_new');
+  });
+
+  it('returns undefined for a one-off invoice', () => {
+    expect(invoiceSubscriptionId({})).toBeUndefined();
+    expect(invoiceSubscriptionId({ subscription: null, parent: null })).toBeUndefined();
   });
 });

@@ -17,9 +17,25 @@ function userIdFrom(...sources: Metadata[]): string | undefined {
 
 type InvoiceWithParent = Stripe.Invoice & {
   parent?: {
-    subscription_details?: { metadata?: Record<string, string> };
+    subscription_details?: {
+      metadata?: Record<string, string>;
+      subscription?: string | { id: string } | null;
+    };
   } | null;
 };
+
+/**
+ * The subscription id of an invoice. Older API versions put it on
+ * `invoice.subscription`; newer ones (basil and later) moved it to
+ * `invoice.parent.subscription_details.subscription`.
+ */
+export function invoiceSubscriptionId(invoice: unknown): string | undefined {
+  const inv = invoice as InvoiceWithParent;
+  const sub =
+    inv.subscription ?? inv.parent?.subscription_details?.subscription;
+  if (!sub) return undefined;
+  return typeof sub === 'string' ? sub : sub.id;
+}
 
 function invoiceUserId(
   invoice: InvoiceWithParent,
