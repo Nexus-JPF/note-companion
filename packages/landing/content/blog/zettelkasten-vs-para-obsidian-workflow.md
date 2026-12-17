@@ -2,7 +2,7 @@
 title: 'Zettelkasten vs PARA in Obsidian: Which to Pick?'
 slug: 'zettelkasten-vs-para-obsidian-workflow'
 date: '2026-09-12'
-updated: '2026-11-08'
+updated: '2026-12-16'
 category: 'Guides'
 tags: ['obsidian', 'pkm', 'zettelkasten', 'para', 'workflow']
 excerpt: 'Zettelkasten or PARA in Obsidian? Compare both side by side, follow a setup walkthrough for each, and pick (or blend) the one that fits how you work.'
@@ -107,7 +107,7 @@ For research, writing, and deep thinking, Zettelkasten excels. Here’s how you 
 4. **Maps of Content (MOCs):**
    - Instead of folders, create [MOC notes](/blog/tagging-vs-maps-of-content-small-habit-shifts-research-obsidian) that serve as topical overviews (e.g., `[[Medieval Trade MOC]]` linking out to related atomic notes).
 5. **Scheduled review:**
-   - Once or twice a week, visit your notes to add links, split up larger notes, and identify emerging themes.
+   - Once or twice a week, visit your notes to add links, split up larger notes, and identify emerging themes. If you write research up, [daily notes and evergreen notes](/blog/mastering-daily-evergreen-notes-obsidian-thesis) show how to promote the ideas that last.
 6. **Tags only when helpful:**
    - A few tags like `#research` or `#source` can help, but links carry most of the organizational weight.
 
