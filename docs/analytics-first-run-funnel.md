@@ -19,7 +19,7 @@ Events carry user ids, counts and categories only. No emails, no vault content.
 | Charge declined | `invoice_payment_failed` | Stripe `invoice.payment_failed` |
 | Cancelled | `subscription_canceled` with `reason`, `feedback`, `during_trial`, `interval` | Stripe `customer.subscription.deleted` |
 
-Stripe events are captured only after the existing webhook handler succeeds, and only when the user id can be read from the event payload metadata. Unlike the invoice handler, the mapper does not fetch the subscription to find the user, so an invoice without user metadata in its payload is skipped.
+Stripe events are captured only after the existing webhook handler succeeds, and only when the user id can be found. Invoice payloads often carry no user metadata, so when the mapper finds none the webhook route fetches the subscription and retries with its metadata, as the invoice handler does.
 
 Notes:
 - `plugin_signin_failed` is recorded without a person profile, so it counts attempts only. `social_account` is the number of Google or other social-login users who tried a password.

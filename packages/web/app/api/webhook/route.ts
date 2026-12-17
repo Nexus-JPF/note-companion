@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type Stripe from "stripe";
 import { verifyStripeWebhook } from "./verify";
 import { handleSubscriptionUpdated } from "./handlers/subscription-updated";
 import { handleSubscriptionCanceled } from "./handlers/subscription-canceled";
@@ -9,6 +10,7 @@ import { handleInvoicePaymentFailed } from "./handlers/invoice-payment-failed";
 import { validateWebhookMetadata } from "@/srm.config";
 import { captureServerEvent } from "@/lib/server-analytics";
 import { stripeEventToFunnelEvent } from "@/lib/stripe-funnel-events";
+import { fetchInvoiceSubscriptionMetadata } from "./subscription-metadata";
 
 const HANDLERS = {
   "checkout.session.completed": handleCheckoutComplete,
@@ -56,7 +58,15 @@ export async function POST(req: NextRequest) {
     }
 
     // Funnel analytics: only after the event was processed successfully
-    const funnelEvent = stripeEventToFunnelEvent(event);
+    let funnelEvent = stripeEventToFunnelEvent(event);
+    if (!funnelEvent && event.type.startsWith("invoice.")) {
+      const subscriptionMetadata = await fetchInvoiceSubscriptionMetadata(
+        event.data.object as Stripe.Invoice
+      );
+      if (subscriptionMetadata) {
+        funnelEvent = stripeEventToFunnelEvent(event, subscriptionMetadata);
+      }
+    }
     if (funnelEvent) {
       await captureServerEvent(
         funnelEvent.event,
