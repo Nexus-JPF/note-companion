@@ -5,6 +5,7 @@ import { getModel } from "@/lib/models";
 import { z } from "zod";
 import { generateObject } from "ai";
 import { diffLines } from "diff";
+import { captureApiException } from '@/lib/capture-api-exception';
 
 const modifySchema = z.object({
   content: z.string().describe("The modified content"),
@@ -51,6 +52,7 @@ Modified content with the text "${content}" applied according to the instruction
       explanation: response.object.explanation
     });
   } catch (error) {
+    await captureApiException(error, request);
     console.error("Error in modify route:", {
       message: error instanceof Error ? error.message : String(error),
       status: error?.status,

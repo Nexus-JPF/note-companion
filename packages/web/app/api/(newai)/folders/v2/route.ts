@@ -4,6 +4,7 @@ import { incrementAndLogTokenUsage } from "@/lib/incrementAndLogTokenUsage";
 import { getModel } from "@/lib/models";
 import { z } from "zod";
 import { generateObject } from "ai";
+import { captureApiException } from '@/lib/capture-api-exception';
 
 export async function POST(request: NextRequest) {
   try {
@@ -49,6 +50,7 @@ export async function POST(request: NextRequest) {
       ),
     });
   } catch (error) {
+    await captureApiException(error, request);
     // Properly handle AuthorizationError with status codes
     // Use try-catch for instanceof check in case AuthorizationError is undefined (e.g., in tests)
     try {

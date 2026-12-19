@@ -1,6 +1,6 @@
 # Privacy Policy for Note Companion
 
-**Last Updated: March 13, 2025**
+**Last Updated: December 19, 2026**
 
 ## Introduction
 
@@ -17,6 +17,7 @@ Welcome to Note Companion. We respect your privacy and are committed to protecti
 - Device information (model, operating system)
 - App usage statistics
 - Crash reports and performance data
+- Error reports from our servers when a request fails: the route, the status, your account ID and a shortened error message, which may quote a short excerpt of the content being processed. File contents and request bodies are never included
 
 ## How We Use Your Information
 

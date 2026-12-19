@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { handleAuthorizationV2 } from '@/lib/handleAuthorization';
+import { captureApiException } from '@/lib/capture-api-exception';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -202,6 +203,7 @@ export async function POST(request: NextRequest) {
       url: urlString,
     });
   } catch (error) {
+    await captureApiException(error, request);
     console.error('[fetch-url] Error:', error);
     const errorMessage =
       error instanceof Error ? error.message : 'Unknown error';

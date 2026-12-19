@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { handleAuthorizationV2 } from '@/lib/handleAuthorization';
 import { incrementAndLogTokenUsage } from '@/lib/incrementAndLogTokenUsage';
 import { getModel } from '@/lib/models';
+import { captureApiException } from '@/lib/capture-api-exception';
 
 /**
  * @deprecated This endpoint is deprecated. Use /api/folders/v2 instead.
@@ -55,6 +56,7 @@ export async function POST(request: NextRequest) {
       }
     );
   } catch (error) {
+    await captureApiException(error, request);
     if (error) {
       return NextResponse.json(
         { error: error.message },
