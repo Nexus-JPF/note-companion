@@ -3,6 +3,7 @@ import { NextResponse, NextRequest } from 'next/server';
 import { incrementAndLogTokenUsage } from '@/lib/incrementAndLogTokenUsage';
 import { handleAuthorizationV2 } from '@/lib/handleAuthorization';
 import { getModel } from '@/lib/models';
+import { captureApiException } from '@/lib/capture-api-exception';
 
 export const maxDuration = 800;
 
@@ -116,6 +117,7 @@ CRITICAL:
 
     return response;
   } catch (error) {
+    await captureApiException(error, request);
     console.error('Meeting note enhancement error:', error);
     return NextResponse.json(
       {

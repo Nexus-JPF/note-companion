@@ -13,6 +13,10 @@ import {
   isSubscriptionActive,
 } from '../drizzle/schema';
 import PostHogClient from './posthog';
+import {
+  captureApiException,
+  rememberRequestUser,
+} from './capture-api-exception';
 import { eq } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 
@@ -437,6 +441,7 @@ export async function handleAuthorizationV2(req: NextRequest) {
             remaining,
           });
           await handleLoggingV2(req, userId);
+          rememberRequestUser(req, userId);
           return { userId };
         } catch (error) {
           logger.error('User validation failed', error, { userId });
@@ -463,6 +468,7 @@ export async function handleAuthorizationV2(req: NextRequest) {
           remaining,
         });
         await handleLoggingV2(req, userId);
+        rememberRequestUser(req, userId);
         return { userId };
       } catch (error) {
         logger.error('User validation failed', error, { userId });
@@ -486,6 +492,10 @@ export async function handleAuthorizationV2(req: NextRequest) {
       'Authorization failed',
       error instanceof Error ? error : new Error('Unknown error')
     );
+    await captureApiException(error, req, {
+      hadToken: !!getToken(req),
+      fromAuth: true,
+    });
     if (error instanceof AuthorizationError) {
       throw error;
     }

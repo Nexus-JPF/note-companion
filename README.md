@@ -214,6 +214,10 @@ This plugin communicates with the following remote services:
 - **YouTube API**: For fetching video transcripts when processing YouTube links
 - **AI Provider APIs**: When self-hosting or using your own keys, you'll connect directly to your chosen AI provider (OpenAI, Anthropic, Google, etc.)
 
+### Server-side error tracking
+
+The plugin itself collects no telemetry. When a request to the Note Companion cloud server fails, the server may record the failure in PostHog error tracking so we can fix it. A report contains the API route, the HTTP status, a shortened error message with email addresses removed, the plugin version (sent as the `X-Note-Companion-Version` header) and your account ID if you are signed in. It never contains your notes, files or request contents. Self-hosted servers send nothing unless you configure PostHog yourself. See the [privacy policy](https://www.notecompanion.ai/privacy) for how this data is handled.
+
 ---
 
 ## License

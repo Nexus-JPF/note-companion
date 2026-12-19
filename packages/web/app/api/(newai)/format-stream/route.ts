@@ -4,6 +4,7 @@ import { NextResponse, NextRequest } from 'next/server';
 import { incrementAndLogTokenUsage } from '@/lib/incrementAndLogTokenUsage';
 import { handleAuthorizationV2 } from '@/lib/handleAuthorization';
 import { getModel, getStudyModel } from '@/lib/models';
+import { captureApiException } from '@/lib/capture-api-exception';
 
 export const maxDuration = 800;
 
@@ -84,6 +85,7 @@ Formatting Instruction:
 
     return response;
   } catch (error) {
+    await captureApiException(error, request);
     console.error("format-stream failed:", {
       message: error instanceof Error ? error.message : String(error),
       status: (error as { status?: number } | null)?.status,

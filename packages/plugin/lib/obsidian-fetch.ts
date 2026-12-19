@@ -102,6 +102,34 @@ function createBodyStream(text: string): ReadableStream<Uint8Array> {
   });
 }
 
+/** Header the server reads to tag its error reports with the plugin version. */
+export const PLUGIN_VERSION_HEADER = "X-Note-Companion-Version";
+
+let serverContext: { getServerUrl: () => string; version: string } | null =
+  null;
+
+/**
+ * Called once at plugin load. Requests to the Note Companion server then carry
+ * the plugin version, so server-side error reports show which release failed.
+ * Requests to any other host are left unchanged.
+ */
+export function setServerRequestContext(
+  getServerUrl: () => string,
+  version: string
+): void {
+  serverContext = { getServerUrl, version };
+}
+
+export function withPluginVersionHeader(
+  url: string,
+  headers: Record<string, string>
+): Record<string, string> {
+  if (!serverContext) return headers;
+  const base = serverContext.getServerUrl().replace(/\/$/, "");
+  if (!base || !(url === base || url.startsWith(`${base}/`))) return headers;
+  return { ...headers, [PLUGIN_VERSION_HEADER]: serverContext.version };
+}
+
 function resolveUrl(input: string | URL | Request): string {
   if (typeof input === "string") return input;
   if (input instanceof URL) return input.toString();
@@ -119,8 +147,11 @@ export async function obsidianFetch(
   const urlString = resolveUrl(input);
   const method =
     init?.method || (input instanceof Request ? input.method : "GET");
-  const headers = normalizeHeaders(
-    init?.headers || (input instanceof Request ? input.headers : undefined)
+  const headers = withPluginVersionHeader(
+    urlString,
+    normalizeHeaders(
+      init?.headers || (input instanceof Request ? input.headers : undefined)
+    )
   );
   const bodyInput =
     init?.body ?? (input instanceof Request ? undefined : undefined);

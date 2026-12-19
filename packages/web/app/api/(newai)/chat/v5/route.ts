@@ -18,6 +18,7 @@ import {
   finishChatModelInput,
   prepareChatRequest,
 } from '@/lib/chat/prepare-chat-request';
+import { captureApiException } from '@/lib/capture-api-exception';
 
 export const maxDuration = 300;
 
@@ -156,6 +157,7 @@ export async function POST(req: NextRequest) {
 
     return createUIMessageStreamResponse({ stream });
   } catch (error) {
+    await captureApiException(error, req);
     if (error instanceof AuthorizationError) {
       return new Response(
         JSON.stringify({ error: error.message, status: error.status }),

@@ -9,6 +9,7 @@ import {
   normalizeVisionImage,
   validateVisionImageInput,
 } from "@/lib/vision-image";
+import { captureApiException } from '@/lib/capture-api-exception';
 
 export const maxDuration = 300;
 
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ text: result.text });
   } catch (error) {
+    await captureApiException(error, request);
     if (error instanceof AuthorizationError) {
       return NextResponse.json(
         { error: error.message },

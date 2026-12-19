@@ -4,6 +4,7 @@ import { incrementAndLogTokenUsage } from '@/lib/incrementAndLogTokenUsage';
 import { handleAuthorizationV2 } from '@/lib/handleAuthorization';
 import { generateObject, LanguageModel } from 'ai';
 import { z } from 'zod';
+import { captureApiException } from '@/lib/capture-api-exception';
 
 export const maxDuration = 300; // Large document analysis can take significant time
 
@@ -55,6 +56,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ concepts: response.object.concepts });
   } catch (error) {
+    await captureApiException(error, request);
     console.error("concepts-and-chunks failed:", {
       message: error instanceof Error ? error.message : String(error),
       status: (error as { status?: number } | null)?.status,

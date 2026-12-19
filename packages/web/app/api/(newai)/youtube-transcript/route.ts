@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { handleAuthorizationV2 } from '@/lib/handleAuthorization';
 import { Innertube } from 'youtubei.js';
 import { fetchTranscript } from 'youtube-transcript-plus';
+import { captureApiException } from '@/lib/capture-api-exception';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300; // Network operations and transcript parsing can occasionally be slow
@@ -371,6 +372,7 @@ export async function POST(request: NextRequest) {
       );
     }
   } catch (error) {
+    await captureApiException(error, request);
     console.error('[YouTube API] Error:', error);
     const errorMessage =
       error instanceof Error ? error.message : 'Unknown error';

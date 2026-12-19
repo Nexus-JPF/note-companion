@@ -4,6 +4,7 @@ import { classifyDocument } from "../aiService";
 import { handleAuthorizationV2, AuthorizationError } from "@/lib/handleAuthorization";
 import { incrementAndLogTokenUsage } from "@/lib/incrementAndLogTokenUsage";
 import { getModel } from "@/lib/models";
+import { captureApiException } from '@/lib/capture-api-exception';
 
 /**
  * Document classification endpoint.
@@ -31,6 +32,7 @@ export async function POST(request: NextRequest) {
     const documentType = response.object.documentType;
     return NextResponse.json({ documentType });
   } catch (error) {
+    await captureApiException(error, request);
     console.error("classify1 failed:", {
       message: error instanceof Error ? error.message : String(error),
       status: (error as { status?: number } | null)?.status,
