@@ -34,9 +34,19 @@ function makeRequest(headers: Record<string, string> = {}) {
 }
 
 describe('shouldCaptureApiError', () => {
-  it('records a request with no key, which signed-out plugins should never send', () => {
+  it('records a plugin request with no key, which signed-out plugins should never send', () => {
     const error = new AuthorizationError('Unauthorized', 401);
-    expect(shouldCaptureApiError(error, { fromAuth: true, hadToken: false })).toBe(true);
+    expect(
+      shouldCaptureApiError(error, { fromAuth: true, hadToken: false, fromPlugin: true })
+    ).toBe(true);
+  });
+
+  it('skips keyless requests from browsers, bots and scanners', () => {
+    const error = new AuthorizationError('Unauthorized', 401);
+    expect(shouldCaptureApiError(error, { fromAuth: true, hadToken: false })).toBe(false);
+    expect(
+      shouldCaptureApiError(error, { fromAuth: true, hadToken: false, fromPlugin: false })
+    ).toBe(false);
   });
 
   it('skips expected authorization outcomes', () => {
@@ -74,6 +84,23 @@ describe('scrubError', () => {
     expect(scrubbed.stack?.split('\n').length).toBe(source.stack?.split('\n').length);
   });
 
+  it('keeps a multi-line message to one scrubbed, shortened line', () => {
+    const source = new Error(
+      `Invalid JSON:\nnote start\n    at fake frame jane@example.com\n${'tail '.repeat(100)}`
+    );
+    const scrubbed = scrubError(source);
+    const [header, ...frames] = scrubbed.stack!.split('\n');
+    expect(header).toBe(`Error: ${scrubbed.message}`);
+    expect(scrubbed.message).not.toContain('\n');
+    expect(scrubbed.message.length).toBeLessThanOrEqual(301);
+    expect(scrubbed.stack).not.toContain('jane@example.com');
+    // Everything after the header is a real frame from this test file
+    expect(frames.length).toBeGreaterThan(0);
+    expect(frames.every((line) => /^\s+at /.test(line))).toBe(true);
+    expect(frames.join('\n')).not.toContain('fake frame');
+    expect(frames.join('\n')).not.toContain('tail tail');
+  });
+
   it('wraps non-Error values', () => {
     expect(scrubError('boom').message).toBe('boom');
   });
@@ -104,7 +131,15 @@ describe('captureApiException', () => {
       had_token: false,
       $process_person_profile: false,
     });
-    expect(shutdown).toHaveBeenCalled();
+    expect(shutdown).toHaveBeenCalledWith(2000);
+  });
+
+  it('ignores a keyless request without the plugin version header', async () => {
+    await captureApiException(new AuthorizationError('Unauthorized', 401), makeRequest(), {
+      fromAuth: true,
+      hadToken: false,
+    });
+    expect(captureException).not.toHaveBeenCalled();
   });
 
   it('attributes a route failure to the user the auth layer remembered', async () => {

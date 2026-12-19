@@ -18,6 +18,8 @@ import PostHogClient from '@/lib/posthog';
 export const PLUGIN_VERSION_HEADER = 'x-note-companion-version';
 
 const MAX_MESSAGE_LENGTH = 300;
+// Cap the flush so a slow or unreachable PostHog cannot hold up error responses
+const FLUSH_TIMEOUT_MS = 2000;
 const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 
 type RequestLike = {
@@ -56,13 +58,19 @@ type CaptureOptions = {
    * keeps each failure from being recorded twice.
    */
   fromAuth?: boolean;
+  /**
+   * Whether the request came from the plugin (it sends the version header).
+   * A keyless request is a bug only then; from a browser, bot or scanner it
+   * is ordinary traffic.
+   */
+  fromPlugin?: boolean;
 };
 
 /**
  * Decides whether an error is a bug to track.
- * - Authorization errors (authorization layer only): a request with no key at
- *   all, which is a client bug since signed-out clients should not call the
- *   API, or an internal failure.
+ * - Authorization errors (authorization layer only): a plugin request with no
+ *   key at all, which is a client bug since a signed-out plugin should not call
+ *   the API, or an internal failure.
  * - Other errors: anything except a 4xx the route chose on purpose.
  */
 export function shouldCaptureApiError(
@@ -73,7 +81,9 @@ export function shouldCaptureApiError(
   if (isAuthorizationError(error)) {
     if (!options.fromAuth) return false;
     if (status !== undefined && status >= 500) return true;
-    return status === 401 && options.hadToken === false;
+    return (
+      status === 401 && options.hadToken === false && options.fromPlugin === true
+    );
   }
   if (status !== undefined && status >= 400 && status < 500) return false;
   return true;
@@ -83,15 +93,29 @@ export function shouldCaptureApiError(
 export function scrubError(error: unknown): Error {
   const source =
     error instanceof Error ? error : new Error(String(error ?? 'Unknown error'));
-  let message = source.message.replace(EMAIL_PATTERN, '[email]');
+  // One line, so the message cannot pose as stack frames
+  let message = source.message
+    .replace(EMAIL_PATTERN, '[email]')
+    .replace(/\s*\n\s*/g, ' ');
   if (message.length > MAX_MESSAGE_LENGTH) {
     message = `${message.slice(0, MAX_MESSAGE_LENGTH)}…`;
   }
   const scrubbed = new Error(message);
   scrubbed.name = source.name;
   if (source.stack) {
-    // The stack's first line repeats the message, so replace it too
-    const [, ...frames] = source.stack.split('\n');
+    // The stack starts with the whole message, which can span several lines:
+    // keep only the call frames and put the scrubbed message in front of them
+    const header = `${source.name}: ${source.message}`;
+    let frames: string[];
+    if (source.stack.startsWith(header)) {
+      // V8 layout: "<name>: <message>\n<frames>". Cut the exact message off,
+      // so a message line that looks like a frame cannot slip through
+      frames = source.stack.slice(header.length).split('\n').filter(Boolean);
+    } else {
+      const lines = source.stack.split('\n');
+      const firstFrame = lines.findIndex((line) => /^\s+at /.test(line));
+      frames = firstFrame === -1 ? [] : lines.slice(firstFrame);
+    }
     scrubbed.stack = [`${source.name}: ${message}`, ...frames].join('\n');
   }
   return scrubbed;
@@ -107,8 +131,8 @@ function routeOf(url: string): string {
 
 /**
  * Records an API failure in PostHog error tracking if it is worth fixing.
- * Never throws. Awaits the flush, because serverless functions can freeze
- * right after responding.
+ * Never throws. Awaits the flush (at most FLUSH_TIMEOUT_MS), because
+ * serverless functions can freeze right after responding.
  */
 export async function captureApiException(
   error: unknown,
@@ -116,7 +140,9 @@ export async function captureApiException(
   options: CaptureOptions = {}
 ): Promise<void> {
   try {
-    if (!shouldCaptureApiError(error, options)) return;
+    const pluginVersion = req.headers.get(PLUGIN_VERSION_HEADER);
+    const fromPlugin = options.fromPlugin ?? pluginVersion !== null;
+    if (!shouldCaptureApiError(error, { ...options, fromPlugin })) return;
     const client = PostHogClient();
     if (!client) return;
 
@@ -126,7 +152,7 @@ export async function captureApiException(
       route: routeOf(req.url),
       method: req.method,
       status: getErrorStatus(error) ?? 500,
-      plugin_version: req.headers.get(PLUGIN_VERSION_HEADER),
+      plugin_version: pluginVersion,
     };
     if (options.hadToken !== undefined) properties.had_token = options.hadToken;
     if (!userId) properties.$process_person_profile = false;
@@ -136,7 +162,7 @@ export async function captureApiException(
       userId ?? `anon-${randomUUID()}`,
       properties
     );
-    await client.shutdown();
+    await client.shutdown(FLUSH_TIMEOUT_MS);
   } catch (captureError) {
     console.error('Failed to capture API exception', captureError);
   }
