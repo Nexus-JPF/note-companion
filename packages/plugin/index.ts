@@ -93,6 +93,12 @@ import {
 import { ProcessingStatusBar } from "./components/processing-status-bar";
 import * as React from "react";
 import { createRoot, Root } from "react-dom/client";
+import {
+  MISSING_API_KEY_MESSAGE,
+  MissingApiKeyError,
+  createThrottle,
+  isApiKeyMissing,
+} from "./lib/missing-api-key";
 
 type TagCounts = {
   [key: string]: number;
@@ -195,6 +201,7 @@ export default class FileOrganizer extends Plugin {
   private vaultTagsCacheListenerRegistered = false;
   private userFoldersCache: string[] | null = null;
   private userFoldersCacheListenerRegistered = false;
+  private shouldShowMissingKeyNotice = createThrottle(5 * 60 * 1000);
 
   async loadSettings() {
     const loaded = (await this.loadData()) as
@@ -242,6 +249,9 @@ export default class FileOrganizer extends Plugin {
       this.settings.isLicenseValid = isValid;
       this.settings.API_KEY = key;
       await this.saveSettings();
+      if (isValid && this.settings.useInbox) {
+        this.resumeHeldInbox();
+      }
       return isValid;
     } catch (error) {
       logger.error("Error checking API key:", error);
@@ -250,6 +260,38 @@ export default class FileOrganizer extends Plugin {
       return false;
     }
   }
+  /** True when requests to the cloud server would go out without a license key. */
+  isApiKeyMissing(): boolean {
+    return isApiKeyMissing(this.settings);
+  }
+
+  /** Shows the sign-in notice, at most once every five minutes. */
+  notifyMissingApiKey(): void {
+    if (this.shouldShowMissingKeyNotice()) {
+      new Notice(MISSING_API_KEY_MESSAGE, 10000);
+    }
+  }
+
+  /** Processes inbox files that were held while there was no key. */
+  private resumeHeldInbox(): void {
+    try {
+      if (Inbox.getInstance().takeHeldForMissingKey()) {
+        void this.processBacklog();
+      }
+    } catch (error) {
+      // Inbox not initialized yet: the startup backlog scan will pick the files up
+      logger.debug("Inbox not ready to resume held files", error);
+    }
+  }
+
+  /** Call before a server request: without a key it notifies once and throws instead of sending. */
+  assertApiKey(): void {
+    if (this.isApiKeyMissing()) {
+      this.notifyMissingApiKey();
+      throw new MissingApiKeyError();
+    }
+  }
+
   getServerUrl(): string {
     let serverUrl = this.settings.enableSelfHosting
       ? this.settings.selfHostingURL
@@ -1379,6 +1421,7 @@ export default class FileOrganizer extends Plugin {
       throw new Error("Image data is empty");
     }
 
+    this.assertApiKey();
     const base64Image = arrayBufferToBase64(image);
 
     const response = await obsidianFetch(`${this.getServerUrl()}/api/vision`, {
@@ -1424,6 +1467,11 @@ export default class FileOrganizer extends Plugin {
   }
   async processBacklog() {
     const pendingFiles = await this.getBacklog();
+    if (pendingFiles.length > 0 && this.isApiKeyMissing()) {
+      // enqueueFiles holds the files and shows the sign-in notice
+      Inbox.getInstance().enqueueFiles(pendingFiles);
+      return;
+    }
     logMessage("Enqueuing files from backlog V3");
     Inbox.getInstance().enqueueFiles(pendingFiles);
     if (pendingFiles.length > 0) {
@@ -1708,6 +1756,7 @@ export default class FileOrganizer extends Plugin {
     }
 
     // Use server-based approach (default or fallback)
+    this.assertApiKey();
     const response = await obsidianFetch(`${this.getServerUrl()}/api/folders/v2`, {
       method: "POST",
       headers: {

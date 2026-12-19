@@ -100,9 +100,8 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
     const validation = validateApiKey(value);
     if (!validation.isValid) {
       setValidationError(validation.error || "Invalid API key format");
-      // Still save the value but mark as invalid
-      plugin.settings.API_KEY = value;
-      await plugin.saveSettings();
+      // Keep the saved key: a blank or half-typed field must not sign the
+      // plugin out while the inbox and chat are running
       return;
     }
 
