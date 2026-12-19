@@ -272,8 +272,12 @@ export default class FileOrganizer extends Plugin {
     }
   }
 
-  /** Processes inbox files that were held while there was no key. */
-  private resumeHeldInbox(): void {
+  /**
+   * Processes inbox files that were held while there was no key. Call after
+   * any code saves a new key; it does nothing when no files are held.
+   */
+  resumeHeldInbox(): void {
+    if (this.isApiKeyMissing() || !this.settings.useInbox) return;
     try {
       if (Inbox.getInstance().takeHeldForMissingKey()) {
         void this.processBacklog();
@@ -313,6 +317,7 @@ export default class FileOrganizer extends Plugin {
 
   async identifyConceptsAndFetchChunks(content: string) {
     try {
+      this.assertApiKey();
       const response = await obsidianFetch(
         `${this.getServerUrl()}/api/concepts-and-chunks`,
         {
@@ -348,6 +353,7 @@ export default class FileOrganizer extends Plugin {
     formattingInstruction: string
   ): Promise<string> {
     try {
+      this.assertApiKey();
       const response = await obsidianFetch(`${this.getServerUrl()}/api/format`, {
         method: "POST",
         headers: {
@@ -821,6 +827,7 @@ export default class FileOrganizer extends Plugin {
     pageLimit: number
   ): Promise<string> {
     const base64Pdf = arrayBufferToBase64(pdfData);
+    this.assertApiKey();
     const response = await obsidianFetch(
       `${this.getServerUrl()}/api/pdf-ocr`,
       {
@@ -905,6 +912,7 @@ export default class FileOrganizer extends Plugin {
       ...(options.purpose ? { purpose: options.purpose } : {}),
     };
 
+    this.assertApiKey();
     const response = await obsidianFetch(`${serverUrl}/api/format-stream`, {
       method: "POST",
       headers: {
@@ -952,6 +960,7 @@ export default class FileOrganizer extends Plugin {
     const blob = new Blob([audioBuffer], { type: `audio/${fileExtension}` });
     formData.append("audio", blob, `audio.${fileExtension}`);
 
+    this.assertApiKey();
     const response = await obsidianFetch(`${this.getServerUrl()}/api/transcribe`, {
       method: "POST",
       body: formData,
@@ -996,6 +1005,7 @@ export default class FileOrganizer extends Plugin {
     // everything else (auth, quota, 5xx) surfaces as-is rather than being masked
     // by a body-limit error from the fallback.
     // Step 1: Get presigned URL from backend (small JSON request, bypasses Vercel body size limit)
+    this.assertApiKey();
     const presignedUrlResponse = await obsidianFetch(
       `${this.getServerUrl()}/api/create-upload-url`,
       {
@@ -1186,6 +1196,7 @@ export default class FileOrganizer extends Plugin {
 
     // Use server-based approach (default or fallback)
     const serverUrl = this.getServerUrl();
+    this.assertApiKey();
     const response = await obsidianFetch(`${serverUrl}/api/classify1`, {
       method: "POST",
       headers: {
@@ -1626,6 +1637,7 @@ export default class FileOrganizer extends Plugin {
     }
 
     // Use server-based approach (default or fallback)
+    this.assertApiKey();
     const response = await obsidianFetch(`${this.getServerUrl()}/api/tags/v2`, {
       method: "POST",
       headers: {
@@ -2484,6 +2496,7 @@ export default class FileOrganizer extends Plugin {
     const trimmedContent = content.slice(0, cutoff);
 
     const customInstructions = this.settings.renameInstructions;
+    this.assertApiKey();
     const response = await obsidianFetch(`${this.getServerUrl()}/api/title/v2`, {
       method: "POST",
       headers: {

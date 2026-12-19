@@ -112,6 +112,8 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
 
     plugin.settings.API_KEY = value;
     await plugin.saveSettings();
+    // Pasting a key without clicking Activate should still release held files
+    plugin.resumeHeldInbox();
   };
 
   const handleActivate = async () => {

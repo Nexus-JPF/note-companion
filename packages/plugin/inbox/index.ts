@@ -396,6 +396,13 @@ export class Inbox {
     if (!hash) {
       throw new Error("Hash is required for processing");
     }
+    if (this.plugin.isApiKeyMissing()) {
+      // The key was removed after this file was queued. Stop before any step
+      // moves it, so it stays in the inbox and resumes with a valid key.
+      this.heldForMissingKey = true;
+      this.plugin.notifyMissingApiKey();
+      return;
+    }
     this.recordManager.setStatus(hash, "processing");
 
     const context: ProcessingContext = {
