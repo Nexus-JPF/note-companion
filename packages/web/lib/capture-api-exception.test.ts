@@ -10,6 +10,7 @@ jest.mock('@/lib/posthog', () => ({
 import {
   PLUGIN_VERSION_HEADER,
   captureApiException,
+  captureApiExceptionLater,
   rememberRequestUser,
   scrubError,
   shouldCaptureApiError,
@@ -172,5 +173,26 @@ describe('captureApiException', () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
     await expect(captureApiException(new Error('x'), makeRequest())).resolves.toBeUndefined();
     spy.mockRestore();
+  });
+});
+
+describe('captureApiExceptionLater', () => {
+  beforeEach(() => {
+    captureException.mockClear();
+    shutdown.mockClear();
+    mockClient = { captureException, shutdown };
+  });
+
+  it('still records a stream error outside a request scope', async () => {
+    captureApiExceptionLater(new Error('stream broke'), makeRequest());
+    // after() throws outside a request, so the report is sent without waiting
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expect(captureException.mock.calls[0][0].message).toBe('stream broke');
+  });
+
+  it('never throws, even when PostHog is not configured', () => {
+    mockClient = null;
+    expect(() => captureApiExceptionLater(new Error('x'), makeRequest())).not.toThrow();
   });
 });

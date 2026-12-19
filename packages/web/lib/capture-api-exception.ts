@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { after } from 'next/server';
 import PostHogClient from '@/lib/posthog';
 
 /**
@@ -165,5 +166,24 @@ export async function captureApiException(
     await client.shutdown(FLUSH_TIMEOUT_MS);
   } catch (captureError) {
     console.error('Failed to capture API exception', captureError);
+  }
+}
+
+/**
+ * For errors raised after a streamed response has started: the onError
+ * callbacks of streamText and createUIMessageStream cannot await, so the
+ * report is deferred with Next's after(), which keeps the function alive
+ * until it is sent.
+ */
+export function captureApiExceptionLater(
+  error: unknown,
+  req: RequestLike,
+  options: CaptureOptions = {}
+): void {
+  try {
+    after(() => captureApiException(error, req, options));
+  } catch {
+    // Outside a request scope (tests, scripts): send without waiting
+    void captureApiException(error, req, options);
   }
 }
