@@ -39,6 +39,7 @@ import { resolveStudyTemplate, studyNoteLabel } from "./study-note";
 import { createStudyNote } from "../lib/create-study-note";
 import { isStaleContainer } from "./retry-source";
 import { sanitizeContent } from "../fileUtils";
+import { isMissingApiKeyError } from "../lib/missing-api-key";
 import {
   extractYouTubeVideoId,
   getYouTubeContent,
@@ -204,7 +205,25 @@ export class Inbox {
     this.enqueueFiles([file]);
   }
 
+  /** Set when files were held back because there was no license key. */
+  private heldForMissingKey = false;
+
+  /** Returns whether files were held for a missing key, and clears the flag. */
+  public takeHeldForMissingKey(): boolean {
+    const held = this.heldForMissingKey;
+    this.heldForMissingKey = false;
+    return held;
+  }
+
   public enqueueFiles(files: TFile[]): void {
+    if (files.length > 0 && this.plugin.isApiKeyMissing()) {
+      // Every request would fail as unauthorized. Leave the files in the
+      // inbox; they are picked up again once a valid key is saved.
+      logMessage(`Holding ${files.length} inbox files: no license key`);
+      this.heldForMissingKey = true;
+      this.plugin.notifyMissingApiKey();
+      return;
+    }
     logMessage(`Enqueuing ${files.length} files`);
 
     // Separate media and non-media files
@@ -376,6 +395,13 @@ export class Inbox {
   ): Promise<void> {
     if (!hash) {
       throw new Error("Hash is required for processing");
+    }
+    if (this.plugin.isApiKeyMissing()) {
+      // The key was removed after this file was queued. Stop before any step
+      // moves it, so it stays in the inbox and resumes with a valid key.
+      this.heldForMissingKey = true;
+      this.plugin.notifyMissingApiKey();
+      return;
     }
     this.recordManager.setStatus(hash, "processing");
 
@@ -1251,6 +1277,12 @@ async function handleError(
   }
 
   await settleMediaFailure(context);
+
+  if (isMissingApiKeyError(error)) {
+    // The key went missing mid-batch: one sign-in notice, not one per file
+    context.plugin.notifyMissingApiKey();
+    return;
+  }
 
   // Show user notification
   if (
