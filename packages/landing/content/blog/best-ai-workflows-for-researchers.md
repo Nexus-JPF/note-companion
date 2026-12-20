@@ -108,8 +108,8 @@ AI drafts tend to smooth over disagreement between sources and to attach citatio
 Being clear about limits saves time:
 
 - It will not read or understand a paper for you. Summaries skip nuance and can invent details.
-- It will not link related notes automatically. Note Companion does not suggest links between notes.
-- It will not find duplicate notes and merge them for you.
+- It will not link related notes on its own. You can ask vault chat to add a link between two notes you name, but deciding which notes belong together is up to you.
+- It will not spot duplicate notes for you. If you find two notes on the same source, you can ask vault chat to merge them, then check the merged note.
 - It will not keep citations accurate on its own. Always check them against the source.
 - It does not run on mobile. The Note Companion plugin is desktop only.
 
