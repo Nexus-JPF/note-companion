@@ -5,6 +5,30 @@ import { trackLoopsEvent } from "@/lib/services/loops";
 import Stripe from "stripe";
 import { eq } from "drizzle-orm";
 
+type InvoiceWithParent = Stripe.Invoice & {
+  parent?: { subscription_details?: { subscription?: unknown } | null } | null;
+};
+
+function isSubscriptionInvoice(invoice: Stripe.Invoice): boolean {
+  const parent = (invoice as InvoiceWithParent).parent;
+  return Boolean(
+    invoice.subscription || parent?.subscription_details?.subscription
+  );
+}
+
+async function notifyPaymentFailed(invoice: Stripe.Invoice, userId: string) {
+  if (!invoice.customer_email) return;
+  await trackLoopsEvent({
+    email: invoice.customer_email,
+    userId,
+    eventName: "invoice_payment_failed",
+    data: {
+      amount: invoice.amount_due,
+      status: invoice.status,
+    },
+  });
+}
+
 export const handleInvoicePaymentFailed = createWebhookHandler(
   async (event) => {
     const invoice = event.data.object as Stripe.Invoice;
@@ -14,7 +38,19 @@ export const handleInvoicePaymentFailed = createWebhookHandler(
       console.warn("No userId found in invoice metadata");
       return { success: true, message: "Skipped invoice without userId" };
     }
-    // set user to inactive
+    // A failed renewal is not the end of the plan: Stripe retries the card and
+    // reports the real state through customer.subscription.updated
+    // (past_due while retrying, then unpaid or canceled if it gives up).
+    // Zeroing the quota here would lock out users who are about to pay.
+    if (isSubscriptionInvoice(invoice)) {
+      await notifyPaymentFailed(invoice, userId);
+      return {
+        success: true,
+        message: `Kept access for ${userId} while Stripe retries the payment`,
+      };
+    }
+
+    // Not a subscription invoice: nothing will retry it, so end access
     await db
       .update(UserUsageTable)
       .set({
@@ -34,17 +70,7 @@ export const handleInvoicePaymentFailed = createWebhookHandler(
       lastPayment: new Date(),
     });
 
-    if (invoice.customer_email) {
-      await trackLoopsEvent({
-        email: invoice.customer_email,
-        userId,
-        eventName: "invoice_payment_failed",
-        data: {
-          amount: invoice.amount_due,
-          status: invoice.status,
-        },
-      });
-    }
+    await notifyPaymentFailed(invoice, userId);
 
     return {
       success: true,

@@ -1,5 +1,9 @@
 import { db, UserUsageTable } from '@/drizzle/schema';
-import { eq, and, or, sql } from 'drizzle-orm';
+import { eq, and, or, sql, inArray } from 'drizzle-orm';
+import {
+  ACTIVE_SUBSCRIPTION_STATUSES,
+  RESETTABLE_PAYMENT_STATUSES,
+} from '@/lib/payment-status';
 import { NextResponse } from 'next/server';
 
 export const runtime = 'nodejs';
@@ -26,15 +30,12 @@ async function resetTokenUsage() {
     })
     .where(
       and(
-        or(
-          eq(UserUsageTable.subscriptionStatus, 'active'),
-          eq(UserUsageTable.subscriptionStatus, 'succeeded'),
-          eq(UserUsageTable.subscriptionStatus, 'paid')
-        ),
-        or(
-          eq(UserUsageTable.paymentStatus, 'paid'),
-          eq(UserUsageTable.paymentStatus, 'succeeded')
-        ),
+        // Same statuses the API treats as active, so trialing and past_due
+        // subscribers get their monthly quota back too
+        inArray(UserUsageTable.subscriptionStatus, [
+          ...ACTIVE_SUBSCRIPTION_STATUSES,
+        ]),
+        inArray(UserUsageTable.paymentStatus, [...RESETTABLE_PAYMENT_STATUSES]),
         or(
           eq(UserUsageTable.billingCycle, 'monthly'),
           eq(UserUsageTable.billingCycle, 'yearly'),

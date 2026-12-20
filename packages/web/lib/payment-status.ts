@@ -20,6 +20,34 @@ export const ACTIVE_PAYMENT_STATUSES = [
   'past_due',
 ] as const;
 
+/**
+ * Subscription statuses that keep a paid plan active. The invoice-paid webhook
+ * stores Stripe's invoice status ('paid'), and the subscription-updated webhook
+ * stores Stripe's subscription status ('active', 'trialing', 'past_due').
+ */
+export const ACTIVE_SUBSCRIPTION_STATUSES = [
+  'active',
+  'paid',
+  'succeeded',
+  'trialing',
+  'past_due',
+] as const;
+
+/**
+ * Payment statuses that get the monthly token reset: every active status
+ * except 'free', which is not a paid plan.
+ */
+export const RESETTABLE_PAYMENT_STATUSES = ACTIVE_PAYMENT_STATUSES.filter(
+  (status) => status !== 'free'
+);
+
+export function isActiveSubscriptionStatus(
+  status: string | null | undefined
+): boolean {
+  if (!status) return false;
+  return (ACTIVE_SUBSCRIPTION_STATUSES as readonly string[]).includes(status);
+}
+
 export function isActivePaymentStatus(
   status: string | null | undefined
 ): boolean {
