@@ -1,7 +1,10 @@
 import * as React from "react";
 import { KeyRound } from "lucide-react";
 import FileOrganizer from "../../../index";
-import { PAUSED_INBOX_MESSAGE } from "../../../lib/missing-api-key";
+import {
+  PAUSED_INBOX_MESSAGE,
+  onActivateKey,
+} from "../../../lib/missing-api-key";
 import { openPluginSettings } from "../../../lib/open-plugin-settings";
 import { tw } from "../../../lib/utils";
 import { StyledContainer } from "../../../components/ui/utils";
@@ -31,7 +34,7 @@ export const MissingKeyBanner: React.FC<{ plugin: FileOrganizer }> = ({
         .getWaitingInboxFiles()
         .map(f => ({ path: f.path, name: f.name })),
     }),
-    [plugin]
+    [plugin],
   );
   const [state, setState] = React.useState(read);
 
@@ -41,7 +44,7 @@ export const MissingKeyBanner: React.FC<{ plugin: FileOrganizer }> = ({
       setState(prev =>
         prev.paused === next.paused && sameFiles(prev.waiting, next.waiting)
           ? prev
-          : next
+          : next,
       );
     };
     const intervalId = window.setInterval(update, 1000);
@@ -61,12 +64,12 @@ export const MissingKeyBanner: React.FC<{ plugin: FileOrganizer }> = ({
       >
         <div
           className={tw(
-            "flex items-center gap-2 px-2 py-1.5 text-[length:--font-ui-small]"
+            "flex items-center gap-2 px-2 py-1.5 text-[length:--font-ui-small]",
           )}
         >
           <KeyRound
             className={tw(
-              "w-[--icon-size] h-[--icon-size] text-[--text-warning] shrink-0"
+              "w-[--icon-size] h-[--icon-size] text-[--text-warning] shrink-0",
             )}
             aria-hidden="true"
           />
@@ -82,33 +85,39 @@ export const MissingKeyBanner: React.FC<{ plugin: FileOrganizer }> = ({
         </div>
         {shown.length > 0 && (
           <ul className={tw("list-none m-0 p-0")}>
-            {shown.map(file => (
-              <li
-                key={file.path}
-                className={tw(
-                  "flex items-center gap-2 px-2 h-7 text-[length:--font-ui-smaller] hover:bg-[--background-modifier-hover] cursor-pointer"
-                )}
-                title={file.path}
-                onClick={() => {
-                  void plugin.app.workspace.openLinkText(file.path, "", false);
-                }}
-              >
-                <span className={tw("flex-1 truncate text-[--text-normal]")}>
-                  {file.name}
-                </span>
-                <span
+            {shown.map(file => {
+              const openFile = () => {
+                void plugin.app.workspace.openLinkText(file.path, "", false);
+              };
+              return (
+                <li
+                  key={file.path}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={onActivateKey(openFile)}
                   className={tw(
-                    "px-1.5 rounded-[--radius-s] bg-[--tag-background] text-[--tag-color]"
+                    "flex items-center gap-2 px-2 h-7 text-[length:--font-ui-smaller] hover:bg-[--background-modifier-hover] cursor-pointer",
                   )}
+                  title={file.path}
+                  onClick={openFile}
                 >
-                  Waiting
-                </span>
-              </li>
-            ))}
+                  <span className={tw("flex-1 truncate text-[--text-normal]")}>
+                    {file.name}
+                  </span>
+                  <span
+                    className={tw(
+                      "px-1.5 rounded-[--radius-s] bg-[--tag-background] text-[--tag-color]",
+                    )}
+                  >
+                    Waiting
+                  </span>
+                </li>
+              );
+            })}
             {hidden > 0 && (
               <li
                 className={tw(
-                  "px-2 h-7 flex items-center text-[length:--font-ui-smaller] text-[--text-muted]"
+                  "px-2 h-7 flex items-center text-[length:--font-ui-smaller] text-[--text-muted]",
                 )}
               >
                 and {hidden} more

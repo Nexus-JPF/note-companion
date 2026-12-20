@@ -82,3 +82,16 @@ export function createKeyTransitionTracker(initiallyMissing: boolean) {
     },
   };
 }
+
+/**
+ * Key handler for a clickable element that is not a button: Enter or Space
+ * runs the same action as a click, so keyboard users can reach it.
+ */
+export function onActivateKey(action: () => void) {
+  return (event: { key: string; preventDefault(): void }) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      action();
+    }
+  };
+}

@@ -388,10 +388,15 @@ export class Inbox {
     if (this.plugin.isApiKeyMissing()) {
       // The key was removed after this file was queued. Stop before any step
       // moves it, so it stays in the inbox and resumes with a valid key.
-      // Hide its "queued" record: the Inbox tab lists it as a waiting file
-      // until then, and re-queuing it brings the record back.
-      this.recordManager.dismissRecord(hash);
+      // Drop its "queued" record: the Inbox tab lists it as a waiting file
+      // until then, and re-queuing it creates a fresh record.
+      this.recordManager.forgetQueuedRecord(hash);
       this.plugin.notifyMissingApiKey();
+      // If a key was saved while this file was still marked as processing,
+      // the resume rescan skipped it. Check again once the queue has let go.
+      window.setTimeout(() => {
+        if (!this.plugin.isApiKeyMissing()) this.plugin.resumeInbox();
+      }, 0);
       return;
     }
     this.recordManager.setStatus(hash, "processing");

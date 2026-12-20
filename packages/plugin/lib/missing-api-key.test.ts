@@ -4,6 +4,7 @@ import {
   createKeyTransitionTracker,
   createPauseNotifier,
   filesAre,
+  onActivateKey,
   PAUSED_INBOX_MESSAGE,
   isApiKeyMissing,
   isMissingApiKeyError,
@@ -93,5 +94,18 @@ describe("createKeyTransitionTracker", () => {
   it("never fires while a key stays present", () => {
     const tracker = createKeyTransitionTracker(false);
     expect(tracker.update(false)).toBe(false);
+  });
+});
+
+describe("onActivateKey", () => {
+  it("runs the action on Enter and Space only", () => {
+    const action = jest.fn();
+    const preventDefault = jest.fn();
+    const handler = onActivateKey(action);
+    handler({ key: "Enter", preventDefault });
+    handler({ key: " ", preventDefault });
+    handler({ key: "a", preventDefault });
+    expect(action).toHaveBeenCalledTimes(2);
+    expect(preventDefault).toHaveBeenCalledTimes(2);
   });
 });

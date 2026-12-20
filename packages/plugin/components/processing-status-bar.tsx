@@ -4,7 +4,7 @@ import { Inbox } from '../inbox';
 import { FileRecord, Action, RecordManager } from '../inbox/services/record-manager';
 import FileOrganizer from '../index';
 import { getActionDisplayName } from '../inbox/index';
-import { PAUSED_INBOX_MESSAGE } from '../lib/missing-api-key';
+import { PAUSED_INBOX_MESSAGE, onActivateKey } from '../lib/missing-api-key';
 import { tw } from '../lib/utils';
 import { openPluginSettings } from '../lib/open-plugin-settings';
 
@@ -117,13 +117,18 @@ export function ProcessingStatusBar({ plugin }: { plugin: FileOrganizer }) {
     return () => window.clearInterval(interval);
   }, [plugin]);
 
-  if (!status && pausedCount !== null) {
-    // Stays visible until a key is added, unlike the toast
+  if (pausedCount !== null) {
+    // Stays visible until a key is added, unlike the toast. It wins over
+    // queue progress: files queued before the key went away will not run.
+    const openSettings = () =>
+      openPluginSettings(plugin.app, plugin.manifest.id);
     return (
       <span
         role="button"
+        tabIndex={0}
         aria-label={`${PAUSED_INBOX_MESSAGE} Click to open settings.`}
-        onClick={() => openPluginSettings(plugin.app, plugin.manifest.id)}
+        onClick={openSettings}
+        onKeyDown={onActivateKey(openSettings)}
         className={tw(
           'processing-status-bar mod-clickable cursor-pointer text-[length:--font-ui-smaller] text-[--text-warning]'
         )}
