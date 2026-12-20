@@ -50,16 +50,16 @@ The rule that keeps this honest: every AI output is one click away from a source
 
 Pick one entry point and send all research material there.
 
-In Note Companion, that entry point is the inbox folder, \`_NoteCompanion/Inbox\` by default. You can change it under the Inbox folder setting. What happens to a file depends on its type:
+In Note Companion, that entry point is the inbox folder, `_NoteCompanion/Inbox` by default. You can change it under the Inbox folder setting. What happens to a file depends on its type:
 
 - **PDFs.** Text is extracted while Extract text from PDF files is on. Long PDFs are capped by the PDF page limit setting, 10 pages by default, so split a long paper or raise the limit.
 - **Audio.** Interviews, talks and voice memos are transcribed while Automatically transcribe audio files is on, which is the default.
 - **Images.** Text is extracted while Extract text from images (OCR) is on, which helps with scans and photos of handwritten notes.
 - **Markdown notes.** Notes you drop in are processed like any other inbox file.
 
-While Inbox similar tags, Inbox auto-renaming and "Automatically move files to recommended folders" are on (all on by default), the inbox tags, renames and files each note. Similar tags reuse tags already in your vault instead of inventing near-duplicates. Tags are added inline by default. If you turn on **Use similar tags in frontmatter** (off by default), they go to the \`tags\` property instead.
+While Inbox similar tags, Inbox auto-renaming and "Automatically move files to recommended folders" are on (all on by default), the inbox tags, renames and files each note. Similar tags reuse tags already in your vault instead of inventing near-duplicates. Tags are added inline by default. If you turn on **Use similar tags in frontmatter** (off by default), they go to the `tags` property instead.
 
-If you want each paper turned into a structured note, turn on **Inbox auto-formatting** (off by default). Note Companion then picks a template, and the built-in \`research_paper\` template lays out the title, authors, research question, arguments, methodology and findings. Formatting replaces the note's content, and a backup is saved when Create backup before formatting is on. Check the extracted details against the paper, because AI can misread authors, years or figures.
+If you want each paper turned into a structured note, turn on **Inbox auto-formatting** (off by default). Note Companion then picks a template, and the built-in `research_paper` template lays out the title, authors, research question, arguments, methodology and findings. Formatting replaces the note's content, and a backup is saved when Create backup before formatting is on. Check the extracted details against the paper, because AI can misread authors, years or figures.
 
 For capture habits around clippings and highlights, see [mastering web article and PDF highlight capture](/blog/master-web-article-pdf-capture-obsidian).
 
@@ -71,11 +71,11 @@ A simple pattern:
 
 - **One note per paper** with the full citation, the research question, the method, the key findings and your own assessment.
 - **One note per claim** when a single finding matters to your argument, linked to the paper note and with the page number.
-- **Consistent properties** such as \`authors\`, \`year\` and \`status\`, so you can filter and sort later. See [the Obsidian frontmatter guide](/blog/consistent-metadata-foundation-yaml-front-matter-obsidian).
+- **Consistent properties** such as `authors`, `year` and `status`, so you can filter and sort later. See [the Obsidian frontmatter guide](/blog/consistent-metadata-foundation-yaml-front-matter-obsidian).
 
 For a note you wrote yourself, open it and use the Organizer tab. It suggests tags and a folder for the open note, and applies nothing until you click.
 
-A made-up example: in a literature review started in February 2026, a researcher keeps \`Smith 2024 - Sleep and memory.md\` with the citation in its properties, and a claim note \`Sleep loss impairs recall.md\` that links to it with the page number. When the claim shows up in a draft, the source is two clicks away.
+A made-up example: in a literature review started in February 2026, a researcher keeps `Smith 2024 - Sleep and memory.md` with the citation in its properties, and a claim note `Sleep loss impairs recall.md` that links to it with the page number. When the claim shows up in a draft, the source is two clicks away.
 
 ## Stage 4: Question your notes with vault chat
 
