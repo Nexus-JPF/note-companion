@@ -6,11 +6,13 @@ import { tw } from "../../../lib/utils";
 import { obsidianFetch } from "../../../lib/obsidian-fetch";
 import { readResponseJson } from "../../../lib/api-json";
 import { Inbox } from "../../../inbox";
+import { nextStepForAuthFailure, type AuthNextStep } from "../../../lib/auth-failure";
 
 interface SignupResponse {
   success: boolean;
   licenseKey?: string;
   error?: string;
+  code?: string;
 }
 
 interface OnboardingWizardProps {
@@ -43,6 +45,43 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
   const [isSignup, setIsSignup] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [nextStep, setNextStep] = useState<AuthNextStep | null>(null);
+  const [licenseKey, setLicenseKey] = useState("");
+
+  const switchTab = (signup: boolean) => {
+    setIsSignup(signup);
+    setError("");
+    setNextStep(null);
+  };
+
+  // Stores the key and moves on, for social-login accounts that have no password
+  const connectWithLicenseKey = async () => {
+    const key = licenseKey.trim();
+    if (!key) {
+      setError("Paste your license key from the dashboard.");
+      return;
+    }
+    setIsLoading(true);
+    setError("");
+    const previousKey = plugin.settings.API_KEY;
+    try {
+      // isLicenseKeyValid also saves the key, valid or not
+      const isValid = await plugin.isLicenseKeyValid(key);
+      if (!isValid) {
+        plugin.settings.API_KEY = previousKey;
+        await plugin.saveSettings();
+        setError("That license key was not accepted. Copy it again from the dashboard.");
+        return;
+      }
+      new Notice("Your account is now connected.", 5000);
+      setStep("sample");
+    } catch (err) {
+      console.error("Error validating license key:", err);
+      setError("An error occurred. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleAuth = async () => {
     if (isSignup && password !== confirmPassword) {
@@ -57,6 +96,7 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
 
     setIsLoading(true);
     setError("");
+    setNextStep(null);
 
     try {
       const endpoint = isSignup ? "/api/sign-up" : "/api/sign-in";
@@ -73,6 +113,7 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
 
       if (!data.success || !data.licenseKey) {
         setError(data.error || "Authentication failed");
+        setNextStep(nextStepForAuthFailure(data.code));
         return;
       }
 
@@ -192,7 +233,7 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
                     key={signupTab ? "signup" : "signin"}
                     role="tab"
                     aria-selected={active}
-                    onClick={() => setIsSignup(signupTab)}
+                    onClick={() => switchTab(signupTab)}
                     // Inline styles: Obsidian's default button styling overrides utility classes
                     style={{
                       flex: 1,
@@ -218,6 +259,56 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
 
             {error && (
               <div className={tw("text-[--text-error] text-sm")}>{error}</div>
+            )}
+
+            {nextStep === "switch_to_signup" && (
+              <button
+                onClick={() => switchTab(true)}
+                className={tw("w-full text-sm")}
+              >
+                Create a free account with this email
+              </button>
+            )}
+
+            {nextStep === "switch_to_signin" && (
+              <button
+                onClick={() => switchTab(false)}
+                className={tw("w-full text-sm")}
+              >
+                Sign in instead
+              </button>
+            )}
+
+            {nextStep === "paste_license_key" && (
+              <div className={tw("space-y-1")}>
+                <label className={tw("block text-sm text-[--text-muted]")}>
+                  License key from the{" "}
+                  <a
+                    href="https://app.notecompanion.ai/dashboard"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    dashboard
+                  </a>
+                </label>
+                <div className={tw("flex gap-2")}>
+                  <input
+                    type="password"
+                    value={licenseKey}
+                    onChange={e => setLicenseKey(e.target.value)}
+                    className={tw(inputClass)}
+                  />
+                  <button
+                    onClick={() => {
+                      void connectWithLicenseKey();
+                    }}
+                    disabled={isLoading}
+                    className="mod-cta"
+                  >
+                    Connect
+                  </button>
+                </div>
+              </div>
             )}
 
             <div className={tw("space-y-1")}>

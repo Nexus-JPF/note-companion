@@ -12,11 +12,13 @@ import {
   getApiError,
   type ApiErrorBody,
 } from "../../lib/api-json";
+import { nextStepForAuthFailure, type AuthNextStep } from "../../lib/auth-failure";
 
 interface SignupResponse {
   success: boolean;
   licenseKey?: string;
   error?: string;
+  code?: string;
 }
 
 interface HealthResponse {
@@ -38,6 +40,7 @@ export const AccountData: React.FC<AccountDataProps> = ({
   const [isSignup, setIsSignup] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [nextStep, setNextStep] = useState<AuthNextStep | null>(null);
   const [isDevMode, setIsDevMode] = useState(false);
   const [devTokens, setDevTokens] = useState("1000000");
   const [devMinutes, setDevMinutes] = useState("300");
@@ -57,6 +60,12 @@ export const AccountData: React.FC<AccountDataProps> = ({
     void checkDevMode();
   }, [plugin]);
 
+  const switchTab = (signup: boolean) => {
+    setIsSignup(signup);
+    setError("");
+    setNextStep(null);
+  };
+
   const handleSignup = async () => {
     if (isSignup && password !== confirmPassword) {
       setError("Passwords do not match");
@@ -70,6 +79,7 @@ export const AccountData: React.FC<AccountDataProps> = ({
 
     setIsLoading(true);
     setError("");
+    setNextStep(null);
 
     try {
       const endpoint = isSignup ? "/api/sign-up" : "/api/sign-in";
@@ -85,6 +95,7 @@ export const AccountData: React.FC<AccountDataProps> = ({
 
       if (!data.success || !data.licenseKey) {
         setError(data.error || "Authentication failed");
+        setNextStep(nextStepForAuthFailure(data.code));
         return;
       }
 
@@ -209,7 +220,7 @@ export const AccountData: React.FC<AccountDataProps> = ({
                 ? "text-[--text-accent] border-b-2 border-[--text-accent]"
                 : "text-[--text-muted]"
             }`}
-            onClick={() => setIsSignup(true)}
+            onClick={() => switchTab(true)}
           >
             Sign Up
           </div>
@@ -219,7 +230,7 @@ export const AccountData: React.FC<AccountDataProps> = ({
                 ? "text-[--text-accent] border-b-2 border-[--text-accent]"
                 : "text-[--text-muted]"
             }`}
-            onClick={() => setIsSignup(false)}
+            onClick={() => switchTab(false)}
           >
             Sign In
           </div>
@@ -229,6 +240,16 @@ export const AccountData: React.FC<AccountDataProps> = ({
           {error && (
             <div className="border border-[--text-error] text-[--text-error] p-3 rounded-md text-sm">
               {error}
+              {(nextStep === "switch_to_signup" || nextStep === "switch_to_signin") && (
+                <button
+                  onClick={() => switchTab(nextStep === "switch_to_signup")}
+                  className="mt-2 w-full text-sm"
+                >
+                  {nextStep === "switch_to_signup"
+                    ? "Create a free account with this email"
+                    : "Sign in instead"}
+                </button>
+              )}
             </div>
           )}
 
