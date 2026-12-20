@@ -80,11 +80,11 @@ You can do it by hand or with Enhance note.
 1. Open the note you want the meeting summary in. It can be a blank note, or a note where you typed a few lines during the call.
 2. Open the Meetings tab and find the recording under Recent Meetings.
 3. Click **Enhance note**. If the recording is not transcribed yet, it is transcribed first.
-4. The open note is rewritten with your original notes kept at the top, followed by **Discussion Points**, **Action Items**, **Decisions** and **Full Transcript** sections, plus a link to the recording.
+4. The open note is rewritten. It starts with a Recordings section that embeds the audio, then your original notes, then **Discussion Points**, **Action Items**, **Decisions** and **Full Transcript** sections.
 
 Enhance note replaces the content of the open note, so use a note you are happy to have rewritten, and check the result. If you run it again with the same recording on a note that was already enhanced, it asks before replacing the enhanced sections. If you enhance a note with a second recording, the AI is instructed to merge the sections and keep both transcripts, each labeled with its recording file name, so check that nothing from the first recording was dropped.
 
-Your own notes still help. Enhance note keeps what you wrote at the top, unchanged, so a few typed lines such as "Priya owns the pricing page, due Friday" stay in the note next to the AI sections for you to compare. If you use the inbox route, the `meeting_note` template is told to prioritize the notes written by the participant.
+Your own notes still help. The AI is instructed to keep what you wrote unchanged, ahead of its own sections, so a few typed lines such as "Priya owns the pricing page, due Friday" stay in the note next to the AI sections for you to compare. If you use the inbox route, the `meeting_note` template is told to prioritize the notes written by the participant.
 
 ## What should you check before trusting AI meeting notes?
 
