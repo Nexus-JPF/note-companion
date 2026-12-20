@@ -14,9 +14,9 @@ export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<{ challenge?: string; state?: string }>;
 
-// Step 2 of the browser sign-in (see lib/plugin-connect.ts). Signed-out
-// visitors get the Clerk sign-in from the root layout on this same URL, with
-// every method (Google included), and come back here once signed in.
+// Step 2 of the browser sign-in (see lib/plugin-connect.ts). middleware.ts
+// sends signed-out visitors to /sign-in, where every method works (Google
+// included), and Clerk brings them back here once signed in.
 export default async function ConnectPluginPage({
   searchParams,
 }: {
@@ -37,7 +37,7 @@ export default async function ConnectPluginPage({
   }
 
   const { userId } = await auth();
-  if (!userId) return null; // the layout shows the sign-in form
+  if (!userId) return null; // middleware.ts sends signed-out visitors to /sign-in
 
   const user = await currentUser();
   const email = user?.primaryEmailAddress?.emailAddress;

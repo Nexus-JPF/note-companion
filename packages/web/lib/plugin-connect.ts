@@ -51,14 +51,26 @@ export function challengeForVerifier(verifier: string): string {
   return createHash('sha256').update(verifier).digest('base64url');
 }
 
-function sealingKey(): Buffer {
+// Node's Buffer is not assignable to Uint8Array under the @types/node this
+// repo pins with TypeScript 5.8, so bytes are copied into plain Uint8Arrays.
+const bytes = (data: ArrayBuffer | ArrayLike<number>): Uint8Array => new Uint8Array(data);
+
+function concat(parts: Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let offset = 0;
+  for (const part of parts) {
+    out.set(part, offset);
+    offset += part.length;
+  }
+  return out;
+}
+
+function sealingKey(): Uint8Array {
   const secret = process.env.PLUGIN_CONNECT_SECRET || process.env.CLERK_SECRET_KEY;
   if (!secret) {
     throw new Error('Plugin connect is not configured: no secret available');
   }
-  return Buffer.from(
-    hkdfSync('sha256', secret, 'note-companion', 'plugin-connect-code-v1', 32)
-  );
+  return bytes(hkdfSync('sha256', secret, 'note-companion', 'plugin-connect-code-v1', 32));
 }
 
 type CodePayload = { v: number; uid: string; ch: string; exp: number };
@@ -69,10 +81,11 @@ export function sealConnectCode(
   now: number = Date.now()
 ): string {
   const payload: CodePayload = { v: VERSION, uid: userId, ch: challenge, exp: now + CODE_TTL_MS };
-  const iv = randomBytes(IV_BYTES);
+  const iv = bytes(randomBytes(IV_BYTES));
   const cipher = createCipheriv('aes-256-gcm', sealingKey(), iv);
-  const body = Buffer.concat([cipher.update(JSON.stringify(payload), 'utf8'), cipher.final()]);
-  return Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64url');
+  const body = concat([bytes(cipher.update(JSON.stringify(payload), 'utf8')), bytes(cipher.final())]);
+  const sealed = concat([iv, bytes(cipher.getAuthTag()), body]);
+  return Buffer.from(sealed.buffer, sealed.byteOffset, sealed.byteLength).toString('base64url');
 }
 
 export type OpenCodeResult =
@@ -86,14 +99,13 @@ export function openConnectCode(
 ): OpenCodeResult {
   let payload: CodePayload;
   try {
-    const raw = Buffer.from(code, 'base64url');
+    const raw = bytes(Buffer.from(code, 'base64url'));
     if (raw.length <= IV_BYTES + TAG_BYTES) return { ok: false, reason: 'malformed' };
     const decipher = createDecipheriv('aes-256-gcm', sealingKey(), raw.subarray(0, IV_BYTES));
     decipher.setAuthTag(raw.subarray(IV_BYTES, IV_BYTES + TAG_BYTES));
-    const text = Buffer.concat([
-      decipher.update(raw.subarray(IV_BYTES + TAG_BYTES)),
-      decipher.final(),
-    ]).toString('utf8');
+    const text = new TextDecoder().decode(
+      concat([bytes(decipher.update(raw.subarray(IV_BYTES + TAG_BYTES))), bytes(decipher.final())])
+    );
     payload = JSON.parse(text);
   } catch {
     return { ok: false, reason: 'malformed' };
@@ -106,8 +118,8 @@ export function openConnectCode(
     return { ok: false, reason: 'expired' };
   }
 
-  const expected = Buffer.from(payload.ch);
-  const actual = Buffer.from(challengeForVerifier(verifier));
+  const expected = new TextEncoder().encode(payload.ch);
+  const actual = new TextEncoder().encode(challengeForVerifier(verifier));
   if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
     return { ok: false, reason: 'verifier_mismatch' };
   }
