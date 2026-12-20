@@ -32,6 +32,13 @@ export function isMissingApiKeyError(error: unknown): boolean {
   );
 }
 
+/** Why the inbox is paused; see "Paused inbox" in GLOSSARY.md. */
+export type PauseReason =
+  | "missing_key"
+  | "rejected_key"
+  | "ended_plan"
+  | "used_up_quota";
+
 /**
  * Decides when to show the one toast for a paused inbox: once when the inbox
  * pauses, and again only if the reason changes. The banner and status bar
@@ -39,9 +46,9 @@ export function isMissingApiKeyError(error: unknown): boolean {
  * next pause gets its own toast.
  */
 export function createPauseNotifier() {
-  let notifiedReason: string | null = null;
+  let notifiedReason: PauseReason | null = null;
   return {
-    shouldNotify(reason: string): boolean {
+    shouldNotify(reason: PauseReason): boolean {
       if (notifiedReason === reason) return false;
       notifiedReason = reason;
       return true;
@@ -52,13 +59,12 @@ export function createPauseNotifier() {
   };
 }
 
-/** Text for the lasting "inbox paused" banner and status bar item. */
-export function describePausedInbox(waitingFiles: number): string {
-  if (waitingFiles <= 0) {
-    return "Inbox paused: add your license key to process new files.";
-  }
-  const files = waitingFiles === 1 ? "1 file is" : `${waitingFiles} files are`;
-  return `Inbox paused: ${files} waiting for your license key.`;
+/** Banner and status bar text while the inbox waits for a license key. */
+export const PAUSED_INBOX_MESSAGE = "Inbox paused: add your license key.";
+
+/** "1 file is" or "3 files are", for sentences about waiting or running files. */
+export function filesAre(count: number): string {
+  return count === 1 ? "1 file is" : `${count} files are`;
 }
 
 /**

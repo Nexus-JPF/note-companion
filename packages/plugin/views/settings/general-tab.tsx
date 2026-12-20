@@ -5,6 +5,7 @@ import { AccountData } from "./account-data";
 import { validateApiKey } from "../../apiUtils";
 import { FREE_TIER_TOKEN_LIMIT } from "../../constants";
 import { confirmRemoveKey } from "./remove-key-modal";
+import { tw } from "../../lib/utils";
 
 interface GeneralTabProps {
   plugin: FileOrganizer;
@@ -248,7 +249,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
               {savedKey && (
                 <button
                   onClick={() => { void handleRemoveKey(); }}
-                  className="px-4 py-1.5 rounded"
+                  className={tw("mod-warning px-4 py-1.5 rounded")}
                 >
                   Remove key
                 </button>

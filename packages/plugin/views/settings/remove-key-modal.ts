@@ -1,4 +1,5 @@
 import { App, Modal } from "obsidian";
+import { filesAre } from "../../lib/missing-api-key";
 
 /**
  * Asks before removing the license key while inbox files are being processed:
@@ -22,10 +23,8 @@ export function confirmRemoveKey(
         const { contentEl } = this;
         contentEl.empty();
         this.setTitle("Remove license key?");
-        const files =
-          processingCount === 1 ? "1 file is" : `${processingCount} files are`;
         contentEl.createEl("p", {
-          text: `${files} being processed right now. They will stop and move to Errors, where you can retry them once you add a key again. Other inbox files wait until then.`,
+          text: `${filesAre(processingCount)} being processed right now. They will stop and move to Errors, where you can retry them once you add a key again. Other inbox files wait until then.`,
         });
         const buttons = contentEl.createDiv({ cls: "modal-button-container" });
         buttons

@@ -281,13 +281,13 @@ export default class FileOrganizer extends Plugin {
    * Scans the inbox again so files that waited for a key get processed.
    * saveSettings calls it once when a key appears, whichever screen saved it.
    */
-  resumeHeldInbox(): void {
+  resumeInbox(): void {
     if (this.isApiKeyMissing() || !this.settings.useInbox) return;
     try {
       Inbox.getInstance();
     } catch (error) {
       // Inbox not initialized yet: the startup backlog scan will pick the files up
-      logger.debug("Inbox not ready to resume held files", error);
+      logger.debug("Inbox not ready to resume waiting files", error);
       return;
     }
     void this.processBacklog();
@@ -312,9 +312,14 @@ export default class FileOrganizer extends Plugin {
     await this.saveSettings();
   }
 
-  /** Inbox files waiting for a license key; none when a key is set. */
+  /** True while the inbox is on but waiting for a license key. */
+  isInboxPaused(): boolean {
+    return this.settings.useInbox && this.isApiKeyMissing();
+  }
+
+  /** Inbox files waiting for a license key; none unless the inbox is paused. */
   getWaitingInboxFiles(): TFile[] {
-    if (!this.isApiKeyMissing() || !this.settings.useInbox) return [];
+    if (!this.isInboxPaused()) return [];
     const folder = this.app.vault.getAbstractFileByPath(
       this.settings.pathToWatch
     );
@@ -324,11 +329,6 @@ export default class FileOrganizer extends Plugin {
       if (file instanceof TFile) files.push(file);
     });
     return files;
-  }
-
-  /** How many inbox files are waiting for a license key; 0 when a key is set. */
-  getHeldInboxFileCount(): number {
-    return this.getWaitingInboxFiles().length;
   }
 
   /** Call before a server request: without a key it notifies once and throws instead of sending. */
@@ -2286,7 +2286,7 @@ export default class FileOrganizer extends Plugin {
     // Release files that waited for a key, from any screen that saves one
     if (this.apiKeyTransition.update(this.isApiKeyMissing())) {
       this.pauseNotifier.clear();
-      this.resumeHeldInbox();
+      this.resumeInbox();
     }
   }
 

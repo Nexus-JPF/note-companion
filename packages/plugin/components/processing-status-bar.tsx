@@ -4,7 +4,8 @@ import { Inbox } from '../inbox';
 import { FileRecord, Action, RecordManager } from '../inbox/services/record-manager';
 import FileOrganizer from '../index';
 import { getActionDisplayName } from '../inbox/index';
-import { describePausedInbox } from '../lib/missing-api-key';
+import { PAUSED_INBOX_MESSAGE } from '../lib/missing-api-key';
+import { tw } from '../lib/utils';
 import { openPluginSettings } from '../lib/open-plugin-settings';
 
 function calculateProgress(record: FileRecord): number {
@@ -58,8 +59,9 @@ export function ProcessingStatusBar({ plugin }: { plugin: FileOrganizer }) {
   // Poll inbox status every 500ms
   React.useEffect(() => {
     const interval = window.setInterval(() => {
-      const missing = plugin.isApiKeyMissing() && plugin.settings.useInbox;
-      const count = missing ? plugin.getHeldInboxFileCount() : null;
+      const count = plugin.isInboxPaused()
+        ? plugin.getWaitingInboxFiles().length
+        : null;
       setPausedCount(prev => (prev === count ? prev : count));
       try {
         const inbox = Inbox.getInstance();
@@ -119,15 +121,12 @@ export function ProcessingStatusBar({ plugin }: { plugin: FileOrganizer }) {
     // Stays visible until a key is added, unlike the toast
     return (
       <span
-        className="processing-status-bar mod-clickable"
         role="button"
-        aria-label={`${describePausedInbox(pausedCount)} Click to open settings.`}
+        aria-label={`${PAUSED_INBOX_MESSAGE} Click to open settings.`}
         onClick={() => openPluginSettings(plugin.app, plugin.manifest.id)}
-        style={{
-          fontSize: 'var(--font-ui-smaller)',
-          color: 'var(--text-warning)',
-          cursor: 'pointer',
-        }}
+        className={tw(
+          'processing-status-bar mod-clickable cursor-pointer text-[length:--font-ui-smaller] text-[--text-warning]'
+        )}
       >
         Note Companion: inbox paused
         {pausedCount > 0 ? ` (${pausedCount} waiting)` : ''}, add license key

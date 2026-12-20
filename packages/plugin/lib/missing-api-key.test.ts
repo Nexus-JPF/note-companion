@@ -3,7 +3,8 @@ import {
   MissingApiKeyError,
   createKeyTransitionTracker,
   createPauseNotifier,
-  describePausedInbox,
+  filesAre,
+  PAUSED_INBOX_MESSAGE,
   isApiKeyMissing,
   isMissingApiKeyError,
 } from "./missing-api-key";
@@ -62,18 +63,16 @@ describe("createPauseNotifier", () => {
   });
 });
 
-describe("describePausedInbox", () => {
-  it("counts waiting files", () => {
-    expect(describePausedInbox(1)).toBe(
-      "Inbox paused: 1 file is waiting for your license key."
-    );
-    expect(describePausedInbox(3)).toBe(
-      "Inbox paused: 3 files are waiting for your license key."
-    );
+describe("PAUSED_INBOX_MESSAGE", () => {
+  it("names the one thing that fixes the pause", () => {
+    expect(PAUSED_INBOX_MESSAGE).toBe("Inbox paused: add your license key.");
   });
+});
 
-  it("still explains the pause with an empty inbox", () => {
-    expect(describePausedInbox(0)).toContain("add your license key");
+describe("filesAre", () => {
+  it("agrees the verb with the count", () => {
+    expect(filesAre(1)).toBe("1 file is");
+    expect(filesAre(3)).toBe("3 files are");
   });
 });
 
