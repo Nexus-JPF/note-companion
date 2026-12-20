@@ -70,6 +70,11 @@ import { backupFooter, inlineTagAppendix } from "./lib/note-footer";
 import { layoutPdfTextItems } from "./lib/pdf-text-layout";
 import { obsidianFetch, setServerRequestContext } from "./lib/obsidian-fetch";
 import {
+  BROWSER_SIGN_IN_ACTION,
+  BrowserSignIn,
+  exchangeCode,
+} from "./lib/browser-sign-in";
+import {
   readResponseJson,
   getApiError,
   type ApiErrorBody,
@@ -205,6 +210,8 @@ export default class FileOrganizer extends Plugin {
   private userFoldersCacheListenerRegistered = false;
   private pauseNotifier = createPauseNotifier();
   private apiKeyTransition = createKeyTransitionTracker(false);
+  private browserSignIn = new BrowserSignIn();
+  private accountConnectedListeners = new Set<() => void>();
 
   async loadSettings() {
     const loaded = (await this.loadData()) as
@@ -245,6 +252,72 @@ export default class FileOrganizer extends Plugin {
     const { hasCatalystAccess } =
       await readResponseJson<PremiumStatusResponse>(premiumStatus);
     return hasCatalystAccess;
+  }
+
+  /** Opens the website so the user can sign in with any method, Google included. */
+  async startBrowserSignIn(): Promise<void> {
+    const url = await this.browserSignIn.start(this.getServerUrl());
+    window.open(url);
+  }
+
+  isWaitingForBrowserSignIn(): boolean {
+    return this.browserSignIn.isWaiting();
+  }
+
+  /**
+   * Finishes a browser sign-in. `state` is null only for a code the user
+   * pasted from the page; links must carry the state from startBrowserSignIn.
+   */
+  async completeBrowserSignIn(
+    code: string | undefined,
+    state: string | null
+  ): Promise<{ ok: true } | { ok: false; error: string }> {
+    const fail = (error: string) => {
+      new Notice(`Note Companion: ${error}`, 8000);
+      return { ok: false as const, error };
+    };
+
+    const verifier = this.browserSignIn.verifierFor(state);
+    if (!code || !verifier) {
+      return fail(
+        "This sign-in link does not match a sign-in started from this vault. Choose Sign in with browser again."
+      );
+    }
+
+    try {
+      const result = await exchangeCode(
+        this.getServerUrl(),
+        code,
+        verifier,
+        (url, body) =>
+          obsidianFetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          })
+      );
+      if (result.ok === false) return fail(result.error);
+
+      this.browserSignIn.finish();
+      const isValid = await this.isLicenseKeyValid(result.licenseKey);
+      if (!isValid) {
+        return fail(
+          "Your account is connected, but we could not verify your license yet. Check your connection and try again."
+        );
+      }
+      new Notice("Your account is now connected.", 5000);
+      this.accountConnectedListeners.forEach(listener => listener());
+      return { ok: true };
+    } catch (error) {
+      logger.error("Browser sign-in failed:", error);
+      return fail("Sign-in failed. Check your connection and try again.");
+    }
+  }
+
+  /** Lets open forms move on when a browser sign-in completes. Returns an unsubscribe. */
+  onAccountConnected(listener: () => void): () => void {
+    this.accountConnectedListeners.add(listener);
+    return () => this.accountConnectedListeners.delete(listener);
   }
 
   async isLicenseKeyValid(key: string): Promise<boolean> {
@@ -1956,6 +2029,12 @@ export default class FileOrganizer extends Plugin {
     }
 
     registerMindMapViewer(this);
+
+    // "Sign in with browser" comes back here: obsidian://note-companion-connect?code&state
+    this.registerObsidianProtocolHandler(BROWSER_SIGN_IN_ACTION, params => {
+      // A link must carry the state this plugin made; a missing one never matches
+      void this.completeBrowserSignIn(params.code, params.state ?? "");
+    });
 
     this.addCommand({
       id: "open-organizer-tab",

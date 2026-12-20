@@ -7,6 +7,7 @@ import { obsidianFetch } from "../../../lib/obsidian-fetch";
 import { readResponseJson } from "../../../lib/api-json";
 import { Inbox } from "../../../inbox";
 import { shouldOfferSignInWaysOut } from "../../../lib/auth-failure";
+import { BrowserSignInSection } from "../../settings/browser-sign-in-section";
 
 interface SignupResponse {
   success: boolean;
@@ -256,6 +257,15 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
               })}
             </div>
 
+            <BrowserSignInSection
+              plugin={plugin}
+              onConnected={() => setStep("sample")}
+            />
+
+            <div className={tw("text-xs text-[--text-muted] text-center")}>
+              or with email and password
+            </div>
+
             {error && (
               <div className={tw("text-[--text-error] text-sm")}>{error}</div>
             )}
@@ -272,7 +282,7 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
             {showWaysOut && (
               <div className={tw("space-y-1")}>
                 <label className={tw("block text-sm text-[--text-muted]")}>
-                  Signed up with Google? Paste your license key from the{" "}
+                  Or paste your license key from the{" "}
                   <a
                     href="https://app.notecompanion.ai/dashboard"
                     target="_blank"
@@ -343,16 +353,7 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
             {!isSignup && (
               <p className={tw("m-0 text-xs text-[--text-muted]")}>
                 Signed up with Google or another social login? You have no
-                password here.{" "}
-                <a
-                  href="https://app.notecompanion.ai/dashboard"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Open the dashboard
-                </a>
-                , copy your license key, and paste it in Settings → Note
-                Companion.
+                password here: use Sign in with browser above.
               </p>
             )}
 

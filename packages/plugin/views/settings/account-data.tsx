@@ -13,6 +13,7 @@ import {
   type ApiErrorBody,
 } from "../../lib/api-json";
 import { shouldOfferSignInWaysOut } from "../../lib/auth-failure";
+import { BrowserSignInSection } from "./browser-sign-in-section";
 
 interface SignupResponse {
   success: boolean;
@@ -237,6 +238,14 @@ export const AccountData: React.FC<AccountDataProps> = ({
         </div>
 
         <div className="space-y-4 mb-6">
+          <BrowserSignInSection
+            plugin={plugin}
+            onConnected={() => onLicenseKeyChange(plugin.settings.API_KEY)}
+          />
+          <div className="text-xs text-[--text-muted] text-center">
+            or with email and password
+          </div>
+
           {error && (
             <div className="border border-[--text-error] text-[--text-error] p-3 rounded-md text-sm">
               {error}
@@ -294,11 +303,8 @@ export const AccountData: React.FC<AccountDataProps> = ({
 
           {!isSignup && (
             <p className="text-xs text-[--text-muted]">
-              Signed up with Google or another social login? You have no password here.{" "}
-              <a href="https://app.notecompanion.ai/dashboard" target="_blank" rel="noopener noreferrer">
-                Open the dashboard
-              </a>{" "}
-              and copy your license key into the License Key field.
+              Signed up with Google or another social login? You have no password here:
+              use Sign in with browser above.
             </p>
           )}
 
