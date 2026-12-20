@@ -61,11 +61,11 @@ Supported audio formats for Note Companion's transcription include mp3, m4a, wav
 
 Where the audio lands decides what happens next.
 
-**Inbox folder.** The default is \`_NoteCompanion/Inbox\`, and you can change it under the Inbox folder setting. While the inbox and **Automatically transcribe audio files** are on (both on by default), an audio file dropped there is transcribed into a note. The note starts with the audio embedded and a "Transcript for" heading. While Inbox similar tags, Inbox auto-renaming and "Automatically move files to recommended folders" are on (all on by default), the inbox also tags, renames and files the note.
+**Inbox folder.** The default is `_NoteCompanion/Inbox`, and you can change it under the Inbox folder setting. While the inbox and **Automatically transcribe audio files** are on (both on by default), an audio file dropped there is transcribed into a note. The note starts with the audio embedded and a "Transcript for" heading. While Inbox similar tags, Inbox auto-renaming and "Automatically move files to recommended folders" are on (all on by default), the inbox also tags, renames and files the note.
 
-By default the inbox does not reformat the transcript into a summary. That happens only if you turn on **Inbox auto-formatting** (off by default) or choose a template under **Audio default template**. For meetings, the built-in \`meeting_note\` template pulls out discussion points and action items.
+By default the inbox does not reformat the transcript into a summary. That happens only if you turn on **Inbox auto-formatting** (off by default) or choose a template under **Audio default template**. For meetings, the built-in `meeting_note` template pulls out discussion points and action items.
 
-**Meetings tab.** Recordings made there go to the \`Recordings\` folder by default and appear under Recent Meetings. From there, **Enhance note** transcribes the recording if it has not been transcribed yet and saves the transcript as a text file next to the audio. If you prefer the inbox route, turn on **Send recordings to inbox**. The recording then goes through the inbox steps above, as long as the inbox, attachment processing and audio transcription are on and an inbox folder is set; otherwise it stays in the Recordings folder.
+**Meetings tab.** Recordings made there go to the `Recordings` folder by default and appear under Recent Meetings. From there, **Enhance note** transcribes the recording if it has not been transcribed yet and saves the transcript as a text file next to the audio. If you prefer the inbox route, turn on **Send recordings to inbox**. The recording then goes through the inbox steps above, as long as the inbox, attachment processing and audio transcription are on and an inbox folder is set; otherwise it stays in the Recordings folder.
 
 For habits that keep an inbox from piling up, see [how to tame your Obsidian inbox](/blog/tame-obsidian-inbox-across-devices-ai-organization).
 
@@ -112,7 +112,7 @@ For long recordings and files that are slow to process, see [making large-file t
 - [ ] Before the call, open a note and type the date, the topic and who is attending.
 - [ ] During the call, jot names next to decisions and tasks.
 - [ ] Record in the Meetings tab, or drop the recording into the inbox.
-- [ ] Run Enhance note on your meeting note, or use the \`meeting_note\` template in the inbox.
+- [ ] Run Enhance note on your meeting note, or use the `meeting_note` template in the inbox.
 - [ ] Check owners, dates and decisions against the transcript.
 - [ ] Link the note to the project it belongs to, and review open action items weekly.
 
