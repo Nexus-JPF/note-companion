@@ -6,6 +6,7 @@ import {
 import { incrementAndLogTokenUsage } from "@/lib/incrementAndLogTokenUsage";
 import { ocrPdfFromBuffer, PDF_OCR_PAGE_LIMIT } from "@/lib/ocr-pdf";
 import { validatePdfOcrInput } from "@/lib/pdf-ocr-input";
+import { captureApiException } from '@/lib/capture-api-exception';
 
 export const maxDuration = 300;
 export const runtime = "nodejs";
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ text: result.textContent });
   } catch (error) {
+    await captureApiException(error, request);
     if (error instanceof AuthorizationError) {
       return NextResponse.json(
         { error: error.message },

@@ -4,6 +4,7 @@ import { incrementAndLogTokenUsage } from "@/lib/incrementAndLogTokenUsage";
 import { getModel } from "@/lib/models";
 import { z } from "zod";
 import { generateObject } from "ai";
+import { captureApiException } from '@/lib/capture-api-exception';
 
 export async function POST(request: NextRequest) {
   try {
@@ -71,6 +72,7 @@ export async function POST(request: NextRequest) {
       titles: safeTitles.sort((a, b) => b.score - a.score),
     });
   } catch (error) {
+    await captureApiException(error, request);
     console.error("title/v2 failed:", {
       message: error instanceof Error ? error.message : String(error),
       status: (error as { status?: number } | null)?.status,

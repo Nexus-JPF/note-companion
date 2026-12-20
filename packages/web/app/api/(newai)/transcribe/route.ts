@@ -16,6 +16,7 @@ import {
   isBinaryUnavailable,
 } from '@/lib/audio/split-audio';
 import { getTranscriptionModel } from '@/lib/transcription-model';
+import { captureApiException } from '@/lib/capture-api-exception';
 
 export const runtime = 'nodejs';
 export const maxDuration = 800; // Maximum allowed for Vercel Pro plan (13.3 minutes) for longer audio/video files
@@ -473,6 +474,7 @@ export async function POST(request: Request) {
       }
     }
   } catch (error) {
+    await captureApiException(error, request);
     console.error('Transcription error:', error);
 
     if (tempFilePath) {
@@ -690,6 +692,12 @@ async function handlePresignedUrlTranscription(
       }
     }
   } catch (error) {
+    // No request object here: record the route and user only
+    await captureApiException(
+      error,
+      { method: 'POST', url: '/api/transcribe', headers: new Headers() },
+      { userId }
+    );
     console.error('Pre-signed URL transcription error:', error);
 
     if (tempFilePath) {

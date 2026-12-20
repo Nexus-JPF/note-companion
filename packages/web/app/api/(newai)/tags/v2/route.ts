@@ -4,6 +4,7 @@ import { incrementAndLogTokenUsage } from "@/lib/incrementAndLogTokenUsage";
 import { getModel } from "@/lib/models";
 import { z } from "zod";
 import { generateObject } from "ai";
+import { captureApiException } from '@/lib/capture-api-exception';
 
 const tagsSchema = z.object({
   suggestedTags: z.array(z.object({
@@ -79,6 +80,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ tags: sortedTags });
   } catch (error) {
+    await captureApiException(error, request);
     console.error('Tag generation error:', {
       message: error instanceof Error ? error.message : String(error),
       status: (error as { status?: number } | null)?.status,

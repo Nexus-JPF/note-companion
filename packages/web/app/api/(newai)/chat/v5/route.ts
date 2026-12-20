@@ -18,6 +18,10 @@ import {
   finishChatModelInput,
   prepareChatRequest,
 } from '@/lib/chat/prepare-chat-request';
+import {
+  captureApiException,
+  captureApiExceptionLater,
+} from '@/lib/capture-api-exception';
 
 export const maxDuration = 300;
 
@@ -144,6 +148,7 @@ export async function POST(req: NextRequest) {
         writer.merge(result.toUIMessageStream());
       },
       onError: (error) => {
+        captureApiExceptionLater(error, req);
         console.error('[Chat API v5] Error in stream:', {
           error: error instanceof Error ? error.message : String(error),
           stack: error instanceof Error ? error.stack : undefined,
@@ -156,6 +161,7 @@ export async function POST(req: NextRequest) {
 
     return createUIMessageStreamResponse({ stream });
   } catch (error) {
+    await captureApiException(error, req);
     if (error instanceof AuthorizationError) {
       return new Response(
         JSON.stringify({ error: error.message, status: error.status }),

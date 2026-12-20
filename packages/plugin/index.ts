@@ -67,7 +67,7 @@ import { renderPdfPageToPng } from "./lib/pdf-page-to-image";
 import { logger } from "./services/logger";
 import { backupFooter, inlineTagAppendix } from "./lib/note-footer";
 import { layoutPdfTextItems } from "./lib/pdf-text-layout";
-import { obsidianFetch } from "./lib/obsidian-fetch";
+import { obsidianFetch, setServerRequestContext } from "./lib/obsidian-fetch";
 import {
   readResponseJson,
   getApiError,
@@ -1890,6 +1890,7 @@ export default class FileOrganizer extends Plugin {
   async onload() {
     this.inbox = Inbox.initialize(this);
     await this.initializePlugin();
+    setServerRequestContext(() => this.getServerUrl(), this.manifest.version);
     logger.configure(this.settings.debugMode);
 
     await this.saveSettings();

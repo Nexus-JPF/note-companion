@@ -35,6 +35,9 @@ export default function PrivacyPolicyPage() {
           <strong>Usage Data:</strong> We collect information about how you use our service, including features accessed, token usage, and key account and subscription events such as signing in, starting a trial, or cancelling. These events are recorded by our servers and website using product analytics. They are linked to an account ID, not your email address, and never include the contents of your notes. The Note Companion plugin for Obsidian does not send analytics itself.
         </p>
         <p className="mb-4">
+          <strong>Error Reports:</strong> When a request to our servers fails, our servers may send an error report to PostHog so we can fix the problem. A report contains the request route, the HTTP status, the Note Companion plugin version if the request came from the plugin, your account ID if you were signed in, and the error message, shortened to 300 characters with email addresses removed. Request bodies and files are never included. An error message can quote the start of the content that failed to process, so a report may contain a short excerpt of a note. The Obsidian plugin does not send error reports itself.
+        </p>
+        <p className="mb-4">
           <strong>Website Analytics:</strong> Our website and web app use PostHog in your browser to measure page views, clicks and page performance. This uses cookies or similar browser storage. We do not record your sessions.
         </p>
         <p className="mb-4">
@@ -65,7 +68,7 @@ export default function PrivacyPolicyPage() {
           <li>Clerk for authentication</li>
           <li>Vercel for hosting</li>
           <li>OpenAI for AI processing</li>
-          <li>PostHog for product analytics</li>
+          <li>PostHog for product analytics and server error reports</li>
           <li>Stripe for payments and billing</li>
           <li>Loops for account and product emails</li>
           <li>Crisp for live chat support (receives your name and email if you are signed in, and sets cookies on our websites)</li>
@@ -95,7 +98,7 @@ export default function PrivacyPolicyPage() {
         </p>
 
         <div className="text-sm text-gray-600 mt-8 border-t pt-4">
-          Last updated: 2026-10-24
+          Last updated: 2026-12-19
         </div>
       </div>
     </div>

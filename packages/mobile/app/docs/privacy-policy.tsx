@@ -23,7 +23,7 @@ export default function PrivacyPolicyScreen() {
       
       <ScrollView style={styles.scrollView}>
         <View style={styles.content}>
-          <ThemedText style={styles.lastUpdated}>Last Updated: March 13, 2025</ThemedText>
+          <ThemedText style={styles.lastUpdated}>Last Updated: December 19, 2026</ThemedText>
           
           <ThemedText style={styles.sectionTitle}>Introduction</ThemedText>
           <ThemedText style={styles.paragraph}>
@@ -44,6 +44,7 @@ export default function PrivacyPolicyScreen() {
             <ThemedText style={styles.bulletPoint}>• Device information (model, operating system)</ThemedText>
             <ThemedText style={styles.bulletPoint}>• App usage statistics</ThemedText>
             <ThemedText style={styles.bulletPoint}>• Crash reports and performance data</ThemedText>
+            <ThemedText style={styles.bulletPoint}>• Error reports from our servers when a request fails: the route, the status, your account ID and a shortened error message, which may quote a short excerpt of the content being processed. File contents and request bodies are never included</ThemedText>
           </View>
           
           <ThemedText style={styles.sectionTitle}>How We Use Your Information</ThemedText>

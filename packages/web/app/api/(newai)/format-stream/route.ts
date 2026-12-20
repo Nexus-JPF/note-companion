@@ -4,6 +4,10 @@ import { NextResponse, NextRequest } from 'next/server';
 import { incrementAndLogTokenUsage } from '@/lib/incrementAndLogTokenUsage';
 import { handleAuthorizationV2 } from '@/lib/handleAuthorization';
 import { getModel, getStudyModel } from '@/lib/models';
+import {
+  captureApiException,
+  captureApiExceptionLater,
+} from '@/lib/capture-api-exception';
 
 export const maxDuration = 800;
 
@@ -42,6 +46,7 @@ export async function POST(request: NextRequest) {
     const result = streamText({
       model: model as any,
       onError: ({ error }) => {
+        captureApiExceptionLater(error, request);
         console.error('format-stream stream error:', {
           message: error instanceof Error ? error.message : String(error),
           status: (error as { status?: number } | null)?.status,
@@ -84,6 +89,7 @@ Formatting Instruction:
 
     return response;
   } catch (error) {
+    await captureApiException(error, request);
     console.error("format-stream failed:", {
       message: error instanceof Error ? error.message : String(error),
       status: (error as { status?: number } | null)?.status,
