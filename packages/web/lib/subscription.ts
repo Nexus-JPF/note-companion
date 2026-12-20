@@ -1,5 +1,9 @@
 import { UserUsageTable, db } from '@/drizzle/schema';
 import { eq } from 'drizzle-orm';
+import {
+  isActivePaymentStatus,
+  isActiveSubscriptionStatus,
+} from './payment-status';
 
 export interface SubscriptionStatus {
   subscriptionStatus: string;
@@ -54,15 +58,9 @@ export async function getUserSubscriptionStatus(
     // Determine if the subscription is active
     // Lifetime licenses are always active
     // Invoice-paid webhook sets subscriptionStatus to Stripe invoice.status ("paid"), not "active"
-    const subscriptionOk =
-      subscriptionStatus === 'active' ||
-      subscriptionStatus === 'paid' ||
-      subscriptionStatus === 'succeeded' ||
-      subscriptionStatus === 'trialing';
-    const paymentOk =
-      paymentStatus === 'paid' ||
-      paymentStatus === 'succeeded' ||
-      paymentStatus === 'free';
+    const subscriptionOk = isActiveSubscriptionStatus(subscriptionStatus);
+    // Same rule the API uses, so the dashboard and the plugin agree
+    const paymentOk = isActivePaymentStatus(paymentStatus);
     const active = billingCycle === 'lifetime' || (subscriptionOk && paymentOk);
 
     return {

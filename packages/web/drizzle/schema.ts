@@ -10,6 +10,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { eq, sql } from 'drizzle-orm';
 import postgres from 'postgres';
+import { isActivePaymentStatus } from '../lib/payment-status';
 
 const client = postgres(process.env.POSTGRES_URL || process.env.DATABASE_URL);
 export const db = drizzle(client);
@@ -440,11 +441,7 @@ export const isSubscriptionActive = async (
     }
 
     // Check for paid tiers - only check payment status
-    return (
-      userUsage[0].paymentStatus === 'paid' ||
-      userUsage[0].paymentStatus === 'succeeded' ||
-      userUsage[0].paymentStatus === 'free'
-    );
+    return isActivePaymentStatus(userUsage[0].paymentStatus);
   } catch (error) {
     console.error('Error checking subscription status for User ID:', userId);
     console.error(error);
