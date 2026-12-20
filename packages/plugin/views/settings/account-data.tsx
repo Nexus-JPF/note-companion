@@ -330,7 +330,14 @@ export const AccountData: React.FC<AccountDataProps> = ({
               experience.
             </p>
             <div
-              onClick={() => window.open(withUtm(plugin.getServerUrl(), "signup", "settings-account"), "_blank")}
+              // Straight to /onboarding: the app root redirects on the server,
+              // which drops the query string and with it the UTM tags.
+              onClick={() =>
+                window.open(
+                  withUtm(`${plugin.getServerUrl()}/onboarding`, "signup", "settings-account"),
+                  "_blank"
+                )
+              }
               className="cursor-pointer bg-[--interactive-accent] text-[--text-on-accent] px-4 py-2 rounded hover:bg-[--interactive-accent-hover] transition-colors text-center font-medium"
             >
               Open Dashboard
