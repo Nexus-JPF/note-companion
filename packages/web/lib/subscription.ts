@@ -1,5 +1,6 @@
 import { UserUsageTable, db } from '@/drizzle/schema';
 import { eq } from 'drizzle-orm';
+import { isActivePaymentStatus } from './payment-status';
 
 export interface SubscriptionStatus {
   subscriptionStatus: string;
@@ -58,11 +59,10 @@ export async function getUserSubscriptionStatus(
       subscriptionStatus === 'active' ||
       subscriptionStatus === 'paid' ||
       subscriptionStatus === 'succeeded' ||
-      subscriptionStatus === 'trialing';
-    const paymentOk =
-      paymentStatus === 'paid' ||
-      paymentStatus === 'succeeded' ||
-      paymentStatus === 'free';
+      subscriptionStatus === 'trialing' ||
+      subscriptionStatus === 'past_due';
+    // Same rule the API uses, so the dashboard and the plugin agree
+    const paymentOk = isActivePaymentStatus(paymentStatus);
     const active = billingCycle === 'lifetime' || (subscriptionOk && paymentOk);
 
     return {

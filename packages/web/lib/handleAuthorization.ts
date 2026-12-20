@@ -14,9 +14,11 @@ import {
 } from '../drizzle/schema';
 import PostHogClient from './posthog';
 import {
+  PLUGIN_VERSION_HEADER,
   captureApiException,
   rememberRequestUser,
 } from './capture-api-exception';
+import { captureServerEvent } from './server-analytics';
 import { eq } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 
@@ -328,8 +330,38 @@ async function handleClerkAuth(logger: ReturnType<typeof createLogger>) {
   }
 }
 
+type RefusalReason = 'ended_plan' | 'used_up_quota';
+
+/**
+ * Records an `api_request_refused` analytics event (not an error) when an
+ * account is refused for an ended plan or a used-up quota, so a sudden rise
+ * shows up in PostHog. Sent after the response; never throws.
+ */
+function recordRefusedRequest(
+  req: NextRequest,
+  userId: string,
+  reason: RefusalReason,
+  extra: Record<string, string | null> = {}
+) {
+  const properties = {
+    reason,
+    route: req.nextUrl.pathname,
+    method: req.method,
+    plugin_version: req.headers.get(PLUGIN_VERSION_HEADER)?.slice(0, 32) ?? null,
+    ...extra,
+  };
+  const send = () => captureServerEvent('api_request_refused', properties, userId);
+  try {
+    after(send);
+  } catch {
+    // Outside a request scope (tests, scripts): send now
+    void send();
+  }
+}
+
 // Helper functions for user validation
 async function validateSubscription(
+  req: NextRequest,
   userId: string,
   logger: ReturnType<typeof createLogger>
 ) {
@@ -338,6 +370,17 @@ async function validateSubscription(
 
   if (!isActive) {
     logger.info('Subscription inactive', { userId });
+    // The stored status shows which value was refused, e.g. a Stripe status
+    // the allow-list misses
+    const row = await db
+      .select({ paymentStatus: UserUsageTable.paymentStatus })
+      .from(UserUsageTable)
+      .where(eq(UserUsageTable.userId, userId))
+      .limit(1)
+      .catch(() => []);
+    recordRefusedRequest(req, userId, 'ended_plan', {
+      payment_status: row[0]?.paymentStatus ?? null,
+    });
     throw new AuthorizationError('Subscription inactive', 403);
   }
 
@@ -345,6 +388,7 @@ async function validateSubscription(
 }
 
 async function validateTokenUsage(
+  req: NextRequest,
   userId: string,
   logger: ReturnType<typeof createLogger>
 ) {
@@ -368,6 +412,7 @@ async function validateTokenUsage(
     const limit = userUsage.length > 0 ? userUsage[0].maxTokenUsage : 0;
 
     logger.info('Token limit exceeded', { userId, remaining, usage, limit });
+    recordRefusedRequest(req, userId, 'used_up_quota');
     throw new AuthorizationError(
       `Token limit exceeded. Used ${usage}/${limit} tokens. Please upgrade your plan for more tokens.`,
       429
@@ -431,10 +476,10 @@ export async function handleAuthorizationV2(req: NextRequest) {
           await ensureUserExists(userId);
 
           // First check subscription
-          await validateSubscription(userId, logger);
+          await validateSubscription(req, userId, logger);
 
           // Then check token usage
-          const { remaining } = await validateTokenUsage(userId, logger);
+          const { remaining } = await validateTokenUsage(req, userId, logger);
 
           logger.info('Authorization successful via API key', {
             userId,
@@ -458,10 +503,10 @@ export async function handleAuthorizationV2(req: NextRequest) {
         await ensureUserExists(userId);
 
         // First check subscription
-        await validateSubscription(userId, logger);
+        await validateSubscription(req, userId, logger);
 
         // Then check token usage
-        const { remaining } = await validateTokenUsage(userId, logger);
+        const { remaining } = await validateTokenUsage(req, userId, logger);
 
         logger.info('Authorization successful via Clerk', {
           userId,
