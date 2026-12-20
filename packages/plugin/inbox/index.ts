@@ -205,22 +205,11 @@ export class Inbox {
     this.enqueueFiles([file]);
   }
 
-  /** Set when files were held back because there was no license key. */
-  private heldForMissingKey = false;
-
-  /** Returns whether files were held for a missing key, and clears the flag. */
-  public takeHeldForMissingKey(): boolean {
-    const held = this.heldForMissingKey;
-    this.heldForMissingKey = false;
-    return held;
-  }
-
   public enqueueFiles(files: TFile[]): void {
     if (files.length > 0 && this.plugin.isApiKeyMissing()) {
       // Every request would fail as unauthorized. Leave the files in the
       // inbox; they are picked up again once a valid key is saved.
       logMessage(`Holding ${files.length} inbox files: no license key`);
-      this.heldForMissingKey = true;
       this.plugin.notifyMissingApiKey();
       return;
     }
@@ -399,8 +388,15 @@ export class Inbox {
     if (this.plugin.isApiKeyMissing()) {
       // The key was removed after this file was queued. Stop before any step
       // moves it, so it stays in the inbox and resumes with a valid key.
-      this.heldForMissingKey = true;
+      // Drop its "queued" record: the Inbox tab lists it as a waiting file
+      // until then, and re-queuing it creates a fresh record.
+      this.recordManager.forgetQueuedRecord(hash);
       this.plugin.notifyMissingApiKey();
+      // If a key was saved while this file was still marked as processing,
+      // the resume rescan skipped it. Check again once the queue has let go.
+      window.setTimeout(() => {
+        if (!this.plugin.isApiKeyMissing()) this.plugin.resumeInbox();
+      }, 0);
       return;
     }
     this.recordManager.setStatus(hash, "processing");

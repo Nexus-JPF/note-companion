@@ -59,6 +59,10 @@ export class Queue<T> {
 
   public add(file: TFile, { metadata = {} } = {}): string {
     const hash = this.idService.generateFileHash(file);
+    // Rescanning the inbox can offer a file that is already waiting or running
+    if (this.items.has(hash) || this.processing.has(hash)) {
+      return hash;
+    }
     const item: QueueItem<T> = {
       hash,
       data: file as unknown as T,

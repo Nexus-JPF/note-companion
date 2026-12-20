@@ -89,6 +89,34 @@ afterAll(() => {
   delete (global as unknown as { window?: unknown }).window;
 });
 
+describe("RecordManager.forgetQueuedRecord", () => {
+  it("removes a record that never started, so the Inbox list drops it", async () => {
+    const files = { [RECORD_PATH]: seed([]) };
+    const manager = freshManager(files);
+    await settle();
+
+    manager.startTracking("aaa", "lecture");
+    expect(manager.forgetQueuedRecord("aaa")).toBe(true);
+    expect(manager.getAllRecords()).toHaveLength(0);
+
+    // Queuing the file again brings back a fresh queued record
+    manager.startTracking("aaa", "lecture");
+    expect(manager.getRecord("aaa")?.status).toBe("queued");
+  });
+
+  it("keeps a record whose processing already started", async () => {
+    const files = { [RECORD_PATH]: seed([]) };
+    const manager = freshManager(files);
+    await settle();
+
+    manager.startTracking("aaa", "lecture");
+    manager.setStatus("aaa", "processing");
+    expect(manager.forgetQueuedRecord("aaa")).toBe(false);
+    expect(manager.forgetQueuedRecord("nope")).toBe(false);
+    expect(manager.getAllRecords()).toHaveLength(1);
+  });
+});
+
 describe("RecordManager dismissal", () => {
   it("clears an issue from the active set while keeping it in the log", async () => {
     const files = { [RECORD_PATH]: seed([{ id: "aaa" }, { id: "bbb" }]) };

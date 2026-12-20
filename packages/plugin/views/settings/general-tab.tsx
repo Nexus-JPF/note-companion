@@ -4,6 +4,8 @@ import FileOrganizer from "../../index";
 import { AccountData } from "./account-data";
 import { validateApiKey } from "../../apiUtils";
 import { FREE_TIER_TOKEN_LIMIT } from "../../constants";
+import { confirmRemoveKey } from "./remove-key-modal";
+import { tw } from "../../lib/utils";
 
 interface GeneralTabProps {
   plugin: FileOrganizer;
@@ -26,6 +28,9 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
   email,
 }) => {
   const [licenseKey, setLicenseKey] = useState(plugin.settings.API_KEY);
+  // The key the plugin actually uses, which can differ from the field while
+  // the user is typing or after they cleared it
+  const [savedKey, setSavedKey] = useState(plugin.settings.API_KEY);
   const [keyStatus, setKeyStatus] = useState<
     "valid" | "invalid" | "checking" | "idle"
   >(plugin.settings.API_KEY ? "checking" : "idle");
@@ -96,6 +101,9 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
     setKeyStatus("idle");
     setValidationError(null);
 
+    // An empty field keeps the saved key; the hint below says so
+    if (!value.trim()) return;
+
     // Validate key format before saving
     const validation = validateApiKey(value);
     if (!validation.isValid) {
@@ -111,9 +119,22 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
     }
 
     plugin.settings.API_KEY = value;
+    // saveSettings releases held inbox files when a key appears, so pasting
+    // a key without clicking Activate is enough
     await plugin.saveSettings();
-    // Pasting a key without clicking Activate should still release held files
-    plugin.resumeHeldInbox();
+    setSavedKey(value);
+  };
+
+  const handleRemoveKey = async () => {
+    const processing = plugin.getProcessingInboxFileCount();
+    if (processing > 0 && !(await confirmRemoveKey(plugin.app, processing))) {
+      return;
+    }
+    await plugin.removeApiKey();
+    setLicenseKey("");
+    setSavedKey("");
+    setKeyStatus("idle");
+    setValidationError(null);
   };
 
   const handleActivate = async () => {
@@ -225,7 +246,20 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
               >
                 Activate
               </button>
+              {savedKey && (
+                <button
+                  onClick={() => { void handleRemoveKey(); }}
+                  className={tw("mod-warning px-4 py-1.5 rounded")}
+                >
+                  Remove key
+                </button>
+              )}
             </div>
+            {!licenseKey.trim() && savedKey && (
+              <div className="text-sm text-[--text-muted] mt-1">
+                Your saved key is still in use. Use Remove key to sign out.
+              </div>
+            )}
             {validationError && (
               <div className="text-sm text-[--text-error] mt-1">
                 {validationError}

@@ -26,6 +26,7 @@ import { TFile, Notice } from "obsidian";
 import { ProcessingTimeline } from "./organizer/components/processing-timeline";
 import { UndoButton } from "./organizer/components/undo-button";
 import { RecentIssuesPanel } from "./inbox-logs/recent-issues-panel";
+import { MissingKeyBanner } from "./inbox-logs/missing-key-banner";
 
 // Add this helper component for the filename display
 const FileNameDisplay: React.FC<{ record: FileRecord }> = ({ record }) => {
@@ -793,6 +794,8 @@ export const InboxLogs: React.FC = () => {
           <InboxAnalytics analytics={analytics} />
         </div>
       )}
+
+      <MissingKeyBanner plugin={plugin} />
 
       {/* Recent Issues Panel - NEW */}
       <RecentIssuesPanel plugin={plugin} />

@@ -12,6 +12,7 @@ import {
   Modal,
   TFolder,
   TFile,
+  Vault,
   normalizePath,
   loadPdfJs,
   arrayBufferToBase64,
@@ -96,7 +97,8 @@ import { createRoot, Root } from "react-dom/client";
 import {
   MISSING_API_KEY_MESSAGE,
   MissingApiKeyError,
-  createThrottle,
+  createKeyTransitionTracker,
+  createPauseNotifier,
   isApiKeyMissing,
 } from "./lib/missing-api-key";
 
@@ -201,13 +203,16 @@ export default class FileOrganizer extends Plugin {
   private vaultTagsCacheListenerRegistered = false;
   private userFoldersCache: string[] | null = null;
   private userFoldersCacheListenerRegistered = false;
-  private shouldShowMissingKeyNotice = createThrottle(5 * 60 * 1000);
+  private pauseNotifier = createPauseNotifier();
+  private apiKeyTransition = createKeyTransitionTracker(false);
 
   async loadSettings() {
     const loaded = (await this.loadData()) as
       | Partial<FileOrganizerSettings>
       | null;
     this.settings = Object.assign({}, DEFAULT_SETTINGS, loaded);
+    // Startup scans the inbox itself, so only a key added later releases files
+    this.apiKeyTransition = createKeyTransitionTracker(this.isApiKeyMissing());
 
     const migratedLevel = migrateInboxNotificationLevel(loaded);
     if (migratedLevel) {
@@ -249,9 +254,6 @@ export default class FileOrganizer extends Plugin {
       this.settings.isLicenseValid = isValid;
       this.settings.API_KEY = key;
       await this.saveSettings();
-      if (isValid && this.settings.useInbox) {
-        this.resumeHeldInbox();
-      }
       return isValid;
     } catch (error) {
       logger.error("Error checking API key:", error);
@@ -265,27 +267,68 @@ export default class FileOrganizer extends Plugin {
     return isApiKeyMissing(this.settings);
   }
 
-  /** Shows the sign-in notice, at most once every five minutes. */
+  /**
+   * Shows the sign-in toast once per pause. After that the Inbox tab banner
+   * and the status bar say why files are waiting.
+   */
   notifyMissingApiKey(): void {
-    if (this.shouldShowMissingKeyNotice()) {
+    if (this.pauseNotifier.shouldNotify("missing_key")) {
       new Notice(MISSING_API_KEY_MESSAGE, 10000);
     }
   }
 
   /**
-   * Processes inbox files that were held while there was no key. Call after
-   * any code saves a new key; it does nothing when no files are held.
+   * Scans the inbox again so files that waited for a key get processed.
+   * saveSettings calls it once when a key appears, whichever screen saved it.
    */
-  resumeHeldInbox(): void {
+  resumeInbox(): void {
     if (this.isApiKeyMissing() || !this.settings.useInbox) return;
     try {
-      if (Inbox.getInstance().takeHeldForMissingKey()) {
-        void this.processBacklog();
-      }
+      Inbox.getInstance();
     } catch (error) {
       // Inbox not initialized yet: the startup backlog scan will pick the files up
-      logger.debug("Inbox not ready to resume held files", error);
+      logger.debug("Inbox not ready to resume waiting files", error);
+      return;
     }
+    void this.processBacklog();
+  }
+
+  /** Inbox files being processed right now; 0 when the inbox isn't running. */
+  getProcessingInboxFileCount(): number {
+    try {
+      return Inbox.getInstance().getQueueStats().processing;
+    } catch {
+      return 0;
+    }
+  }
+
+  /**
+   * Signs the plugin out. The inbox pauses and its banner and status bar say
+   * so; files already being processed stop and go to Errors.
+   */
+  async removeApiKey(): Promise<void> {
+    this.settings.API_KEY = "";
+    this.settings.isLicenseValid = false;
+    await this.saveSettings();
+  }
+
+  /** True while the inbox is on but waiting for a license key. */
+  isInboxPaused(): boolean {
+    return this.settings.useInbox && this.isApiKeyMissing();
+  }
+
+  /** Inbox files waiting for a license key; none unless the inbox is paused. */
+  getWaitingInboxFiles(): TFile[] {
+    if (!this.isInboxPaused()) return [];
+    const folder = this.app.vault.getAbstractFileByPath(
+      this.settings.pathToWatch
+    );
+    if (!(folder instanceof TFolder)) return [];
+    const files: TFile[] = [];
+    Vault.recurseChildren(folder, file => {
+      if (file instanceof TFile) files.push(file);
+    });
+    return files;
   }
 
   /** Call before a server request: without a key it notifies once and throws instead of sending. */
@@ -1897,6 +1940,8 @@ export default class FileOrganizer extends Plugin {
     await ensureFolderExists(this.app, this.settings.logFolderPath);
 
     initializeInboxQueue(this);
+    // initializeInboxQueue replaces the instance made above; keep the live one
+    this.inbox = Inbox.getInstance();
 
     // Initialize different features
     initializeOrganizer(this);
@@ -2238,6 +2283,11 @@ export default class FileOrganizer extends Plugin {
   }
   async saveSettings() {
     await this.saveData(this.settings);
+    // Release files that waited for a key, from any screen that saves one
+    if (this.apiKeyTransition.update(this.isApiKeyMissing())) {
+      this.pauseNotifier.clear();
+      this.resumeInbox();
+    }
   }
 
   async initializePlugin() {

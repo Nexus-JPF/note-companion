@@ -452,6 +452,20 @@ export class RecordManager {
     return true;
   }
 
+  /**
+   * Forget a record that is still only queued: nothing has happened to its
+   * file yet, so there is no history to keep. Used when a file stops before
+   * processing because the license key is missing; queuing it again creates
+   * a fresh record. Returns false if the hash is unknown or already started.
+   */
+  public forgetQueuedRecord(hash: string): boolean {
+    const record = this.records.get(hash);
+    if (!record || record.status !== "queued") return false;
+    this.records.delete(hash);
+    this.debounceSave();
+    return true;
+  }
+
   /** Dismiss several records at once; returns how many changed. */
   public dismissRecords(hashes: string[]): number {
     let dismissed = 0;
