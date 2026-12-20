@@ -97,7 +97,6 @@ export async function startTopUp(
     if (data.licenseKey) {
       plugin.settings.API_KEY = data.licenseKey;
       await plugin.saveSettings();
-      plugin.resumeHeldInbox();
     }
 
     if (isSafeCheckoutUrl(data.url)) {

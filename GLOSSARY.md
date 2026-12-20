@@ -52,3 +52,45 @@ _Avoid_: Stale template
 A default template whose text, ignoring line endings and trailing whitespace, matches no release's default.
 _Avoid_: Modified template, customized template
 
+
+### Account access
+
+**License key**:
+The key that connects the plugin to a Note Companion account. The user adds it in settings and removes it only on purpose, never by clearing the field.
+_Avoid_: API key (in user-facing text), token
+
+**Missing key**:
+No license key is saved, so the server would refuse every request.
+_Avoid_: Signed out (unless the user signed out on purpose), empty key
+
+**Rejected key**:
+A license key the server refuses because it is wrong, revoked or deleted. It stays saved, so Check again can succeed once the account is fixed; a network failure or a server error never counts as a rejected key.
+_Avoid_: Invalid key (it may be well-formed), bad key
+
+**Ended plan**:
+The license key is accepted, but the account's subscription or trial has ended, so the server does no work for it.
+_Avoid_: Expired key, inactive license
+
+**Used-up quota**:
+The account's tokens for the month, including any top-ups, are spent, so the server does no work for it until the quota resets or the user tops up.
+_Avoid_: Rate limit (a short wait, not a used-up month), token limit error
+
+**Paused inbox**:
+The inbox while there is a missing key, a rejected key, an ended plan or a used-up quota. As soon as any processing request meets one of these, the inbox pauses for the files that have not started. Nothing in the inbox folder is touched, and the user sees a lasting notice saying why and how to fix it. It is not an error: no file goes to Errors because of it. A self-hosted server never pauses the inbox.
+_Avoid_: Held inbox, blocked inbox, disabled inbox
+
+**Waiting file**:
+A file in the inbox folder while the inbox is paused. It has not started processing.
+_Avoid_: Held file, queued file, pending file
+
+**Remove key**:
+The one way to take the license key out of the plugin. It asks first only when files are being processed, because those files go to Errors.
+_Avoid_: Clear key, log out (unless the user signed in through an account)
+
+**Check again**:
+Asking the server whether a paused inbox can work again. The user can ask for it, and the plugin also does it when Obsidian comes back into focus, at most every 15 minutes, while the inbox is paused.
+_Avoid_: Retry (that reprocesses one file from Errors), refresh
+
+**Resume**:
+What happens when a paused inbox can work again: every file in the inbox folder is processed, whether it arrived before or during the pause. A file that was already being processed when the pause began has gone to Errors and resumes only through Retry.
+_Avoid_: Release, unpause, reprocess

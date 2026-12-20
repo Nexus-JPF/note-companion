@@ -33,18 +33,46 @@ export function isMissingApiKeyError(error: unknown): boolean {
 }
 
 /**
- * Returns a function that answers true at most once per interval, so a batch
- * of blocked files shows one notice instead of one per file.
+ * Decides when to show the one toast for a paused inbox: once when the inbox
+ * pauses, and again only if the reason changes. The banner and status bar
+ * carry the message after that. Call clear() when the inbox resumes, so the
+ * next pause gets its own toast.
  */
-export function createThrottle(
-  intervalMs: number,
-  now: () => number = Date.now
-): () => boolean {
-  let last = -Infinity;
-  return () => {
-    const t = now();
-    if (t - last < intervalMs) return false;
-    last = t;
-    return true;
+export function createPauseNotifier() {
+  let notifiedReason: string | null = null;
+  return {
+    shouldNotify(reason: string): boolean {
+      if (notifiedReason === reason) return false;
+      notifiedReason = reason;
+      return true;
+    },
+    clear(): void {
+      notifiedReason = null;
+    },
+  };
+}
+
+/** Text for the lasting "inbox paused" banner and status bar item. */
+export function describePausedInbox(waitingFiles: number): string {
+  if (waitingFiles <= 0) {
+    return "Inbox paused: add your license key to process new files.";
+  }
+  const files = waitingFiles === 1 ? "1 file is" : `${waitingFiles} files are`;
+  return `Inbox paused: ${files} waiting for your license key.`;
+}
+
+/**
+ * Tracks whether the key was missing at the last save, so held inbox files
+ * are released exactly once when a key appears, whichever screen saved it.
+ */
+export function createKeyTransitionTracker(initiallyMissing: boolean) {
+  let wasMissing = initiallyMissing;
+  return {
+    /** Returns true when the key has just gone from missing to present. */
+    update(nowMissing: boolean): boolean {
+      const appeared = wasMissing && !nowMissing;
+      wasMissing = nowMissing;
+      return appeared;
+    },
   };
 }
