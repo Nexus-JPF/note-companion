@@ -4,17 +4,11 @@ import { updateClerkMetadata } from "@/lib/services/clerk";
 import { trackLoopsEvent } from "@/lib/services/loops";
 import Stripe from "stripe";
 import { eq } from "drizzle-orm";
-
-type InvoiceWithParent = Stripe.Invoice & {
-  parent?: { subscription_details?: { subscription?: unknown } | null } | null;
-};
-
-function isSubscriptionInvoice(invoice: Stripe.Invoice): boolean {
-  const parent = (invoice as InvoiceWithParent).parent;
-  return Boolean(
-    invoice.subscription || parent?.subscription_details?.subscription
-  );
-}
+import {
+  invoiceSubscriptionId,
+  invoiceUserId,
+} from "@/lib/stripe-funnel-events";
+import { fetchInvoiceSubscriptionMetadata } from "../subscription-metadata";
 
 async function notifyPaymentFailed(invoice: Stripe.Invoice, userId: string) {
   if (!invoice.customer_email) return;
@@ -32,17 +26,27 @@ async function notifyPaymentFailed(invoice: Stripe.Invoice, userId: string) {
 export const handleInvoicePaymentFailed = createWebhookHandler(
   async (event) => {
     const invoice = event.data.object as Stripe.Invoice;
-    const userId = invoice.metadata?.userId;
+    const subscriptionId = invoiceSubscriptionId(invoice);
+
+    // Subscription invoices usually carry no user metadata; the subscription
+    // does. Same lookup as the funnel events.
+    let userId = invoiceUserId(invoice, undefined);
+    if (!userId && subscriptionId) {
+      userId = invoiceUserId(
+        invoice,
+        await fetchInvoiceSubscriptionMetadata(invoice)
+      );
+    }
 
     if (!userId) {
-      console.warn("No userId found in invoice metadata");
+      console.warn("No userId found in invoice or subscription metadata");
       return { success: true, message: "Skipped invoice without userId" };
     }
     // A failed renewal is not the end of the plan: Stripe retries the card and
     // reports the real state through customer.subscription.updated
     // (past_due while retrying, then unpaid or canceled if it gives up).
     // Zeroing the quota here would lock out users who are about to pay.
-    if (isSubscriptionInvoice(invoice)) {
+    if (subscriptionId) {
       await notifyPaymentFailed(invoice, userId);
       return {
         success: true,

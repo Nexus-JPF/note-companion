@@ -37,7 +37,11 @@ export function invoiceSubscriptionId(invoice: unknown): string | undefined {
   return typeof sub === 'string' ? sub : sub.id;
 }
 
-function invoiceUserId(
+/**
+ * The user an invoice belongs to, from the invoice payload first, then from
+ * the subscription metadata the caller fetched (if any).
+ */
+export function invoiceUserId(
   invoice: InvoiceWithParent,
   subscriptionMetadata: Metadata
 ): string | undefined {
