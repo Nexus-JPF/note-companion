@@ -22,7 +22,7 @@ export function UpgradeButton({
   isForced = false,
 }: UpgradeButtonProps) {
   const handleClick = () => {
-    plugin.openUpgradePlanModal();
+    plugin.openUpgradePlanModal("upgrade-button");
   };
 
   // Generate tooltip message based on usage

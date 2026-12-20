@@ -6,6 +6,7 @@ import { tw } from "../../../lib/utils";
 import { obsidianFetch } from "../../../lib/obsidian-fetch";
 import { readResponseJson } from "../../../lib/api-json";
 import { Inbox } from "../../../inbox";
+import { withUtm } from "../../../lib/utm";
 
 interface SignupResponse {
   success: boolean;
@@ -264,7 +265,11 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
                 Signed up with Google or another social login? You have no
                 password here.{" "}
                 <a
-                  href="https://app.notecompanion.ai/dashboard"
+                  href={withUtm(
+                    "https://app.notecompanion.ai/dashboard",
+                    "license-key",
+                    "onboarding-wizard"
+                  )}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
