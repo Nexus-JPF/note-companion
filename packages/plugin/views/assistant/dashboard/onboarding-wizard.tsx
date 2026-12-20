@@ -6,13 +6,12 @@ import { tw } from "../../../lib/utils";
 import { obsidianFetch } from "../../../lib/obsidian-fetch";
 import { readResponseJson } from "../../../lib/api-json";
 import { Inbox } from "../../../inbox";
-import { nextStepForAuthFailure, type AuthNextStep } from "../../../lib/auth-failure";
+import { shouldOfferSignInWaysOut } from "../../../lib/auth-failure";
 
 interface SignupResponse {
   success: boolean;
   licenseKey?: string;
   error?: string;
-  code?: string;
 }
 
 interface OnboardingWizardProps {
@@ -45,13 +44,13 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
   const [isSignup, setIsSignup] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [nextStep, setNextStep] = useState<AuthNextStep | null>(null);
+  const [showWaysOut, setShowWaysOut] = useState(false);
   const [licenseKey, setLicenseKey] = useState("");
 
   const switchTab = (signup: boolean) => {
     setIsSignup(signup);
     setError("");
-    setNextStep(null);
+    setShowWaysOut(false);
   };
 
   // Stores the key and moves on, for social-login accounts that have no password
@@ -96,7 +95,7 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
 
     setIsLoading(true);
     setError("");
-    setNextStep(null);
+    setShowWaysOut(false);
 
     try {
       const endpoint = isSignup ? "/api/sign-up" : "/api/sign-in";
@@ -113,7 +112,7 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
 
       if (!data.success || !data.licenseKey) {
         setError(data.error || "Authentication failed");
-        setNextStep(nextStepForAuthFailure(data.code));
+        setShowWaysOut(shouldOfferSignInWaysOut(isSignup, response.status));
         return;
       }
 
@@ -261,28 +260,19 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
               <div className={tw("text-[--text-error] text-sm")}>{error}</div>
             )}
 
-            {nextStep === "switch_to_signup" && (
+            {showWaysOut && (
               <button
                 onClick={() => switchTab(true)}
                 className={tw("w-full text-sm")}
               >
-                Create a free account with this email
+                New here? Create a free account with this email
               </button>
             )}
 
-            {nextStep === "switch_to_signin" && (
-              <button
-                onClick={() => switchTab(false)}
-                className={tw("w-full text-sm")}
-              >
-                Sign in instead
-              </button>
-            )}
-
-            {nextStep === "paste_license_key" && (
+            {showWaysOut && (
               <div className={tw("space-y-1")}>
                 <label className={tw("block text-sm text-[--text-muted]")}>
-                  License key from the{" "}
+                  Signed up with Google? Paste your license key from the{" "}
                   <a
                     href="https://app.notecompanion.ai/dashboard"
                     target="_blank"

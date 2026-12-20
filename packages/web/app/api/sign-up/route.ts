@@ -4,7 +4,6 @@ import { createLicenseKeyFromUserId } from "@/lib/account-server";
 import { createEmptyUserUsage, initializeTierConfig } from "@/drizzle/schema";
 import { isRateLimited } from "@/lib/auth-rate-limit";
 import { captureServerEvent } from "@/lib/server-analytics";
-import { SIGN_UP_ERRORS } from "@/lib/sign-in-errors";
 
 export async function POST(req: NextRequest) {
   try {
@@ -83,15 +82,10 @@ export async function POST(req: NextRequest) {
 
 
     // Access the data property which contains the array of users
-    const existingUser = existingUsersResponse.data?.[0];
-    if (existingUser) {
-      // Social-login accounts have no password, so "sign in instead" would
-      // send them to a form that cannot work: point them at the dashboard.
-      const code = existingUser.passwordEnabled ? "account_exists" : "social_account";
+    if (existingUsersResponse.data && existingUsersResponse.data.length > 0) {
       return NextResponse.json({
         success: false,
-        error: SIGN_UP_ERRORS[code],
-        code,
+        error: "A user with this email already exists",
       }, { status: 400 });
     }
 

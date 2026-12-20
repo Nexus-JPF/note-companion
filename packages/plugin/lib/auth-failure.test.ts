@@ -1,20 +1,16 @@
-import { nextStepForAuthFailure } from "./auth-failure";
+import { shouldOfferSignInWaysOut } from "./auth-failure";
 
-describe("nextStepForAuthFailure", () => {
-  it("sends an unknown email to Sign up", () => {
-    expect(nextStepForAuthFailure("no_account")).toBe("switch_to_signup");
+describe("shouldOfferSignInWaysOut", () => {
+  it("offers Sign up and the license key after a refused sign-in", () => {
+    expect(shouldOfferSignInWaysOut(false, 400)).toBe(true);
   });
 
-  it("sends an existing email to Sign in", () => {
-    expect(nextStepForAuthFailure("account_exists")).toBe("switch_to_signin");
+  it("offers nothing when the fix is to retry later", () => {
+    expect(shouldOfferSignInWaysOut(false, 429)).toBe(false);
+    expect(shouldOfferSignInWaysOut(false, 500)).toBe(false);
   });
 
-  it("asks a social-login account for its license key", () => {
-    expect(nextStepForAuthFailure("social_account")).toBe("paste_license_key");
-  });
-
-  it("offers nothing for a wrong password or an older server without a code", () => {
-    expect(nextStepForAuthFailure("wrong_password")).toBeNull();
-    expect(nextStepForAuthFailure(undefined)).toBeNull();
+  it("offers nothing on the sign-up form", () => {
+    expect(shouldOfferSignInWaysOut(true, 400)).toBe(false);
   });
 });

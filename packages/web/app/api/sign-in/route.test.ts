@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { POST } from './route';
 import { resetRateLimitsForTests } from '@/lib/auth-rate-limit';
-import { SIGN_IN_ERRORS } from '@/lib/sign-in-errors';
+import { SIGN_IN_FAILED_ERROR } from '@/lib/sign-in-errors';
 
 const mockGetUserList = jest.fn();
 const mockVerifyPassword = jest.fn();
@@ -65,7 +65,7 @@ describe('POST /api/sign-in', () => {
     expect(mockCreateKey).not.toHaveBeenCalled();
   });
 
-  it('tells the user why sign-in failed, with a code the plugin can act on', async () => {
+  it('gives the same response for unknown email, wrong password and social accounts', async () => {
     mockGetUserList.mockResolvedValueOnce({ data: [] });
     const unknownRes = await POST(req({ email: 'x@b.com', password: 'pw' }));
     const unknown = await unknownRes.json();
@@ -78,12 +78,12 @@ describe('POST /api/sign-in', () => {
     const social = await (await POST(req({ email: 'g@b.com', password: 'pw' }))).json();
 
     expect(unknownRes.status).toBe(400);
-    expect(unknown).toEqual({ success: false, code: 'no_account', error: SIGN_IN_ERRORS.no_account });
-    expect(wrong).toEqual({ success: false, code: 'wrong_password', error: SIGN_IN_ERRORS.wrong_password });
-    expect(social).toEqual({ success: false, code: 'social_account', error: SIGN_IN_ERRORS.social_account });
-    // Older plugins only show `error`, so each message names its own next step
+    expect(unknown).toEqual({ success: false, error: SIGN_IN_FAILED_ERROR });
+    expect(unknown).toEqual(wrong);
+    expect(wrong).toEqual(social);
+    // Older plugins only show `error`, so it names both ways out
     expect(unknown.error).toMatch(/Sign up/);
-    expect(social.error).toMatch(/license key/);
+    expect(unknown.error).toMatch(/license key/);
     expect(mockVerifyPassword).toHaveBeenCalledTimes(1); // never called for social
     expect(mockCreateKey).not.toHaveBeenCalled();
   });

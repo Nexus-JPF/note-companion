@@ -1,7 +1,6 @@
 import { NextRequest } from 'next/server';
 import { POST } from './route';
 import { resetRateLimitsForTests } from '@/lib/auth-rate-limit';
-import { SIGN_UP_ERRORS } from '@/lib/sign-in-errors';
 
 const mockGetUserList = jest.fn();
 const mockCreateUser = jest.fn();
@@ -50,23 +49,15 @@ describe('POST /api/sign-up', () => {
     expect(await res.json()).toEqual({ success: true, licenseKey: 'lic_123', userId: 'user_new' });
   });
 
-  it('sends an existing password account to Sign in', async () => {
-    mockGetUserList.mockResolvedValue({ data: [{ id: 'u', passwordEnabled: true }] });
-    const res = await POST(req({ email: 'a@b.com', password: 'longenough' }));
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({
-      success: false,
-      code: 'account_exists',
-      error: SIGN_UP_ERRORS.account_exists,
-    });
-    expect(mockCreateUser).not.toHaveBeenCalled();
-  });
+  it('does not reveal whether an existing account uses a social login', async () => {
+    mockGetUserList.mockResolvedValueOnce({ data: [{ id: 'u', passwordEnabled: true }] });
+    const pwRes = await POST(req({ email: 'a@b.com', password: 'longenough' }));
+    mockGetUserList.mockResolvedValueOnce({ data: [{ id: 'g', passwordEnabled: false }] });
+    const socialRes = await POST(req({ email: 'g@b.com', password: 'longenough' }));
 
-  it('sends an existing social-login account to the dashboard, not to Sign in', async () => {
-    mockGetUserList.mockResolvedValue({ data: [{ id: 'g', passwordEnabled: false }] });
-    const json = await (await POST(req({ email: 'g@b.com', password: 'longenough' }))).json();
-    expect(json.code).toBe('social_account');
-    expect(json.error).toMatch(/license key/);
+    expect(pwRes.status).toBe(400);
+    expect(socialRes.status).toBe(400);
+    expect(await pwRes.json()).toEqual(await socialRes.json());
     expect(mockCreateUser).not.toHaveBeenCalled();
   });
 });

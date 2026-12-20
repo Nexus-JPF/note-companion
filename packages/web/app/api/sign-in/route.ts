@@ -4,19 +4,21 @@ import { createLicenseKeyFromUserId } from "@/lib/account-server";
 import { createEmptyUserUsage } from "@/drizzle/schema";
 import { isRateLimited } from "@/lib/auth-rate-limit";
 import { captureServerEvent } from "@/lib/server-analytics";
-import { SIGN_IN_ERRORS, type SignInFailureCode } from "@/lib/sign-in-errors";
+import { SIGN_IN_FAILED_ERROR } from "@/lib/sign-in-errors";
 
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS_PER_IP = 20;
 const MAX_ATTEMPTS_PER_EMAIL = 5;
 
-// Failures are counted anonymously (no email, no person profile). `code` lets
-// the plugin offer the next step (switch to Sign up, paste a license key);
-// older plugins just show `error`.
-async function failedSignIn(code: SignInFailureCode) {
-  await captureServerEvent("plugin_signin_failed", { reason: code });
+type SignInFailureReason = "no_account" | "social_account" | "wrong_password";
+
+// Failures are counted anonymously (no email, no person profile) with an
+// internal-only reason. The caller always gets the same response, so the
+// reason is never revealed to them.
+async function failedSignIn(reason: SignInFailureReason) {
+  await captureServerEvent("plugin_signin_failed", { reason });
   return NextResponse.json(
-    { success: false, error: SIGN_IN_ERRORS[code], code },
+    { success: false, error: SIGN_IN_FAILED_ERROR },
     { status: 400 }
   );
 }
@@ -84,8 +86,8 @@ export async function POST(req: NextRequest) {
     });
     const user = users[0];
 
-    // Passwordless (social-login) users cannot be verified here; they are
-    // pointed at the web dashboard for their license key instead.
+    // Passwordless (social-login) users cannot be verified here and get the
+    // same generic error; it points them at the web dashboard instead.
     if (!user) {
       return failedSignIn("no_account");
     }

@@ -1,20 +1,13 @@
 /**
- * What the sign-in / sign-up form should offer after the server refuses.
- * The server sends a `code` with each failure (see packages/web/lib/sign-in-errors.ts);
- * servers older than that send none, and the form then only shows `error`.
+ * Whether the sign-in form should offer both ways out (create an account,
+ * paste a license key) after the server refuses.
+ *
+ * The server answers every credential failure (unknown email, wrong password,
+ * social-login account with no password) with the same 400 so it does not
+ * reveal which one it was. Missing accounts and social-login accounts are what
+ * users actually hit, so both ways out are always offered together. Rate
+ * limits (429) and server errors (5xx) get neither: retrying later is the fix.
  */
-export type AuthNextStep = "switch_to_signup" | "switch_to_signin" | "paste_license_key";
-
-export function nextStepForAuthFailure(code: unknown): AuthNextStep | null {
-  switch (code) {
-    case "no_account":
-      return "switch_to_signup";
-    case "account_exists":
-      return "switch_to_signin";
-    case "social_account":
-      // Social-login accounts have no password: the license key is the way in
-      return "paste_license_key";
-    default:
-      return null;
-  }
+export function shouldOfferSignInWaysOut(isSignup: boolean, status: number): boolean {
+  return !isSignup && status === 400;
 }

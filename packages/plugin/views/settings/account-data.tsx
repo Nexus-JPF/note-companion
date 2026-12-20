@@ -12,13 +12,12 @@ import {
   getApiError,
   type ApiErrorBody,
 } from "../../lib/api-json";
-import { nextStepForAuthFailure, type AuthNextStep } from "../../lib/auth-failure";
+import { shouldOfferSignInWaysOut } from "../../lib/auth-failure";
 
 interface SignupResponse {
   success: boolean;
   licenseKey?: string;
   error?: string;
-  code?: string;
 }
 
 interface HealthResponse {
@@ -40,7 +39,7 @@ export const AccountData: React.FC<AccountDataProps> = ({
   const [isSignup, setIsSignup] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [nextStep, setNextStep] = useState<AuthNextStep | null>(null);
+  const [showWaysOut, setShowWaysOut] = useState(false);
   const [isDevMode, setIsDevMode] = useState(false);
   const [devTokens, setDevTokens] = useState("1000000");
   const [devMinutes, setDevMinutes] = useState("300");
@@ -63,7 +62,7 @@ export const AccountData: React.FC<AccountDataProps> = ({
   const switchTab = (signup: boolean) => {
     setIsSignup(signup);
     setError("");
-    setNextStep(null);
+    setShowWaysOut(false);
   };
 
   const handleSignup = async () => {
@@ -79,7 +78,7 @@ export const AccountData: React.FC<AccountDataProps> = ({
 
     setIsLoading(true);
     setError("");
-    setNextStep(null);
+    setShowWaysOut(false);
 
     try {
       const endpoint = isSignup ? "/api/sign-up" : "/api/sign-in";
@@ -95,7 +94,8 @@ export const AccountData: React.FC<AccountDataProps> = ({
 
       if (!data.success || !data.licenseKey) {
         setError(data.error || "Authentication failed");
-        setNextStep(nextStepForAuthFailure(data.code));
+        // The License Key field on this page covers social-login accounts
+        setShowWaysOut(shouldOfferSignInWaysOut(isSignup, response.status));
         return;
       }
 
@@ -240,14 +240,12 @@ export const AccountData: React.FC<AccountDataProps> = ({
           {error && (
             <div className="border border-[--text-error] text-[--text-error] p-3 rounded-md text-sm">
               {error}
-              {(nextStep === "switch_to_signup" || nextStep === "switch_to_signin") && (
+              {showWaysOut && (
                 <button
-                  onClick={() => switchTab(nextStep === "switch_to_signup")}
+                  onClick={() => switchTab(true)}
                   className="mt-2 w-full text-sm"
                 >
-                  {nextStep === "switch_to_signup"
-                    ? "Create a free account with this email"
-                    : "Sign in instead"}
+                  New here? Create a free account with this email
                 </button>
               )}
             </div>
