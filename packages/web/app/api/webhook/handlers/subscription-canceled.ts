@@ -2,6 +2,7 @@ import { createWebhookHandler } from "../handler-factory";
 import { CustomerData } from "../types";
 import { updateClerkMetadata } from "@/lib/services/clerk";
 import { updateLoopsContactBillingCycle } from "@/lib/services/loops";
+import { emitLifecycleEvent } from "@/lib/lifecycle-events";
 import { db, UserUsageTable } from "@/drizzle/schema";
 import { eq } from "drizzle-orm";
 import { updateUserSubscriptionData } from "../utils";
@@ -20,6 +21,12 @@ function getSubscriptionProduct(subscription: any): string | null {
 
 function getSubscriptionPrice(subscription: any): string | null {
   return subscription.items?.data?.[0]?.price?.metadata?.srm_price_key || null;
+}
+
+/** True when the subscription ended before or at the end of its trial, so it was never paid. */
+export function endedDuringTrial(subscription: Stripe.Subscription): boolean {
+  const { trial_end, ended_at } = subscription;
+  return trial_end != null && ended_at != null && ended_at <= trial_end;
 }
 
 async function deleteUserSubscriptionData(userId: string) {
@@ -68,6 +75,13 @@ export const handleSubscriptionCanceled = createWebhookHandler(
     if (email) {
       await updateLoopsContactBillingCycle(email, "none", userId);
     }
+    // Starts the "why did you leave?" email (see GLOSSARY "Ended plan")
+    await emitLifecycleEvent(
+      userId,
+      "plan_ended",
+      { wasTrial: endedDuringTrial(subscription) },
+      email || null
+    );
 
     return {
       success: true,

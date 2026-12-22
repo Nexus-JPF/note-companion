@@ -1,5 +1,5 @@
 import { PgDialect } from 'drizzle-orm/pg-core';
-import { handleSubscriptionCanceled } from './subscription-canceled';
+import { endedDuringTrial, handleSubscriptionCanceled } from './subscription-canceled';
 
 const mockUpdateSet = jest.fn();
 
@@ -32,6 +32,11 @@ jest.mock('@/lib/services/clerk', () => ({
 
 jest.mock('@/lib/services/loops', () => ({
   updateLoopsContactBillingCycle: jest.fn().mockResolvedValue(undefined),
+}));
+
+const mockEmitLifecycleEvent = jest.fn().mockResolvedValue(undefined);
+jest.mock('@/lib/lifecycle-events', () => ({
+  emitLifecycleEvent: (...args: unknown[]) => mockEmitLifecycleEvent(...args),
 }));
 
 jest.mock('stripe', () =>
@@ -92,5 +97,27 @@ describe('handleSubscriptionCanceled', () => {
     const result = await handleSubscriptionCanceled(canceledEvent({}));
     expect(result.success).toBe(false);
     expect(mockUpdateSet).not.toHaveBeenCalled();
+  });
+
+  it('sends plan_ended with the Stripe email after cancelling', async () => {
+    await handleSubscriptionCanceled(canceledEvent({ userId: 'user_1' }));
+    expect(mockEmitLifecycleEvent).toHaveBeenCalledWith(
+      'user_1',
+      'plan_ended',
+      { wasTrial: false },
+      'a@b.com'
+    );
+  });
+});
+
+describe('endedDuringTrial', () => {
+  it('is true when the subscription ended at or before the trial end', () => {
+    expect(endedDuringTrial({ trial_end: 100, ended_at: 100 } as any)).toBe(true);
+    expect(endedDuringTrial({ trial_end: 100, ended_at: 50 } as any)).toBe(true);
+  });
+
+  it('is false after a paid period or without a trial', () => {
+    expect(endedDuringTrial({ trial_end: 100, ended_at: 500 } as any)).toBe(false);
+    expect(endedDuringTrial({ trial_end: null, ended_at: 500 } as any)).toBe(false);
   });
 });

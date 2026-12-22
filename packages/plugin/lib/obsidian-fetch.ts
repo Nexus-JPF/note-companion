@@ -105,6 +105,31 @@ function createBodyStream(text: string): ReadableStream<Uint8Array> {
 /** Header the server reads to tag its error reports with the plugin version. */
 export const PLUGIN_VERSION_HEADER = "X-Note-Companion-Version";
 
+/**
+ * Header that marks a request as made while an inbox file is processed. The
+ * server uses the first one to learn the account is activated (see
+ * docs/adr/0003-activation-from-inbox-header.md). No request is ever made just
+ * to send it.
+ */
+export const REQUEST_SOURCE_HEADER = "X-Note-Companion-Source";
+
+let inboxRunsInFlight = 0;
+
+/**
+ * Runs `task` with requests to the server marked as coming from the inbox.
+ * Requests from elsewhere (sidebar, chat) made while an inbox file is being
+ * processed are marked too; that only matters for an account's first
+ * activation, which the inbox run is already causing.
+ */
+export async function runAsInboxRequests<T>(task: () => Promise<T>): Promise<T> {
+  inboxRunsInFlight++;
+  try {
+    return await task();
+  } finally {
+    inboxRunsInFlight--;
+  }
+}
+
 let serverContext: { getServerUrl: () => string; version: string } | null =
   null;
 
@@ -127,7 +152,10 @@ export function withPluginVersionHeader(
   if (!serverContext) return headers;
   const base = serverContext.getServerUrl().replace(/\/$/, "");
   if (!base || !(url === base || url.startsWith(`${base}/`))) return headers;
-  return { ...headers, [PLUGIN_VERSION_HEADER]: serverContext.version };
+  const withVersion = { ...headers, [PLUGIN_VERSION_HEADER]: serverContext.version };
+  return inboxRunsInFlight > 0
+    ? { ...withVersion, [REQUEST_SOURCE_HEADER]: "inbox" }
+    : withVersion;
 }
 
 function resolveUrl(input: string | URL | Request): string {

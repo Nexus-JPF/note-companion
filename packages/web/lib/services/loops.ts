@@ -250,3 +250,51 @@ async function updateLoopsContact(body: Record<string, unknown>): Promise<void> 
     throw new Error(`Loops consent update failed: ${await response.text()}`);
   }
 }
+
+/**
+ * Sends an event that starts a lifecycle email (see GLOSSARY "Lifecycle
+ * email"). Unlike trackLoopsEvent it sets no userGroup, so free accounts are
+ * never labelled as Stripe customers. Never throws.
+ */
+export async function sendLoopsLifecycleEvent({
+  email,
+  userId,
+  eventName,
+  eventProperties = {},
+  contactProperties = {},
+}: {
+  email: string;
+  userId: string;
+  eventName: string;
+  eventProperties?: Record<string, string | number | boolean>;
+  /** Saved on the contact, so workflow branches can filter on them later. */
+  contactProperties?: Record<string, string | number | boolean>;
+}): Promise<boolean> {
+  if (!process.env.LOOPS_API_KEY) return false;
+  const send = (body: Record<string, unknown>) =>
+    fetch(`${LOOPS_API}/events/send`, {
+      method: 'POST',
+      headers: loopsHeaders(),
+      body: JSON.stringify(body),
+    });
+  try {
+    let response = await send({ ...contactProperties, email, userId, eventName, eventProperties });
+    if (!response.ok) {
+      const text = await response.text();
+      // Duplicate contacts share a userId: the email alone still finds one
+      if (!text.includes('Multiple contacts')) {
+        console.error('Loops lifecycle event failed:', eventName, text);
+        return false;
+      }
+      response = await send({ ...contactProperties, email, eventName, eventProperties });
+      if (!response.ok) {
+        console.error('Loops lifecycle event failed:', eventName, await response.text());
+        return false;
+      }
+    }
+    return true;
+  } catch (error) {
+    console.error('Error sending Loops lifecycle event:', eventName, error);
+    return false;
+  }
+}

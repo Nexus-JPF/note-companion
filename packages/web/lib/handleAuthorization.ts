@@ -19,6 +19,12 @@ import {
   rememberRequestUser,
 } from './capture-api-exception';
 import { captureServerEvent } from './server-analytics';
+import {
+  isActivationRequest,
+  recordActivationIfFirst,
+  recordQuotaUsedUp,
+  runAfterResponse,
+} from './lifecycle-events';
 import { eq } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 
@@ -359,6 +365,13 @@ function recordRefusedRequest(
   }
 }
 
+/** An authorized inbox request may be the account's first: record it once. */
+function recordActivationAfterResponse(req: NextRequest, userId: string) {
+  if (isActivationRequest(req)) {
+    runAfterResponse(() => recordActivationIfFirst(userId));
+  }
+}
+
 // Helper functions for user validation
 async function validateSubscription(
   req: NextRequest,
@@ -413,6 +426,7 @@ async function validateTokenUsage(
 
     logger.info('Token limit exceeded', { userId, remaining, usage, limit });
     recordRefusedRequest(req, userId, 'used_up_quota');
+    runAfterResponse(() => recordQuotaUsedUp(userId));
     throw new AuthorizationError(
       `Token limit exceeded. Used ${usage}/${limit} tokens. Please upgrade your plan for more tokens.`,
       429
@@ -487,6 +501,7 @@ export async function handleAuthorizationV2(req: NextRequest) {
           });
           await handleLoggingV2(req, userId);
           rememberRequestUser(req, userId);
+          recordActivationAfterResponse(req, userId);
           return { userId };
         } catch (error) {
           logger.error('User validation failed', error, { userId });
@@ -514,6 +529,7 @@ export async function handleAuthorizationV2(req: NextRequest) {
         });
         await handleLoggingV2(req, userId);
         rememberRequestUser(req, userId);
+        recordActivationAfterResponse(req, userId);
         return { userId };
       } catch (error) {
         logger.error('User validation failed', error, { userId });

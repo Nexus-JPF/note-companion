@@ -1,4 +1,4 @@
-import { trackLoopsEvent } from './loops';
+import { sendLoopsLifecycleEvent, trackLoopsEvent } from './loops';
 
 // Mock global fetch
 const mockFetch = jest.fn();
@@ -260,3 +260,57 @@ describe('trackLoopsEvent', () => {
   });
 });
 
+
+describe('sendLoopsLifecycleEvent', () => {
+  const fetchMock = jest.fn();
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    global.fetch = fetchMock;
+    process.env.LOOPS_API_KEY = 'test-loops-key';
+  });
+
+  afterEach(() => {
+    delete process.env.LOOPS_API_KEY;
+  });
+
+  it('sends the event without a userGroup', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: true, text: jest.fn() });
+    await expect(
+      sendLoopsLifecycleEvent({
+        email: 'a@b.co',
+        userId: 'user_1',
+        eventName: 'account_activated',
+        eventProperties: { tier: 'free' },
+        contactProperties: { activated: true },
+      })
+    ).resolves.toBe(true);
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body).toEqual({
+      activated: true,
+      email: 'a@b.co',
+      userId: 'user_1',
+      eventName: 'account_activated',
+      eventProperties: { tier: 'free' },
+    });
+    expect(body.userGroup).toBeUndefined();
+  });
+
+  it('retries with the email alone when several contacts share the userId', async () => {
+    fetchMock
+      .mockResolvedValueOnce({ ok: false, text: jest.fn().mockResolvedValue('Multiple contacts found') })
+      .mockResolvedValueOnce({ ok: true, text: jest.fn() });
+    await expect(
+      sendLoopsLifecycleEvent({ email: 'a@b.co', userId: 'user_1', eventName: 'quota_used_up' })
+    ).resolves.toBe(true);
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).userId).toBeUndefined();
+  });
+
+  it('does nothing without an API key', async () => {
+    delete process.env.LOOPS_API_KEY;
+    await expect(
+      sendLoopsLifecycleEvent({ email: 'a@b.co', userId: 'u', eventName: 'x' })
+    ).resolves.toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
