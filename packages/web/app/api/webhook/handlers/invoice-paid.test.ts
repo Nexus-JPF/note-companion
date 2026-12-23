@@ -103,7 +103,7 @@ describe('handleInvoicePaid', () => {
     expect(mockInsertValues).not.toHaveBeenCalled();
   });
 
-  describe('plan name', () => {
+  describe('plan name and tier', () => {
     // Where the live API version puts the subscription; `invoice.subscription`
     // no longer exists there
     const renewalEvent = (metadata: Record<string, string>) => {
@@ -137,6 +137,15 @@ describe('handleInvoicePaid', () => {
       expect(mockConflictSet).toHaveBeenCalledWith(expected);
     });
 
+    it('marks the account as paid tier, even when Stripe cannot be read', async () => {
+      mockRetrieveSubscription.mockRejectedValue(new Error('Stripe is down'));
+      await handleInvoicePaid(renewalEvent(checkoutMetadata));
+
+      const expected = expect.objectContaining({ tier: 'paid' });
+      expect(mockInsertValues).toHaveBeenCalledWith(expected);
+      expect(mockConflictSet).toHaveBeenCalledWith(expected);
+    });
+
     it('falls back to the metadata when Stripe cannot be read', async () => {
       mockRetrieveSubscription.mockRejectedValue(new Error('Stripe is down'));
       const result = await handleInvoicePaid(renewalEvent(checkoutMetadata));
@@ -147,7 +156,7 @@ describe('handleInvoicePaid', () => {
       );
     });
 
-    it('keeps the plan of a one-off invoice', async () => {
+    it('keeps the plan and tier of a one-off invoice', async () => {
       await handleInvoicePaid(
         invoiceEvent({ userId: 'user_1', type: 'pay-once', plan: 'lifetime_license' })
       );
@@ -155,6 +164,7 @@ describe('handleInvoicePaid', () => {
       expect(mockConflictSet).toHaveBeenCalledWith(
         expect.objectContaining({ currentPlan: 'lifetime_license' })
       );
+      expect(mockConflictSet.mock.calls[0][0]).not.toHaveProperty('tier');
     });
   });
 });

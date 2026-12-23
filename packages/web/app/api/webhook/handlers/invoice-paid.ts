@@ -118,6 +118,10 @@ export const handleInvoicePaid = createWebhookHandler(
     // The metadata keeps the plan chosen at checkout, so prefer the current price
     const plan = subscription ? subscriptionPlan(subscription) : metadata?.plan;
 
+    // Checkout sets the tier too, but migrated subscriptions never went through
+    // it. One-off invoices leave the tier alone.
+    const paidTier = subscriptionId ? { tier: 'paid' } : {};
+
     // Note: This sets subscription tokens but preserves remaining top-up tokens
     // Top-up tokens are one-time purchases that deplete when used
     const monthlyTokenLimit = 5000 * 1000; // 5M tokens per month
@@ -133,6 +137,7 @@ export const handleInvoicePaid = createWebhookHandler(
         lastPayment: new Date(),
         currentProduct: metadata?.product,
         currentPlan: plan,
+        ...paidTier,
         hasCatalystAccess: true,
       })
       .onConflictDoUpdate({
@@ -152,6 +157,7 @@ export const handleInvoicePaid = createWebhookHandler(
           lastPayment: new Date(),
           currentProduct: metadata?.product,
           currentPlan: plan,
+          ...paidTier,
           hasCatalystAccess: true,
         },
       });
