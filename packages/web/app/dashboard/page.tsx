@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { MarketingConsentPrompt } from '@/components/marketing-consent';
+import { isActiveSubscriptionStatus } from '@/lib/payment-status';
 
 export default function DashboardPage() {
   const [apiUsage, setApiUsage] = React.useState({
@@ -313,9 +314,8 @@ export default function DashboardPage() {
                     </Link>
                   </Button>
                 )}
-                {['active', 'trialing', 'past_due', 'unpaid'].includes(
-                  apiUsage.subscriptionStatus
-                ) &&
+                {(isActiveSubscriptionStatus(apiUsage.subscriptionStatus) ||
+                  apiUsage.subscriptionStatus === 'unpaid') &&
                   apiUsage.currentPlan !== 'Free Plan' && (
                   <Button variant="outline" size="sm" asChild>
                     <ManageSubscriptionLink>

@@ -2,26 +2,14 @@ import { createWebhookHandler } from '../handler-factory';
 import { db, UserUsageTable } from '@/drizzle/schema';
 import { eq, sql } from 'drizzle-orm';
 import { trackLoopsEvent } from '@/lib/services/loops';
-import { keepLifetimeBillingCycle } from '../lifetime';
+import { keepLifetimeBillingCycle, keepLifetimeValue } from '../lifetime';
+import { subscriptionBillingCycle, subscriptionPlan } from '../subscription-plan';
+import { invoiceSubscriptionId } from '@/lib/stripe-funnel-events';
 import Stripe from 'stripe';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: '2024-06-20',
 });
-
-/**
- * Derives billing cycle from subscription interval
- * Falls back to 'monthly' if interval cannot be determined
- */
-function getBillingCycleFromSubscription(
-  subscription: Stripe.Subscription
-): 'monthly' | 'yearly' | 'lifetime' {
-  const interval = subscription.items.data[0]?.price?.recurring?.interval;
-  if (interval === 'year') return 'yearly';
-  if (interval === 'month') return 'monthly';
-  // Default to monthly if interval is unknown
-  return 'monthly';
-}
 
 async function resetUserUsageAndSetLastPayment(userId: string) {
   console.log('resetUserUsageAndSetLastPayment', userId);
@@ -58,6 +46,7 @@ export const handleInvoicePaid = createWebhookHandler(
     let userId: string | undefined;
     let metadata: Record<string, string> | undefined;
     let subscription: Stripe.Subscription | undefined;
+    const subscriptionId = invoiceSubscriptionId(invoice);
 
     // Check parent.subscription_details.metadata first (where it actually is)
     // Note: parent is not in Stripe.Invoice type but exists in webhook payloads
@@ -74,12 +63,8 @@ export const handleInvoicePaid = createWebhookHandler(
     }
 
     // If not found, try fetching the subscription directly
-    if (!userId && invoice.subscription) {
+    if (!userId && subscriptionId) {
       try {
-        const subscriptionId =
-          typeof invoice.subscription === 'string'
-            ? invoice.subscription
-            : invoice.subscription.id;
         subscription = await stripe.subscriptions.retrieve(subscriptionId);
         if (subscription.metadata?.userId) {
           metadata = subscription.metadata;
@@ -106,17 +91,22 @@ export const handleInvoicePaid = createWebhookHandler(
       };
     }
 
-    // Fetch subscription if we haven't already (needed to derive billingCycle)
-    if (!subscription && invoice.subscription) {
+    // Fetch subscription if we haven't already (needed for the plan and billingCycle)
+    if (!subscription && subscriptionId) {
       try {
-        const subscriptionId =
-          typeof invoice.subscription === 'string'
-            ? invoice.subscription
-            : invoice.subscription.id;
         subscription = await stripe.subscriptions.retrieve(subscriptionId);
       } catch (error) {
         console.warn('Failed to fetch subscription:', error);
       }
+    }
+
+    // Events can arrive late: an invoice paid before the plan ended must not
+    // give access back after it.
+    if (subscription?.status === 'canceled') {
+      return {
+        success: true,
+        message: `Skipped invoice for the canceled subscription of ${userId}`,
+      };
     }
 
     // Determine billingCycle: prefer metadata.type, fallback to subscription interval
@@ -124,7 +114,7 @@ export const handleInvoicePaid = createWebhookHandler(
     if (metadata?.type) {
       billingCycle = metadata.type as 'monthly' | 'yearly' | 'lifetime';
     } else if (subscription) {
-      billingCycle = getBillingCycleFromSubscription(subscription);
+      billingCycle = subscriptionBillingCycle(subscription) ?? billingCycle;
       console.log(
         `Derived billingCycle from subscription interval: ${billingCycle}`
       );
@@ -133,6 +123,14 @@ export const handleInvoicePaid = createWebhookHandler(
         `No billingCycle found in metadata and no subscription available, defaulting to 'monthly'`
       );
     }
+
+    // The metadata keeps the plan chosen at checkout, so prefer the current price
+    const plan =
+      (subscription && subscriptionPlan(subscription)) ?? metadata?.plan;
+
+    // Checkout sets the tier too, but migrated subscriptions never went through
+    // it. One-off invoices leave the tier alone.
+    const paidTier = subscriptionId ? { tier: 'paid' } : {};
 
     // Note: This sets subscription tokens but preserves remaining top-up tokens
     // Top-up tokens are one-time purchases that deplete when used
@@ -148,7 +146,8 @@ export const handleInvoicePaid = createWebhookHandler(
         maxAudioTranscriptionMinutes: 300, // 300 minutes per month for paid users
         lastPayment: new Date(),
         currentProduct: metadata?.product,
-        currentPlan: metadata?.plan,
+        currentPlan: plan,
+        ...paidTier,
         hasCatalystAccess: true,
       })
       .onConflictDoUpdate({
@@ -166,8 +165,12 @@ export const handleInvoicePaid = createWebhookHandler(
           maxAudioTranscriptionMinutes: 300, // 300 minutes per month for paid users
           billingCycle: keepLifetimeBillingCycle(billingCycle), // Always set billingCycle to avoid null constraint violation; a lifetime owner keeps 'lifetime'
           lastPayment: new Date(),
-          currentProduct: metadata?.product,
-          currentPlan: metadata?.plan,
+          currentProduct: keepLifetimeValue(
+            UserUsageTable.currentProduct,
+            metadata?.product
+          ),
+          currentPlan: keepLifetimeValue(UserUsageTable.currentPlan, plan),
+          ...paidTier,
           hasCatalystAccess: true,
         },
       });
@@ -196,7 +199,7 @@ export const handleInvoicePaid = createWebhookHandler(
         amount: invoice.amount_paid,
         product:
           invoice.lines.data[0].price?.metadata?.srm_product_key || 'default',
-        plan: invoice.lines.data[0].price?.metadata?.srm_price_key || 'default',
+        plan: plan || 'default',
       },
     });
 
