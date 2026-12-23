@@ -58,7 +58,7 @@ export default function SettingsPage() {
                 asChild
               >
                 <ManageSubscriptionLink>
-                  Manage or cancel subscription
+                  Manage subscription
                 </ManageSubscriptionLink>
               </Button>
             </CardContent>

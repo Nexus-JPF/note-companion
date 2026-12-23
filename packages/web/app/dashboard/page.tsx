@@ -320,7 +320,7 @@ export default function DashboardPage() {
                   <Button variant="outline" size="sm" asChild>
                     <ManageSubscriptionLink>
                       <CreditCard className="mr-2 h-4 w-4" />
-                      Manage or cancel subscription
+                      Manage subscription
                     </ManageSubscriptionLink>
                   </Button>
                 )}
