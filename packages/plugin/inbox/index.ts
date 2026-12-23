@@ -40,6 +40,7 @@ import { createStudyNote } from "../lib/create-study-note";
 import { isStaleContainer } from "./retry-source";
 import { sanitizeContent } from "../fileUtils";
 import { isMissingApiKeyError } from "../lib/missing-api-key";
+import { runAsInboxRequests } from "../lib/obsidian-fetch";
 import {
   extractYouTubeVideoId,
   getYouTubeContent,
@@ -272,7 +273,9 @@ export class Inbox {
             this.activeMediaTasks++;
           }
 
-          await this.processInboxFile(file, metadata?.hash);
+          await runAsInboxRequests(() =>
+            this.processInboxFile(file, metadata?.hash)
+          );
 
           if (isMediaFile) {
             this.activeMediaTasks--;

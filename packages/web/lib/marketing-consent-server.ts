@@ -9,7 +9,7 @@ import {
 // Shared by the dashboard Server Actions and /api/marketing-consent (plugin).
 // Callers must pass the id of the authenticated user, never one from input.
 
-async function getPrimaryEmail(userId: string): Promise<string | null> {
+export async function getPrimaryEmail(userId: string): Promise<string | null> {
   const clerk = await clerkClient();
   const user = await clerk.users.getUser(userId);
   return (

@@ -6,6 +6,7 @@ import { handleCheckoutComplete } from "./handlers/checkout-complete";
 import { handleInvoicePaid } from "./handlers/invoice-paid";
 import { handlePaymentIntentSucceeded } from "./handlers/payment-intent-succeeded";
 import { handleInvoicePaymentFailed } from "./handlers/invoice-payment-failed";
+import { handleTrialWillEnd } from "./handlers/trial-will-end";
 import { validateWebhookMetadata } from "@/srm.config";
 import { captureServerEvent } from "@/lib/server-analytics";
 import { stripeEventToFunnelEvent } from "@/lib/stripe-funnel-events";
@@ -15,6 +16,7 @@ const HANDLERS = {
   "checkout.session.completed": handleCheckoutComplete,
   "customer.subscription.deleted": handleSubscriptionCanceled,
   "customer.subscription.updated": handleSubscriptionUpdated,
+  "customer.subscription.trial_will_end": handleTrialWillEnd,
   "invoice.paid": handleInvoicePaid,
   "invoice.payment_succeeded": handleInvoicePaid, // Handle both old and new event names
   "invoice.payment_failed": handleInvoicePaymentFailed,

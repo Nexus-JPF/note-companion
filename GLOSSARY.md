@@ -94,3 +94,21 @@ _Avoid_: Retry (that reprocesses one file from Errors), refresh
 **Resume**:
 What happens when a paused inbox can work again: every file in the inbox folder is processed, whether it arrived before or during the pause. A file that was already being processed when the pause began has gone to Errors and resumes only through Retry.
 _Avoid_: Release, unpause, reprocess
+
+### Growth and email
+
+**Conversion**:
+A free account becoming a paying subscription. The one number the growth emails try to move.
+_Avoid_: Sign-up (that is only the first step), download, install
+
+**Activated account**:
+An account that has had at least one file processed through the inbox. Chat and other requests do not count. It is the step before conversion: an account that never gets an inbox file processed almost never pays.
+_Avoid_: Active user (that counts recent use, not a first success), onboarded
+
+**Lifecycle email**:
+An email sent automatically because of something a person did or did not do, such as signing up, not processing a file, or using up their quota. Any contact who has not unsubscribed from all email can receive one.
+_Avoid_: Drip, nurture email, transactional email (that is a receipt or password reset)
+
+**Marketing email**:
+An email about offers, news or content, sent to many people at once. Only contacts who agreed to marketing email receive it; declining it never stops lifecycle emails.
+_Avoid_: Newsletter (one kind of marketing email), campaign (the Loops feature, not the kind of email)

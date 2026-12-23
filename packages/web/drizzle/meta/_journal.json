@@ -155,6 +155,13 @@
       "when": 1766542706767,
       "tag": "0021_huge_wallow",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797799366878,
+      "tag": "0022_lifecycle_email_markers",
+      "breakpoints": true
     }
   ]
 }

@@ -57,6 +57,10 @@ export const UserUsageTable = pgTable(
     currentPlan: text('currentPlan'),
     hasCatalystAccess: boolean('hasCatalystAccess').notNull().default(false),
     tier: text('tier').notNull().default('free'), // Add tier field with default value of "free"
+    // First inbox file processed (see GLOSSARY "Activated account"). Set once.
+    activatedAt: timestamp('activatedAt'),
+    // Last time a free account was told its monthly quota is used up
+    quotaUsedUpNotifiedAt: timestamp('quotaUsedUpNotifiedAt'),
   },
   (userUsage) => {
     return {
