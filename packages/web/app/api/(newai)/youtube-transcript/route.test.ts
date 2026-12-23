@@ -76,6 +76,28 @@ describe('POST /api/(newai)/youtube-transcript', () => {
     expect(captureApiException).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['no captions object', {}],
+    ['no caption tracks', { captions: { caption_tracks: [] } }],
+  ])('does not report a video with %s', async (_label, info) => {
+    (fetchTranscript as jest.Mock).mockRejectedValueOnce(new Error('blocked'));
+    mockGetBasicInfo.mockResolvedValueOnce({
+      basic_info: { title: 'Test Video' },
+      ...info,
+    });
+
+    const response = await POST(
+      new NextRequest('http://localhost:3000/api/youtube-transcript', {
+        method: 'POST',
+        body: JSON.stringify({ videoId: 'test123' }),
+      })
+    );
+    const data = await response.json();
+
+    expect(data.error).toMatch(/No caption/);
+    expect(captureApiException).not.toHaveBeenCalled();
+  });
+
   describe('Happy Path - youtube-transcript-plus method', () => {
     it('should fetch transcript using youtube-transcript-plus', async () => {
       const transcriptItems = [

@@ -437,6 +437,31 @@ describe('POST /api/(newai)/transcribe', () => {
       expect(mockFetch).not.toHaveBeenCalled();
     });
 
+    it('should report a failed quota check', async () => {
+      mockDownloadFromR2.mockResolvedValueOnce(Buffer.from('audio file data'));
+      (fsPromises.writeFile as jest.Mock).mockResolvedValue(undefined);
+      (checkAudioTranscriptionQuota as jest.Mock).mockResolvedValueOnce({
+        remaining: 0,
+        usageError: true,
+      });
+
+      const response = await post({
+        key: 'uploads/test-user-id/abc-audio.mp3',
+        extension: 'mp3',
+      });
+      const data = await response.json();
+
+      expect(response.status).toBe(500);
+      expect(data.error).toBe('Failed to check audio transcription quota');
+      expect(captureApiException).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: 'Failed to check audio transcription quota',
+        }),
+        expect.objectContaining({ url: '/api/transcribe' }),
+        { userId: 'test-user-id' }
+      );
+    });
+
     it('should return error when the R2 download fails', async () => {
       mockDownloadFromR2.mockRejectedValueOnce(new Error('NoSuchKey'));
 
@@ -722,18 +747,10 @@ describe('POST /api/(newai)/transcribe', () => {
       const response = await POST(request);
       const data = await response.json();
 
-      // The route should return 500 when usageError is true
-      // But if the mock isn't working, it might return 200
-      expect([200, 500]).toContain(response.status);
-      if (response.status === 500) {
-        expect(data.error).toBe('Failed to check audio transcription quota');
-        expect(captureApiException).toHaveBeenCalled();
-        expect(fsPromises.unlink).toHaveBeenCalled();
-      } else {
-        // If it returns 200, the quota check didn't fail as expected
-        // This might be because the mock wasn't applied correctly
-        console.warn('Quota check test: Expected 500 but got 200. Mock may not be working correctly.');
-      }
+      expect(response.status).toBe(500);
+      expect(data.error).toBe('Failed to check audio transcription quota');
+      expect(captureApiException).toHaveBeenCalled();
+      expect(fsPromises.unlink).toHaveBeenCalled();
     });
 
     it('should return 429 when quota is exceeded', async () => {
