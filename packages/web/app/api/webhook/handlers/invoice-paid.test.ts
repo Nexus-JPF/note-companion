@@ -36,9 +36,12 @@ jest.mock('@/lib/services/loops', () => ({
   trackLoopsEvent: jest.fn().mockResolvedValue(undefined),
 }));
 
+const mockRetrieveSubscription = jest.fn();
 jest.mock('stripe', () =>
   jest.fn().mockImplementation(() => ({
-    subscriptions: { retrieve: jest.fn() },
+    subscriptions: {
+      retrieve: (...args: unknown[]) => mockRetrieveSubscription(...args),
+    },
   }))
 );
 
@@ -98,5 +101,60 @@ describe('handleInvoicePaid', () => {
     const result = await handleInvoicePaid(invoiceEvent({}));
     expect(result.success).toBe(true);
     expect(mockInsertValues).not.toHaveBeenCalled();
+  });
+
+  describe('plan name', () => {
+    // Where the live API version puts the subscription; `invoice.subscription`
+    // no longer exists there
+    const renewalEvent = (metadata: Record<string, string>) => {
+      const event = invoiceEvent({});
+      delete event.data.object.subscription;
+      event.data.object.parent = {
+        subscription_details: { subscription: 'sub_1', metadata },
+      };
+      return event;
+    };
+    const subscriptionBilled = (interval: string) => ({
+      id: 'sub_1',
+      metadata: {},
+      items: { data: [{ price: { recurring: { interval } } }] },
+    });
+    const checkoutMetadata = {
+      userId: 'user_1',
+      type: 'subscription',
+      plan: 'monthly',
+    };
+
+    it('follows the price after a switch to yearly, when the metadata is stale', async () => {
+      mockRetrieveSubscription.mockResolvedValue(subscriptionBilled('year'));
+      await handleInvoicePaid(renewalEvent(checkoutMetadata));
+
+      expect(mockRetrieveSubscription).toHaveBeenCalledWith('sub_1');
+      const expected = expect.objectContaining({
+        currentPlan: 'subscription_yearly',
+      });
+      expect(mockInsertValues).toHaveBeenCalledWith(expected);
+      expect(mockConflictSet).toHaveBeenCalledWith(expected);
+    });
+
+    it('falls back to the metadata when Stripe cannot be read', async () => {
+      mockRetrieveSubscription.mockRejectedValue(new Error('Stripe is down'));
+      const result = await handleInvoicePaid(renewalEvent(checkoutMetadata));
+
+      expect(result.success).toBe(true);
+      expect(mockConflictSet).toHaveBeenCalledWith(
+        expect.objectContaining({ currentPlan: 'monthly' })
+      );
+    });
+
+    it('keeps the plan of a one-off invoice', async () => {
+      await handleInvoicePaid(
+        invoiceEvent({ userId: 'user_1', type: 'pay-once', plan: 'lifetime_license' })
+      );
+      expect(mockRetrieveSubscription).not.toHaveBeenCalled();
+      expect(mockConflictSet).toHaveBeenCalledWith(
+        expect.objectContaining({ currentPlan: 'lifetime_license' })
+      );
+    });
   });
 });

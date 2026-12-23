@@ -2,29 +2,13 @@ import { createWebhookHandler } from '../handler-factory';
 import { CustomerData } from '../types';
 import { updateClerkMetadata } from '@/lib/services/clerk';
 import { updateUserSubscriptionData } from '../utils';
+import { subscriptionBillingCycle, subscriptionPlan } from '../subscription-plan';
 import Stripe from 'stripe';
 import { trackLoopsEvent } from '@/lib/services/loops';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: '2024-06-20',
 });
-
-function getBillingCycle(subscription: Stripe.Subscription): 'monthly' | 'yearly' {
-  const interval = subscription.items.data[0]?.price?.recurring?.interval;
-  return interval === 'year' ? 'yearly' : 'monthly';
-}
-
-/**
- * The plan name checkout stores for this billing cycle (see PRODUCTS in
- * srm.config). It comes from the price, not from the subscription's metadata:
- * the metadata is written once at checkout, so it is stale after a plan change
- * and missing on some migrated subscriptions.
- */
-function getPlan(subscription: Stripe.Subscription): string {
-  return getBillingCycle(subscription) === 'yearly'
-    ? 'subscription_yearly'
-    : 'monthly';
-}
 
 export const handleSubscriptionUpdated = createWebhookHandler(
   async (event) => {
@@ -49,9 +33,9 @@ export const handleSubscriptionUpdated = createWebhookHandler(
       customerId: subscription.customer as string,
       status: subscription.status,
       paymentStatus: subscription.status,
-      billingCycle: getBillingCycle(subscription),
+      billingCycle: subscriptionBillingCycle(subscription),
       product: 'subscription',
-      plan: getPlan(subscription),
+      plan: subscriptionPlan(subscription),
       lastPayment: new Date(),
     };
 
