@@ -39,6 +39,12 @@ const nextConfig = {
   
   async headers() {
     return [
+      // app.notecompanion.ai is the signed-in app, so keep it out of search results.
+      // Leave robots.ts allowing crawls: a crawler has to fetch a page to see this.
+      {
+        source: "/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
       {
         source: "/api/:path*",
         headers: [
