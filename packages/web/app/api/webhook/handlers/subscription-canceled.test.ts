@@ -39,9 +39,13 @@ jest.mock('@/lib/lifecycle-events', () => ({
   emitLifecycleEvent: (...args: unknown[]) => mockEmitLifecycleEvent(...args),
 }));
 
+const mockSearchSubscriptions = jest.fn();
 jest.mock('stripe', () =>
   jest.fn().mockImplementation(() => ({
     customers: { retrieve: jest.fn().mockResolvedValue({ email: 'a@b.com' }) },
+    subscriptions: {
+      search: (...args: unknown[]) => mockSearchSubscriptions(...args),
+    },
   }))
 );
 
@@ -54,6 +58,7 @@ const canceledEvent = (metadata: Record<string, string>) =>
     data: {
       object: {
         id: 'sub_1',
+        created: 100,
         customer: 'cus_1',
         metadata,
         items: { data: [] },
@@ -64,6 +69,7 @@ const canceledEvent = (metadata: Record<string, string>) =>
 describe('handleSubscriptionCanceled', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockSearchSubscriptions.mockResolvedValue({ data: [] });
     jest.spyOn(console, 'log').mockImplementation(() => {});
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -91,6 +97,21 @@ describe('handleSubscriptionCanceled', () => {
       `CASE WHEN "user_usage"."billingCycle" = 'lifetime' THEN "user_usage"."billingCycle" ELSE $1 END`
     );
     expect(params).toEqual(['none']);
+  });
+
+  it('keeps the account active when a newer subscription replaced this one', async () => {
+    mockSearchSubscriptions.mockResolvedValue({
+      data: [
+        { id: 'sub_1', created: 100, status: 'canceled' },
+        { id: 'sub_2', created: 200, status: 'active' },
+      ],
+    });
+    const result = await handleSubscriptionCanceled(
+      canceledEvent({ userId: 'user_1' })
+    );
+    expect(result.success).toBe(true);
+    expect(mockUpdateSet).not.toHaveBeenCalled();
+    expect(mockEmitLifecycleEvent).not.toHaveBeenCalled();
   });
 
   it('writes nothing when the subscription has no user id', async () => {

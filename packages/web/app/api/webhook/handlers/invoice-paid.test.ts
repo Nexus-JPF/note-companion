@@ -1,3 +1,4 @@
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { handleInvoicePaid } from './invoice-paid';
 
 const mockInsertValues = jest.fn();
@@ -10,6 +11,8 @@ jest.mock('@/drizzle/schema', () => ({
     billingCycle: 'billingCycle',
     maxTokenUsage: 'maxTokenUsage',
     tokenUsage: 'tokenUsage',
+    currentPlan: 'currentPlan',
+    currentProduct: 'currentProduct',
   },
   db: {
     insert: jest.fn(() => ({
@@ -119,6 +122,11 @@ describe('handleInvoicePaid', () => {
       metadata: {},
       items: { data: [{ price: { recurring: { interval } } }] },
     });
+    // The plan goes through the lifetime CASE guard; its ELSE value comes last
+    const updatedPlan = () =>
+      new PgDialect()
+        .sqlToQuery(mockConflictSet.mock.calls[0][0].currentPlan)
+        .params.at(-1);
     const checkoutMetadata = {
       userId: 'user_1',
       type: 'subscription',
@@ -130,11 +138,10 @@ describe('handleInvoicePaid', () => {
       await handleInvoicePaid(renewalEvent(checkoutMetadata));
 
       expect(mockRetrieveSubscription).toHaveBeenCalledWith('sub_1');
-      const expected = expect.objectContaining({
-        currentPlan: 'subscription_yearly',
-      });
-      expect(mockInsertValues).toHaveBeenCalledWith(expected);
-      expect(mockConflictSet).toHaveBeenCalledWith(expected);
+      expect(mockInsertValues).toHaveBeenCalledWith(
+        expect.objectContaining({ currentPlan: 'subscription_yearly' })
+      );
+      expect(updatedPlan()).toBe('subscription_yearly');
     });
 
     it('marks the account as paid tier, even when Stripe cannot be read', async () => {
@@ -151,9 +158,19 @@ describe('handleInvoicePaid', () => {
       const result = await handleInvoicePaid(renewalEvent(checkoutMetadata));
 
       expect(result.success).toBe(true);
-      expect(mockConflictSet).toHaveBeenCalledWith(
-        expect.objectContaining({ currentPlan: 'monthly' })
-      );
+      expect(updatedPlan()).toBe('monthly');
+    });
+
+    it('does not bring back a plan that was canceled before the event arrived', async () => {
+      mockRetrieveSubscription.mockResolvedValue({
+        ...subscriptionBilled('month'),
+        status: 'canceled',
+      });
+      const result = await handleInvoicePaid(renewalEvent(checkoutMetadata));
+
+      expect(result.success).toBe(true);
+      expect(mockInsertValues).not.toHaveBeenCalled();
+      expect(mockUpdateSet).not.toHaveBeenCalled();
     });
 
     it('keeps the plan and tier of a one-off invoice', async () => {
@@ -161,9 +178,7 @@ describe('handleInvoicePaid', () => {
         invoiceEvent({ userId: 'user_1', type: 'pay-once', plan: 'lifetime_license' })
       );
       expect(mockRetrieveSubscription).not.toHaveBeenCalled();
-      expect(mockConflictSet).toHaveBeenCalledWith(
-        expect.objectContaining({ currentPlan: 'lifetime_license' })
-      );
+      expect(updatedPlan()).toBe('lifetime_license');
       expect(mockConflictSet.mock.calls[0][0]).not.toHaveProperty('tier');
     });
   });

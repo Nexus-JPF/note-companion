@@ -3,6 +3,7 @@ import { CustomerData } from '../types';
 import { updateClerkMetadata } from '@/lib/services/clerk';
 import { updateUserSubscriptionData } from '../utils';
 import { subscriptionBillingCycle, subscriptionPlan } from '../subscription-plan';
+import { isReplacedByNewerSubscription } from '../replaced-subscription';
 import Stripe from 'stripe';
 import { trackLoopsEvent } from '@/lib/services/loops';
 
@@ -25,6 +26,13 @@ export const handleSubscriptionUpdated = createWebhookHandler(
       return {
         success: true,
         message: `Skipped update for the canceled subscription of ${userId}`,
+      };
+    }
+
+    if (await isReplacedByNewerSubscription(stripe, userId, subscription)) {
+      return {
+        success: true,
+        message: `Skipped update for the replaced subscription of ${userId}`,
       };
     }
 

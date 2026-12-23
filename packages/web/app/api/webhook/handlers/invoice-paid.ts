@@ -2,7 +2,7 @@ import { createWebhookHandler } from '../handler-factory';
 import { db, UserUsageTable } from '@/drizzle/schema';
 import { eq, sql } from 'drizzle-orm';
 import { trackLoopsEvent } from '@/lib/services/loops';
-import { keepLifetimeBillingCycle } from '../lifetime';
+import { keepLifetimeBillingCycle, keepLifetimeValue } from '../lifetime';
 import { subscriptionBillingCycle, subscriptionPlan } from '../subscription-plan';
 import { invoiceSubscriptionId } from '@/lib/stripe-funnel-events';
 import Stripe from 'stripe';
@@ -100,12 +100,21 @@ export const handleInvoicePaid = createWebhookHandler(
       }
     }
 
+    // Events can arrive late: an invoice paid before the plan ended must not
+    // give access back after it.
+    if (subscription?.status === 'canceled') {
+      return {
+        success: true,
+        message: `Skipped invoice for the canceled subscription of ${userId}`,
+      };
+    }
+
     // Determine billingCycle: prefer metadata.type, fallback to subscription interval
     let billingCycle: 'monthly' | 'yearly' | 'lifetime' = 'monthly'; // Safe default
     if (metadata?.type) {
       billingCycle = metadata.type as 'monthly' | 'yearly' | 'lifetime';
     } else if (subscription) {
-      billingCycle = subscriptionBillingCycle(subscription);
+      billingCycle = subscriptionBillingCycle(subscription) ?? billingCycle;
       console.log(
         `Derived billingCycle from subscription interval: ${billingCycle}`
       );
@@ -116,7 +125,8 @@ export const handleInvoicePaid = createWebhookHandler(
     }
 
     // The metadata keeps the plan chosen at checkout, so prefer the current price
-    const plan = subscription ? subscriptionPlan(subscription) : metadata?.plan;
+    const plan =
+      (subscription && subscriptionPlan(subscription)) ?? metadata?.plan;
 
     // Checkout sets the tier too, but migrated subscriptions never went through
     // it. One-off invoices leave the tier alone.
@@ -155,8 +165,11 @@ export const handleInvoicePaid = createWebhookHandler(
           maxAudioTranscriptionMinutes: 300, // 300 minutes per month for paid users
           billingCycle: keepLifetimeBillingCycle(billingCycle), // Always set billingCycle to avoid null constraint violation; a lifetime owner keeps 'lifetime'
           lastPayment: new Date(),
-          currentProduct: metadata?.product,
-          currentPlan: plan,
+          currentProduct: keepLifetimeValue(
+            UserUsageTable.currentProduct,
+            metadata?.product
+          ),
+          currentPlan: keepLifetimeValue(UserUsageTable.currentPlan, plan),
           ...paidTier,
           hasCatalystAccess: true,
         },

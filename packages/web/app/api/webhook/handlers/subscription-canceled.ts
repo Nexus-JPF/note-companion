@@ -7,6 +7,7 @@ import { db, UserUsageTable } from "@/drizzle/schema";
 import { eq } from "drizzle-orm";
 import { updateUserSubscriptionData } from "../utils";
 import { keepLifetimeBillingCycle, clearCatalystUnlessLifetime } from "../lifetime";
+import { isReplacedByNewerSubscription } from "../replaced-subscription";
 import Stripe from "stripe";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
@@ -48,6 +49,13 @@ export const handleSubscriptionCanceled = createWebhookHandler(
   async (event: Stripe.CustomerSubscriptionDeletedEvent) => {
     const subscription = event.data.object;
     const userId = subscription.metadata?.userId;
+
+    if (await isReplacedByNewerSubscription(stripe, userId, subscription)) {
+      return {
+        success: true,
+        message: `Skipped cancellation of the replaced subscription of ${userId}`,
+      };
+    }
 
     await deleteUserSubscriptionData(userId);
 
