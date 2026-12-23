@@ -7,6 +7,7 @@ jest.mock('@/lib/posthog', () => ({
   default: () => mockClient,
 }));
 
+import OpenAI from 'openai';
 import {
   PLUGIN_VERSION_HEADER,
   captureApiException,
@@ -35,6 +36,16 @@ function makeRequest(headers: Record<string, string> = {}) {
 }
 
 describe('shouldCaptureApiError', () => {
+  it.each([401, 404, 429, 500])('records an OpenAI SDK %i error', (status) => {
+    const error = OpenAI.APIError.generate(
+      status,
+      { error: { message: 'x' } },
+      'x',
+      new Headers() as any
+    );
+    expect(shouldCaptureApiError(error)).toBe(true);
+  });
+
   it('records a plugin request with no key, which signed-out plugins should never send', () => {
     const error = new AuthorizationError('Unauthorized', 401);
     expect(

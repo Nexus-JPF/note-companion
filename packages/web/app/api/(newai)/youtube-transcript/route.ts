@@ -366,6 +366,7 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      await captureApiException(transcriptError, request);
       return NextResponse.json(
         { error: `Failed to fetch YouTube transcript: ${errorMessage}` },
         { status: 500 }

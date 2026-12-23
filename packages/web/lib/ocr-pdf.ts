@@ -15,7 +15,13 @@ export async function ocrPdfFromBuffer(
     pageLimit?: number;
     customInstructions?: string;
   } = {}
-): Promise<{ textContent: string; tokensUsed: number; error?: string }> {
+): Promise<{
+  textContent: string;
+  tokensUsed: number;
+  error?: string;
+  refused?: boolean;
+  cause?: unknown;
+}> {
   const pageLimit = options.pageLimit ?? PDF_OCR_PAGE_LIMIT;
   let pageCount = 1;
   try {
@@ -39,7 +45,7 @@ export async function ocrPdfFromBuffer(
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "PDF page render failed";
-      return { textContent: "", tokensUsed: 0, error: message };
+      return { textContent: "", tokensUsed: 0, error: message, cause: error };
     }
 
     const result = await extractTextFromVisionImage({
@@ -56,7 +62,12 @@ export async function ocrPdfFromBuffer(
       continue;
     }
     if (result.error) {
-      return { textContent: "", tokensUsed, error: result.error };
+      return {
+        textContent: "",
+        tokensUsed,
+        error: result.error,
+        cause: result.cause,
+      };
     }
     tokensUsed += result.tokensUsed;
     readablePages += result.text ? 1 : 0;
@@ -66,7 +77,12 @@ export async function ocrPdfFromBuffer(
   }
 
   if (refusedPages > 0 && readablePages === 0) {
-    return { textContent: "", tokensUsed, error: REFUSAL_ERROR_MESSAGE };
+    return {
+      textContent: "",
+      tokensUsed,
+      error: REFUSAL_ERROR_MESSAGE,
+      refused: true,
+    };
   }
 
   const textContent = parts.join("\n\n---\n\n");

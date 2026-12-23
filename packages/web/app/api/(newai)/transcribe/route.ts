@@ -361,6 +361,10 @@ export async function POST(request: Request) {
 
     if (usageError) {
       if (tempFilePath) await fsPromises.unlink(tempFilePath);
+      await captureApiException(
+        new Error('Failed to check audio transcription quota'),
+        request
+      );
       return NextResponse.json(
         {
           error: 'Failed to check audio transcription quota',
@@ -575,6 +579,11 @@ async function handlePresignedUrlTranscription(
 
     if (usageError) {
       if (tempFilePath) await fsPromises.unlink(tempFilePath);
+      await captureApiException(
+        new Error('Failed to check audio transcription quota'),
+        { method: 'POST', url: '/api/transcribe', headers: new Headers() },
+        { userId }
+      );
       return NextResponse.json(
         {
           error: 'Failed to check audio transcription quota',
