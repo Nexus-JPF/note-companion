@@ -917,7 +917,7 @@ async function settleMediaFailure(context: ProcessingContext): Promise<void> {
         content,
       })
     ) {
-      await plugin.app.vault.delete(containerFile);
+      await plugin.app.fileManager.trashFile(containerFile);
       recordManager.setFile(hash, attachmentFile);
       context.containerFile = undefined;
     }
