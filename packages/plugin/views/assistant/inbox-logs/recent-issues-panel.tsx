@@ -265,7 +265,7 @@ export const RecentIssuesPanel: React.FC<{ plugin: FileOrganizer }> = ({ plugin 
               content: containerContent,
             })
           ) {
-            await plugin.app.vault.delete(containerFile);
+            await plugin.app.fileManager.trashFile(containerFile);
           }
           // Put the media back in the inbox so the pipeline runs from the start
           const inboxFolder = normalizeInboxPath(plugin.settings.pathToWatch);
