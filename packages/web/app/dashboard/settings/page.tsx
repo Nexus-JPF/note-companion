@@ -49,7 +49,7 @@ export default function SettingsPage() {
               </CardDescription>
             </CardHeader>
 
-            <CardContent className={tw("pt-4")}>
+            <CardContent className={tw("p-4")}>
               <Button
                 className={tw(
                   "bg-violet-50 text-violet-700 hover:bg-violet-100 border-none"
@@ -83,7 +83,7 @@ export default function SettingsPage() {
               </CardDescription>
             </CardHeader>
 
-            <CardContent className={tw("pt-4")}>
+            <CardContent className={tw("p-4")}>
               <Button
                 className={tw(
                   "bg-violet-50 text-violet-700 hover:bg-violet-100 border-none"
@@ -115,7 +115,7 @@ export default function SettingsPage() {
               </CardDescription>
             </CardHeader>
 
-            <CardContent className={tw("pt-4")}>
+            <CardContent className={tw("p-4")}>
               <MarketingConsentToggle />
             </CardContent>
           </Card>
@@ -139,7 +139,7 @@ export default function SettingsPage() {
               </CardDescription>
             </CardHeader>
 
-            <CardContent className={tw("pt-4")}>
+            <CardContent className={tw("p-4")}>
               <Button
                 className={tw(
                   "bg-violet-50 text-violet-700 hover:bg-violet-100 border-none"
@@ -171,7 +171,7 @@ export default function SettingsPage() {
               </CardDescription>
             </CardHeader>
 
-            <CardContent className={tw("pt-4")}>
+            <CardContent className={tw("p-4")}>
               <Button
                 className={tw(
                   "bg-violet-50 text-violet-700 hover:bg-violet-100 border-none"
