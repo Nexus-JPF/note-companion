@@ -97,6 +97,10 @@ jobs:
         working-directory: packages/plugin
         run: pnpm exec jest lib/browser-sign-in
 
+      - name: Test signed-out page redirects (web)
+        working-directory: packages/web
+        run: pnpm exec jest lib/middleware lib/sign-in-redirect
+
       - name: Build landing
         working-directory: packages/landing
         env:

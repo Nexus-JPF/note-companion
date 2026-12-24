@@ -1,6 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { jsonApiError } from '@/lib/api-error-response';
+import { signInRedirectUrl } from '@/lib/sign-in-redirect';
 
 const isApiRoute = createRouteMatcher(['/api(.*)']);
 
@@ -134,22 +135,6 @@ const middleware = hasClerkConfig
         return NextResponse.next();
       }
 
-      // Browser sign-in for the Obsidian plugin: send signed-out visitors to
-      // /sign-in (a catch-all route, so Clerk's later steps and the Google
-      // callback work) and back here after. The page cannot do this itself:
-      // the root layout hides page output from signed-out visitors.
-      if (req.nextUrl.pathname === '/connect-plugin') {
-        const { userId } = await auth();
-        if (!userId) {
-          const signIn = new URL('/sign-in', req.url);
-          signIn.searchParams.set(
-            'redirect_url',
-            req.nextUrl.pathname + req.nextUrl.search
-          );
-          return NextResponse.redirect(signIn);
-        }
-      }
-
       // Handle public routes - always allow through without auth
       // BUT: For API routes, we still need to initialize Clerk's context
       // so that auth() can be called in route handlers without errors
@@ -180,7 +165,8 @@ const middleware = hasClerkConfig
           const { userId } = await auth();
           console.log('userId', userId);
           if (!userId) {
-            // (await auth()).redirectToSignIn();
+            const signIn = signInRedirectUrl(req);
+            if (signIn) return NextResponse.redirect(signIn);
           }
         }
       }
