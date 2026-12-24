@@ -7,6 +7,7 @@ import { FREE_TIER_TOKEN_LIMIT } from "../../constants";
 import { confirmRemoveKey } from "./remove-key-modal";
 import { isPlanActive } from "./usage-summary";
 import { tw } from "../../lib/utils";
+import { withUtm } from "../../lib/utm";
 
 interface GeneralTabProps {
   plugin: FileOrganizer;
@@ -442,7 +443,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
           usageData.maxTokenUsage === FREE_TIER_TOKEN_LIMIT && (
             <div className="mt-4">
               <button
-                onClick={() => plugin.openUpgradePlanModal()}
+                onClick={() => plugin.openUpgradePlanModal("settings-general")}
                 className="w-full bg-[--interactive-accent] text-[--text-on-accent] px-4 py-2 rounded hover:bg-[--interactive-accent-hover] transition-colors"
               >
                 Upgrade Plan
@@ -475,7 +476,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
           Note Companion is an open-source initiative. If you find it valuable,
           please{" "}
           <a
-            href="https://notecompanion.ai/?utm_source=obsidian&utm_medium=in-app&utm_campaign=support-us"
+            href={withUtm("https://notecompanion.ai/", "support-us", "settings-general")}
             target="_blank"
             rel="noopener noreferrer"
             className="text-[--text-accent] hover:text-[--text-accent-hover]"
