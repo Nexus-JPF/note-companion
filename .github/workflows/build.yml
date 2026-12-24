@@ -89,6 +89,14 @@ jobs:
         working-directory: packages/plugin
         run: pnpm exec jest lib/auth-failure lib/connect-license-key apiUtils
 
+      - name: Test sign in with browser (web)
+        working-directory: packages/web
+        run: pnpm exec jest app/api/plugin-connect lib/plugin-connect
+
+      - name: Test sign in with browser (plugin)
+        working-directory: packages/plugin
+        run: pnpm exec jest lib/browser-sign-in
+
       - name: Build landing
         working-directory: packages/landing
         env:
