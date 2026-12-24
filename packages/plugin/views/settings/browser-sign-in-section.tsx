@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import FileOrganizer from "../../index";
 import { StyledContainer } from "../../components/ui/utils";
 import { tw } from "../../lib/utils";
@@ -20,6 +20,7 @@ export function BrowserSignInSection({ plugin, onConnected }: BrowserSignInSecti
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const codeId = useId();
 
   useEffect(() => plugin.onAccountConnected(onConnected), [plugin, onConnected]);
 
@@ -60,12 +61,19 @@ export function BrowserSignInSection({ plugin, onConnected }: BrowserSignInSecti
         </p>
 
         {waiting && (
-          <div className={tw("space-y-1")}>
-            <label className={tw("block text-xs text-[--text-muted]")}>
+          <form
+            className={tw("space-y-1")}
+            onSubmit={e => {
+              e.preventDefault();
+              void connectWithCode();
+            }}
+          >
+            <label htmlFor={codeId} className={tw("block text-xs text-[--text-muted]")}>
               Obsidian didn&apos;t open? Paste the code from the page
             </label>
             <div className={tw("flex gap-2")}>
               <input
+                id={codeId}
                 type="text"
                 value={code}
                 onChange={e => setCode(e.target.value)}
@@ -73,16 +81,11 @@ export function BrowserSignInSection({ plugin, onConnected }: BrowserSignInSecti
                   "flex-1 min-w-0 px-2 py-1 bg-[--background-modifier-form-field] border border-[--background-modifier-border] rounded-[--radius-s] text-[--text-normal]"
                 )}
               />
-              <button
-                onClick={() => {
-                  void connectWithCode();
-                }}
-                disabled={isLoading}
-              >
+              <button type="submit" disabled={isLoading}>
                 {isLoading ? "Connecting..." : "Connect"}
               </button>
             </div>
-          </div>
+          </form>
         )}
 
         {error && <div className={tw("text-xs text-[--text-error]")}>{error}</div>}
