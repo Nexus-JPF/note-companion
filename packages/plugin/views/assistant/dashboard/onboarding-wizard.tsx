@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import FileOrganizer from "../../../index";
 import { Notice, TFile, normalizePath } from "obsidian";
 import { StyledContainer } from "../../../components/ui/utils";
@@ -8,6 +8,7 @@ import { readResponseJson } from "../../../lib/api-json";
 import { Inbox } from "../../../inbox";
 import { shouldOfferSignInWaysOut } from "../../../lib/auth-failure";
 import { BrowserSignInSection } from "../../settings/browser-sign-in-section";
+import { connectLicenseKey } from "../../../lib/connect-license-key";
 
 interface SignupResponse {
   success: boolean;
@@ -47,6 +48,7 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
   const [error, setError] = useState("");
   const [showWaysOut, setShowWaysOut] = useState(false);
   const [licenseKey, setLicenseKey] = useState("");
+  const fieldId = useId();
 
   const switchTab = (signup: boolean) => {
     setIsSignup(signup);
@@ -54,7 +56,7 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
     setShowWaysOut(false);
   };
 
-  // Stores the key and moves on, for social-login accounts that have no password
+  // Checks the key, stores it and moves on, for social-login accounts that have no password
   const connectWithLicenseKey = async () => {
     const key = licenseKey.trim();
     if (!key) {
@@ -63,14 +65,14 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
     }
     setIsLoading(true);
     setError("");
-    const previousKey = plugin.settings.API_KEY;
     try {
-      // isLicenseKeyValid also saves the key, valid or not
-      const isValid = await plugin.isLicenseKeyValid(key);
-      if (!isValid) {
-        plugin.settings.API_KEY = previousKey;
-        await plugin.saveSettings();
-        setError("That license key was not accepted. Copy it again from the dashboard.");
+      const check = await connectLicenseKey(plugin, plugin.getServerUrl(), key);
+      if (check !== "valid") {
+        setError(
+          check === "rejected"
+            ? "That license key was not accepted. Copy it again from the dashboard."
+            : "Could not check the license key. Check your connection and try again."
+        );
         return;
       }
       new Notice("Your account is now connected.", 5000);
@@ -280,8 +282,14 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
             )}
 
             {showWaysOut && (
-              <div className={tw("space-y-1")}>
-                <label className={tw("block text-sm text-[--text-muted]")}>
+              <form
+                className={tw("space-y-1")}
+                onSubmit={e => {
+                  e.preventDefault();
+                  void connectWithLicenseKey();
+                }}
+              >
+                <label htmlFor={`${fieldId}-license-key`} className={tw("block text-sm text-[--text-muted]")}>
                   Or paste your license key from the{" "}
                   <a
                     href="https://app.notecompanion.ai/dashboard"
@@ -293,79 +301,88 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
                 </label>
                 <div className={tw("flex gap-2")}>
                   <input
+                    id={`${fieldId}-license-key`}
                     type="password"
                     value={licenseKey}
                     onChange={e => setLicenseKey(e.target.value)}
                     className={tw(inputClass)}
                   />
                   <button
-                    onClick={() => {
-                      void connectWithLicenseKey();
-                    }}
+                    type="submit"
                     disabled={isLoading}
                     className="mod-cta"
                   >
                     Connect
                   </button>
                 </div>
-              </div>
+              </form>
             )}
 
-            <div className={tw("space-y-1")}>
-              <label className={tw("block text-sm text-[--text-muted]")}>
-                Email
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="your@email.com"
-                className={tw(inputClass)}
-              />
-            </div>
-
-            <div className={tw("space-y-1")}>
-              <label className={tw("block text-sm text-[--text-muted]")}>
-                Password
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                className={tw(inputClass)}
-              />
-            </div>
-
-            {isSignup && (
+            <form
+              className={tw("space-y-3")}
+              noValidate
+              onSubmit={e => {
+                e.preventDefault();
+                void handleAuth();
+              }}
+            >
               <div className={tw("space-y-1")}>
-                <label className={tw("block text-sm text-[--text-muted]")}>
-                  Confirm password
+                <label htmlFor={`${fieldId}-email`} className={tw("block text-sm text-[--text-muted]")}>
+                  Email
                 </label>
                 <input
-                  type="password"
-                  value={confirmPassword}
-                  onChange={e => setConfirmPassword(e.target.value)}
+                  id={`${fieldId}-email`}
+                  type="email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  placeholder="your@email.com"
                   className={tw(inputClass)}
                 />
               </div>
-            )}
 
-            {!isSignup && (
-              <p className={tw("m-0 text-xs text-[--text-muted]")}>
-                Signed up with Google or another social login? You have no
-                password here: use Sign in with browser above.
-              </p>
-            )}
+              <div className={tw("space-y-1")}>
+                <label htmlFor={`${fieldId}-password`} className={tw("block text-sm text-[--text-muted]")}>
+                  Password
+                </label>
+                <input
+                  id={`${fieldId}-password`}
+                  type="password"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  className={tw(inputClass)}
+                />
+              </div>
 
-            <button
-              onClick={() => {
-                void handleAuth();
-              }}
-              disabled={isLoading}
-              className="mod-cta w-full"
-            >
-              {isLoading ? "Processing..." : isSignup ? "Sign up" : "Sign in"}
-            </button>
+              {isSignup && (
+                <div className={tw("space-y-1")}>
+                  <label htmlFor={`${fieldId}-confirm-password`} className={tw("block text-sm text-[--text-muted]")}>
+                    Confirm password
+                  </label>
+                  <input
+                    id={`${fieldId}-confirm-password`}
+                    type="password"
+                    value={confirmPassword}
+                    onChange={e => setConfirmPassword(e.target.value)}
+                    className={tw(inputClass)}
+                  />
+                </div>
+              )}
+
+              {!isSignup && (
+                <p className={tw("m-0 text-xs text-[--text-muted]")}>
+                  Signed up with Google or another social login? You have no
+                  password here: use Sign in with browser above.
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="mod-cta w-full"
+              >
+                {isLoading ? "Processing..." : isSignup ? "Sign up" : "Sign in"}
+              </button>
+            </form>
 
             <button
               onClick={() => {
