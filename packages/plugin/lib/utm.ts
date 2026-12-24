@@ -6,6 +6,7 @@
 const UTM_SOURCE = "obsidian";
 const UTM_MEDIUM = "in-app";
 
+/** Why the user is leaving the plugin. */
 export type UtmCampaign =
   | "upgrade"
   | "signup"
@@ -14,16 +15,29 @@ export type UtmCampaign =
   | "catalyst-upgrade"
   | "support-us";
 
+/** The button or link that was clicked. A fixed list, so a typo cannot split the numbers. */
+export type UtmPlacement =
+  | "upgrade-button"
+  | "onboarding-wizard"
+  | "settings-account"
+  | "settings-catalyst"
+  | "settings-general"
+  | "settings-signin"
+  | "settings-usage";
+
 function isNoteCompanionHost(hostname: string): boolean {
   return hostname === "notecompanion.ai" || hostname.endsWith(".notecompanion.ai");
 }
 
-// Self-hosted servers and other sites are returned unchanged: their owners
-// have no use for our tags. Tags already on the URL are kept.
+/**
+ * Adds UTM tags to a link to the Note Companion website.
+ * Self-hosted servers and other sites are returned unchanged: their owners
+ * have no use for our tags. Tags already on the URL are kept.
+ */
 export function withUtm(
   url: string,
   campaign: UtmCampaign,
-  placement?: string
+  placement?: UtmPlacement
 ): string {
   let parsed: URL;
   try {

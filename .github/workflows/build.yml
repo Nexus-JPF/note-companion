@@ -77,6 +77,14 @@ jobs:
         working-directory: packages/plugin
         run: pnpm exec jest views/settings/marketing-consent-row
 
+      - name: Test UTM tags on website links (plugin)
+        working-directory: packages/plugin
+        run: pnpm exec jest lib/utm
+
+      - name: Test UTM tags through the home page redirect (web)
+        working-directory: packages/web
+        run: pnpm exec jest lib/with-query
+
       - name: Test marketing email consent (landing)
         working-directory: packages/landing
         run: pnpm exec jest "app/\\(landing\\)/actions"

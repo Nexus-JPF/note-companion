@@ -101,7 +101,7 @@ import {
   createPauseNotifier,
   isApiKeyMissing,
 } from "./lib/missing-api-key";
-import { withUtm } from "./lib/utm";
+import { withUtm, type UtmPlacement } from "./lib/utm";
 
 type TagCounts = {
   [key: string]: number;
@@ -2745,7 +2745,7 @@ export default class FileOrganizer extends Plugin {
     }
   }
 
-  openUpgradePlanModal(placement?: string) {
+  openUpgradePlanModal(placement?: UtmPlacement) {
     // Get the server domain from settings
     const serverUrl = this.getServerUrl();
 

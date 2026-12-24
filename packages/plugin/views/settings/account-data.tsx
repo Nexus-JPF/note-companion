@@ -330,11 +330,11 @@ export const AccountData: React.FC<AccountDataProps> = ({
               experience.
             </p>
             <div
-              // Straight to /onboarding: the app root redirects on the server,
-              // which drops the query string and with it the UTM tags.
+              // The app root picks the right page for each visitor (and for
+              // self-hosted servers) and keeps the UTM tags when it redirects
               onClick={() =>
                 window.open(
-                  withUtm(`${plugin.getServerUrl()}/onboarding`, "signup", "settings-account"),
+                  withUtm(plugin.getServerUrl(), "signup", "settings-account"),
                   "_blank"
                 )
               }
