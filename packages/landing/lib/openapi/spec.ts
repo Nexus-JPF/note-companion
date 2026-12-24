@@ -238,6 +238,22 @@ export function buildOpenApiSpec() {
                 },
               },
             },
+            '403': {
+              description: 'Subscription inactive',
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/ErrorResponse' },
+                },
+              },
+            },
+            '429': {
+              description: 'Token limit exceeded',
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/ErrorResponse' },
+                },
+              },
+            },
           },
         },
       },

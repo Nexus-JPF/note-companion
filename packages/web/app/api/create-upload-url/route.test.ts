@@ -75,16 +75,22 @@ describe('POST /api/create-upload-url', () => {
       429,
       'Token limit exceeded. Used 100/100 tokens. Please upgrade your plan for more tokens.',
     ],
-  ])('passes a %i refusal through with its message', async (status, message) => {
-    mockAuth.mockRejectedValue(new AuthorizationError(message, status));
-    const res = await POST(req());
-    expect(res.status).toBe(status);
-    expect(await res.json()).toEqual({ error: message });
-    expect(mockGetSignedUrl).not.toHaveBeenCalled();
-  });
+  ])(
+    'passes a %i refusal through with its message',
+    async (status, message) => {
+      mockAuth.mockRejectedValue(new AuthorizationError(message, status));
+      const res = await POST(req());
+      expect(res.status).toBe(status);
+      expect(await res.json()).toEqual({ error: message });
+      expect(mockGetSignedUrl).not.toHaveBeenCalled();
+    }
+  );
 
   it.each([
-    ['signing fails', () => mockGetSignedUrl.mockRejectedValue(new Error('boom'))],
+    [
+      'signing fails',
+      () => mockGetSignedUrl.mockRejectedValue(new Error('boom')),
+    ],
     [
       'the authorization check itself fails',
       () => mockAuth.mockRejectedValue(new AuthorizationError('boom', 500)),

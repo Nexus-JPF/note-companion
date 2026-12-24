@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { signedOrPublicR2Url } from '@/lib/r2-client';
-import { AuthorizationError, handleAuthorizationV2 } from '@/lib/handleAuthorization';
+import {
+  AuthorizationError,
+  handleAuthorizationV2,
+} from '@/lib/handleAuthorization';
 import { v4 as uuidv4 } from 'uuid'; // For unique filenames
 
 const R2_BUCKET = process.env.R2_BUCKET;
