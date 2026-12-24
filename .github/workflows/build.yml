@@ -69,6 +69,10 @@ jobs:
         working-directory: packages/web
         run: pnpm exec jest lib/payment-status lib/handleAuthorization.refusals
 
+      - name: Test API error tracking (web)
+        working-directory: packages/web
+        run: pnpm exec jest lib/capture-api-exception lib/ocr- "api/\(newai\)/(pdf-ocr|vision|youtube-transcript|transcribe)/"
+
       - name: Test marketing email consent (web)
         working-directory: packages/web
         run: pnpm exec jest lib/services/loops app/api/marketing-consent

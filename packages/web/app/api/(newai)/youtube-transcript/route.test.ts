@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { GET, POST } from './route';
 import { fetchTranscript } from 'youtube-transcript-plus';
 import { Innertube } from 'youtubei.js';
+import { captureApiException } from '@/lib/capture-api-exception';
 
 // Mock dependencies
 const mockGetBasicInfo = jest.fn();
@@ -20,6 +21,10 @@ jest.mock('youtubei.js', () => ({
 
 jest.mock('@/lib/handleAuthorization', () => ({
   handleAuthorizationV2: jest.fn().mockResolvedValue({ userId: 'test-user-id' }),
+}));
+
+jest.mock('@/lib/capture-api-exception', () => ({
+  captureApiException: jest.fn(),
 }));
 
 // Mock global fetch
@@ -54,6 +59,43 @@ describe('POST /api/(newai)/youtube-transcript', () => {
     };
 
     (Innertube.create as jest.Mock).mockResolvedValue(mockYtInstance);
+  });
+
+  it('reports a failed transcript fetch', async () => {
+    (fetchTranscript as jest.Mock).mockRejectedValueOnce(new Error('blocked'));
+    (Innertube.create as jest.Mock).mockRejectedValueOnce(new Error('blocked'));
+
+    const response = await POST(
+      new NextRequest('http://localhost:3000/api/youtube-transcript', {
+        method: 'POST',
+        body: JSON.stringify({ videoId: 'test123' }),
+      })
+    );
+
+    expect(response.status).toBe(500);
+    expect(captureApiException).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['no captions object', {}],
+    ['no caption tracks', { captions: { caption_tracks: [] } }],
+  ])('does not report a video with %s', async (_label, info) => {
+    (fetchTranscript as jest.Mock).mockRejectedValueOnce(new Error('blocked'));
+    mockGetBasicInfo.mockResolvedValueOnce({
+      basic_info: { title: 'Test Video' },
+      ...info,
+    });
+
+    const response = await POST(
+      new NextRequest('http://localhost:3000/api/youtube-transcript', {
+        method: 'POST',
+        body: JSON.stringify({ videoId: 'test123' }),
+      })
+    );
+    const data = await response.json();
+
+    expect(data.error).toMatch(/No caption/);
+    expect(captureApiException).not.toHaveBeenCalled();
   });
 
   describe('Happy Path - youtube-transcript-plus method', () => {

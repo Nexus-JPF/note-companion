@@ -366,6 +366,13 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      // A video without captions is an expected outcome, not a bug
+      if (
+        !errorMessage.includes('No captions found') &&
+        !errorMessage.includes('No caption tracks')
+      ) {
+        await captureApiException(transcriptError, request);
+      }
       return NextResponse.json(
         { error: `Failed to fetch YouTube transcript: ${errorMessage}` },
         { status: 500 }

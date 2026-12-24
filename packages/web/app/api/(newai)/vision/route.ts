@@ -38,6 +38,13 @@ export async function POST(request: NextRequest) {
     });
 
     if (result.error) {
+      // A model refusing an unreadable image is an expected outcome
+      if (!result.refused) {
+        await captureApiException(
+          result.cause ?? new Error(result.error),
+          request
+        );
+      }
       return NextResponse.json({ error: result.error }, { status: 500 });
     }
 

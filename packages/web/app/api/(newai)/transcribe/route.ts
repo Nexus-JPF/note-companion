@@ -16,7 +16,10 @@ import {
   isBinaryUnavailable,
 } from '@/lib/audio/split-audio';
 import { getTranscriptionModel } from '@/lib/transcription-model';
-import { captureApiException } from '@/lib/capture-api-exception';
+import {
+  captureApiException,
+  rememberRequestUser,
+} from '@/lib/capture-api-exception';
 
 export const runtime = 'nodejs';
 export const maxDuration = 800; // Maximum allowed for Vercel Pro plan (13.3 minutes) for longer audio/video files
@@ -261,6 +264,8 @@ export async function POST(request: Request) {
         { status: 401 }
       );
     }
+    // This route checks the key itself, so record the user for error reports
+    rememberRequestUser(request, userId);
 
     const contentType = request.headers.get('content-type') || '';
     let extension: string;
@@ -361,6 +366,10 @@ export async function POST(request: Request) {
 
     if (usageError) {
       if (tempFilePath) await fsPromises.unlink(tempFilePath);
+      await captureApiException(
+        new Error('Failed to check audio transcription quota'),
+        request
+      );
       return NextResponse.json(
         {
           error: 'Failed to check audio transcription quota',
@@ -575,6 +584,11 @@ async function handlePresignedUrlTranscription(
 
     if (usageError) {
       if (tempFilePath) await fsPromises.unlink(tempFilePath);
+      await captureApiException(
+        new Error('Failed to check audio transcription quota'),
+        { method: 'POST', url: '/api/transcribe', headers: new Headers() },
+        { userId }
+      );
       return NextResponse.json(
         {
           error: 'Failed to check audio transcription quota',
