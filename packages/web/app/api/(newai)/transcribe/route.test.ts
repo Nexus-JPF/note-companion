@@ -5,7 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkAudioTranscriptionQuota, incrementAudioTranscriptionUsage } from '@/drizzle/schema';
 import { stat, writeFile, unlink } from 'node:fs/promises';
-import { captureApiException } from '@/lib/capture-api-exception';
+import {
+  captureApiException,
+  rememberRequestUser,
+} from '@/lib/capture-api-exception';
 
 // The route uses fsPromises.stat, so we need to mock it via fsPromises
 const mockStat = jest.fn();
@@ -105,6 +108,7 @@ jest.mock('node:fs', () => ({
 
 jest.mock('@/lib/capture-api-exception', () => ({
   captureApiException: jest.fn(),
+  rememberRequestUser: jest.fn(),
 }));
 
 // Mock global fetch
@@ -750,6 +754,7 @@ describe('POST /api/(newai)/transcribe', () => {
       expect(response.status).toBe(500);
       expect(data.error).toBe('Failed to check audio transcription quota');
       expect(captureApiException).toHaveBeenCalled();
+      expect(rememberRequestUser).toHaveBeenCalledWith(request, 'test-user-id');
       expect(fsPromises.unlink).toHaveBeenCalled();
     });
 
