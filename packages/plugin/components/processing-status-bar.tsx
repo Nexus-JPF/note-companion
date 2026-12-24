@@ -4,7 +4,8 @@ import { Inbox } from '../inbox';
 import { FileRecord, Action, RecordManager } from '../inbox/services/record-manager';
 import FileOrganizer from '../index';
 import { getActionDisplayName } from '../inbox/index';
-import { PAUSED_INBOX_MESSAGE, onActivateKey } from '../lib/missing-api-key';
+import { onActivateKey } from '../lib/missing-api-key';
+import { PAUSE_TEXT, type PauseReason } from '../lib/inbox-pause';
 import { tw } from '../lib/utils';
 import { openPluginSettings } from '../lib/open-plugin-settings';
 
@@ -53,16 +54,23 @@ export function ProcessingStatusBar({ plugin }: { plugin: FileOrganizer }) {
     totalInQueue?: number;
     progress?: number;
   } | null>(null);
-  // Inbox files waiting for a license key; null while a key is set
-  const [pausedCount, setPausedCount] = React.useState<number | null>(null);
+  // Why the inbox is paused and how many files wait; null while it runs
+  const [paused, setPaused] = React.useState<{
+    reason: PauseReason;
+    waiting: number;
+  } | null>(null);
 
   // Poll inbox status every 500ms
   React.useEffect(() => {
     const interval = window.setInterval(() => {
-      const count = plugin.isInboxPaused()
-        ? plugin.getWaitingInboxFiles().length
-        : null;
-      setPausedCount(prev => (prev === count ? prev : count));
+      const reason = plugin.isInboxPaused() ? plugin.getPauseReason() : null;
+      const waiting = reason ? plugin.getWaitingInboxFiles().length : 0;
+      setPaused(prev => {
+        if (!reason) return null;
+        return prev?.reason === reason && prev.waiting === waiting
+          ? prev
+          : { reason, waiting };
+      });
       try {
         const inbox = Inbox.getInstance();
         const queueStats = inbox.getQueueStats();
@@ -117,24 +125,33 @@ export function ProcessingStatusBar({ plugin }: { plugin: FileOrganizer }) {
     return () => window.clearInterval(interval);
   }, [plugin]);
 
-  if (pausedCount !== null) {
-    // Stays visible until a key is added, unlike the toast. It wins over
-    // queue progress: files queued before the key went away will not run.
-    const openSettings = () =>
-      openPluginSettings(plugin.app, plugin.manifest.id);
+  if (paused) {
+    // Stays visible until the pause ends, unlike the toast. It wins over
+    // queue progress: files queued before the pause will not run.
+    const text = PAUSE_TEXT[paused.reason];
+    // A key is fixed in settings; the other fixes are buttons in the Inbox tab
+    const inSettings = text.action.kind === 'add_key';
+    const openFix = () => {
+      if (inSettings) {
+        openPluginSettings(plugin.app, plugin.manifest.id);
+        return;
+      }
+      void plugin
+        .ensureAssistantView()
+        .then(view => view?.activateTab('inbox'));
+    };
     return (
       <span
         role="button"
         tabIndex={0}
-        aria-label={`${PAUSED_INBOX_MESSAGE} Click to open settings.`}
-        onClick={openSettings}
-        onKeyDown={onActivateKey(openSettings)}
+        aria-label={`${text.message} Click to open ${inSettings ? 'settings' : 'the inbox'}.`}
+        onClick={openFix}
+        onKeyDown={onActivateKey(openFix)}
         className={tw(
           'processing-status-bar mod-clickable cursor-pointer text-[length:--font-ui-smaller] text-[--text-warning]'
         )}
       >
-        Note Companion: inbox paused
-        {pausedCount > 0 ? ` (${pausedCount} waiting)` : ''}, add license key
+        {text.statusBar(paused.waiting)}
       </span>
     );
   }

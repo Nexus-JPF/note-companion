@@ -48,19 +48,6 @@ export function parseRequestBodyJson<T>(
   return parseJsonString<T>(body);
 }
 
-export type TokenLimitError = Error & {
-  status: 429;
-  isTokenLimitError?: boolean;
-};
-
-export function isTokenLimitError(error: unknown): error is TokenLimitError {
-  return (
-    error instanceof Error &&
-    "status" in error &&
-    (error as { status?: unknown }).status === 429
-  );
-}
-
 export function getErrorMessage(error: unknown): string {
   if (error instanceof Error) {
     return error.message;
