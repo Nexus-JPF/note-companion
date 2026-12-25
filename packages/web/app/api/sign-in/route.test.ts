@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { POST } from './route';
 import { resetRateLimitsForTests } from '@/lib/auth-rate-limit';
+import { SIGN_IN_FAILED_ERROR } from '@/lib/sign-in-errors';
 
 const mockGetUserList = jest.fn();
 const mockVerifyPassword = jest.fn();
@@ -66,7 +67,8 @@ describe('POST /api/sign-in', () => {
 
   it('gives the same response for unknown email, wrong password and social accounts', async () => {
     mockGetUserList.mockResolvedValueOnce({ data: [] });
-    const unknown = await (await POST(req({ email: 'x@b.com', password: 'pw' }))).json();
+    const unknownRes = await POST(req({ email: 'x@b.com', password: 'pw' }));
+    const unknown = await unknownRes.json();
 
     mockGetUserList.mockResolvedValueOnce({ data: [{ id: 'u', passwordEnabled: true }] });
     mockVerifyPassword.mockRejectedValueOnce({ status: 422 });
@@ -75,8 +77,13 @@ describe('POST /api/sign-in', () => {
     mockGetUserList.mockResolvedValueOnce({ data: [{ id: 'g', passwordEnabled: false }] });
     const social = await (await POST(req({ email: 'g@b.com', password: 'pw' }))).json();
 
+    expect(unknownRes.status).toBe(400);
+    expect(unknown).toEqual({ success: false, error: SIGN_IN_FAILED_ERROR });
     expect(unknown).toEqual(wrong);
     expect(wrong).toEqual(social);
+    // Older plugins only show `error`, so it names both ways out
+    expect(unknown.error).toMatch(/Sign up/);
+    expect(unknown.error).toMatch(/license key/);
     expect(mockVerifyPassword).toHaveBeenCalledTimes(1); // never called for social
     expect(mockCreateKey).not.toHaveBeenCalled();
   });

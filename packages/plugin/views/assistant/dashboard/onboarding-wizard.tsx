@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import FileOrganizer from "../../../index";
 import { Notice, TFile, normalizePath } from "obsidian";
 import { StyledContainer } from "../../../components/ui/utils";
@@ -6,6 +6,8 @@ import { tw } from "../../../lib/utils";
 import { obsidianFetch } from "../../../lib/obsidian-fetch";
 import { readResponseJson } from "../../../lib/api-json";
 import { Inbox } from "../../../inbox";
+import { shouldOfferSignInWaysOut } from "../../../lib/auth-failure";
+import { connectLicenseKey } from "../../../lib/connect-license-key";
 
 interface SignupResponse {
   success: boolean;
@@ -43,6 +45,44 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
   const [isSignup, setIsSignup] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [showWaysOut, setShowWaysOut] = useState(false);
+  const [licenseKey, setLicenseKey] = useState("");
+  const fieldId = useId();
+
+  const switchTab = (signup: boolean) => {
+    setIsSignup(signup);
+    setError("");
+    setShowWaysOut(false);
+  };
+
+  // Checks the key, stores it and moves on, for social-login accounts that have no password
+  const connectWithLicenseKey = async () => {
+    const key = licenseKey.trim();
+    if (!key) {
+      setError("Paste your license key from the dashboard.");
+      return;
+    }
+    setIsLoading(true);
+    setError("");
+    try {
+      const check = await connectLicenseKey(plugin, plugin.getServerUrl(), key);
+      if (check !== "valid") {
+        setError(
+          check === "rejected"
+            ? "That license key was not accepted. Copy it again from the dashboard."
+            : "Could not check the license key. Check your connection and try again."
+        );
+        return;
+      }
+      new Notice("Your account is now connected.", 5000);
+      setStep("sample");
+    } catch (err) {
+      console.error("Error validating license key:", err);
+      setError("An error occurred. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleAuth = async () => {
     if (isSignup && password !== confirmPassword) {
@@ -57,6 +97,7 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
 
     setIsLoading(true);
     setError("");
+    setShowWaysOut(false);
 
     try {
       const endpoint = isSignup ? "/api/sign-up" : "/api/sign-in";
@@ -73,6 +114,7 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
 
       if (!data.success || !data.licenseKey) {
         setError(data.error || "Authentication failed");
+        setShowWaysOut(shouldOfferSignInWaysOut(isSignup, response.status));
         return;
       }
 
@@ -192,7 +234,7 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
                     key={signupTab ? "signup" : "signin"}
                     role="tab"
                     aria-selected={active}
-                    onClick={() => setIsSignup(signupTab)}
+                    onClick={() => switchTab(signupTab)}
                     // Inline styles: Obsidian's default button styling overrides utility classes
                     style={{
                       flex: 1,
@@ -220,70 +262,126 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
               <div className={tw("text-[--text-error] text-sm")}>{error}</div>
             )}
 
-            <div className={tw("space-y-1")}>
-              <label className={tw("block text-sm text-[--text-muted]")}>
-                Email
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="your@email.com"
-                className={tw(inputClass)}
-              />
-            </div>
+            {showWaysOut && (
+              <button
+                onClick={() => switchTab(true)}
+                className={tw("w-full text-sm")}
+              >
+                New here? Create a free account with this email
+              </button>
+            )}
 
-            <div className={tw("space-y-1")}>
-              <label className={tw("block text-sm text-[--text-muted]")}>
-                Password
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                className={tw(inputClass)}
-              />
-            </div>
+            {showWaysOut && (
+              <form
+                className={tw("space-y-1")}
+                onSubmit={e => {
+                  e.preventDefault();
+                  void connectWithLicenseKey();
+                }}
+              >
+                <label htmlFor={`${fieldId}-license-key`} className={tw("block text-sm text-[--text-muted]")}>
+                  Signed up with Google? Paste your license key from the{" "}
+                  <a
+                    href="https://app.notecompanion.ai/dashboard"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    dashboard
+                  </a>
+                </label>
+                <div className={tw("flex gap-2")}>
+                  <input
+                    id={`${fieldId}-license-key`}
+                    type="password"
+                    value={licenseKey}
+                    onChange={e => setLicenseKey(e.target.value)}
+                    className={tw(inputClass)}
+                  />
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="mod-cta"
+                  >
+                    Connect
+                  </button>
+                </div>
+              </form>
+            )}
 
-            {isSignup && (
+            <form
+              className={tw("space-y-3")}
+              noValidate
+              onSubmit={e => {
+                e.preventDefault();
+                void handleAuth();
+              }}
+            >
               <div className={tw("space-y-1")}>
-                <label className={tw("block text-sm text-[--text-muted]")}>
-                  Confirm password
+                <label htmlFor={`${fieldId}-email`} className={tw("block text-sm text-[--text-muted]")}>
+                  Email
                 </label>
                 <input
-                  type="password"
-                  value={confirmPassword}
-                  onChange={e => setConfirmPassword(e.target.value)}
+                  id={`${fieldId}-email`}
+                  type="email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  placeholder="your@email.com"
                   className={tw(inputClass)}
                 />
               </div>
-            )}
 
-            {!isSignup && (
-              <p className={tw("m-0 text-xs text-[--text-muted]")}>
-                Signed up with Google or another social login? You have no
-                password here.{" "}
-                <a
-                  href="https://app.notecompanion.ai/dashboard"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Open the dashboard
-                </a>
-                , copy your license key, and paste it in Settings → Note
-                Companion.
-              </p>
-            )}
+              <div className={tw("space-y-1")}>
+                <label htmlFor={`${fieldId}-password`} className={tw("block text-sm text-[--text-muted]")}>
+                  Password
+                </label>
+                <input
+                  id={`${fieldId}-password`}
+                  type="password"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  className={tw(inputClass)}
+                />
+              </div>
 
-            <button
-              onClick={() => {
-                void handleAuth();
-              }}
-              disabled={isLoading}
-              className="mod-cta w-full"
-            >
-              {isLoading ? "Processing..." : isSignup ? "Sign up" : "Sign in"}
-            </button>
+              {isSignup && (
+                <div className={tw("space-y-1")}>
+                  <label htmlFor={`${fieldId}-confirm-password`} className={tw("block text-sm text-[--text-muted]")}>
+                    Confirm password
+                  </label>
+                  <input
+                    id={`${fieldId}-confirm-password`}
+                    type="password"
+                    value={confirmPassword}
+                    onChange={e => setConfirmPassword(e.target.value)}
+                    className={tw(inputClass)}
+                  />
+                </div>
+              )}
+
+              {!isSignup && (
+                <p className={tw("m-0 text-xs text-[--text-muted]")}>
+                  Signed up with Google or another social login? You have no
+                  password here.{" "}
+                  <a
+                    href="https://app.notecompanion.ai/dashboard"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Open the dashboard
+                  </a>
+                  , copy your license key, and paste it in Settings → Note
+                  Companion.
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="mod-cta w-full"
+              >
+                {isLoading ? "Processing..." : isSignup ? "Sign up" : "Sign in"}
+              </button>
+            </form>
 
             <button
               onClick={() => {

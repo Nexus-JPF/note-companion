@@ -85,6 +85,14 @@ jobs:
         working-directory: packages/landing
         run: pnpm exec jest "app/\\(landing\\)/actions"
 
+      - name: Test plugin sign-in and sign-up routes (web)
+        working-directory: packages/web
+        run: pnpm exec jest app/api/sign-in app/api/sign-up
+
+      - name: Test sign-in and license key checks (plugin)
+        working-directory: packages/plugin
+        run: pnpm exec jest lib/auth-failure lib/connect-license-key apiUtils
+
       - name: Build landing
         working-directory: packages/landing
         env:
