@@ -473,6 +473,44 @@
   justify-content: flex-start;
 }
 
+/* Assistant tabs: flat text with a line under the active one. The button.nc-tab
+   selector outranks Obsidian's default grey button style. */
+.fo2k-view button.nc-tab {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-1);
+  height: auto;
+  min-width: 0;
+  padding: var(--size-4-2) var(--size-4-2);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  white-space: nowrap;
+}
+.fo2k-view button.nc-tab:hover {
+  color: var(--text-normal);
+}
+.fo2k-view button.nc-tab.is-active {
+  border-bottom-color: var(--interactive-accent);
+  color: var(--text-normal);
+}
+.fo2k-view button.nc-tab:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--background-modifier-border-focus);
+}
+/* In a narrow sidebar, drop the icons so every tab stays reachable */
+.nc-tab-bar {
+  container-type: inline-size;
+}
+@container (max-width: 380px) {
+  .nc-tab .nc-tab-icon {
+    display: none;
+  }
+}
+
 /* Mind map viewer: the expand button on a rendered mind map, and the zoom / pan window. */
 .nc-mindmap-host {
   position: relative;
