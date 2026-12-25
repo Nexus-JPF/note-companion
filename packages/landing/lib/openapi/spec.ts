@@ -45,6 +45,13 @@ export function buildOpenApiSpec() {
             },
           },
         },
+        MessageErrorResponse: {
+          type: 'object',
+          required: ['error'],
+          properties: {
+            error: { type: 'string', description: 'Error message' },
+          },
+        },
         HealthResponse: {
           type: 'object',
           properties: {
@@ -220,8 +227,9 @@ export function buildOpenApiSpec() {
               'application/json': {
                 schema: {
                   type: 'object',
+                  required: ['filename', 'contentType'],
                   properties: {
-                    fileName: { type: 'string' },
+                    filename: { type: 'string' },
                     contentType: { type: 'string' },
                   },
                 },
@@ -229,12 +237,57 @@ export function buildOpenApiSpec() {
             },
           },
           responses: {
-            '200': { description: 'Presigned URL and file id' },
+            '200': {
+              description: 'Presigned upload URL, valid for 1 hour',
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    required: ['uploadUrl', 'key', 'publicUrl'],
+                    properties: {
+                      uploadUrl: {
+                        type: 'string',
+                        description: 'Send the file here with a PUT request',
+                      },
+                      key: { type: 'string', description: 'Storage key' },
+                      publicUrl: {
+                        type: 'string',
+                        description: 'Download link for the uploaded file',
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            '400': {
+              description: 'Missing filename or contentType',
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/MessageErrorResponse' },
+                },
+              },
+            },
             '401': {
               description: 'Unauthorized',
               content: {
                 'application/json': {
-                  schema: { $ref: '#/components/schemas/ErrorResponse' },
+                  schema: { $ref: '#/components/schemas/MessageErrorResponse' },
+                },
+              },
+            },
+            '403': {
+              description: 'Subscription inactive',
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/MessageErrorResponse' },
+                },
+              },
+            },
+            '429': {
+              description: 'Token limit exceeded',
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/MessageErrorResponse' },
                 },
               },
             },
