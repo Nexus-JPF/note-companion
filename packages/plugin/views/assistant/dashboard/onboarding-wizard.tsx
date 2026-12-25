@@ -3,17 +3,10 @@ import FileOrganizer from "../../../index";
 import { Notice, TFile, normalizePath } from "obsidian";
 import { StyledContainer } from "../../../components/ui/utils";
 import { tw } from "../../../lib/utils";
-import { obsidianFetch } from "../../../lib/obsidian-fetch";
-import { readResponseJson } from "../../../lib/api-json";
 import { Inbox } from "../../../inbox";
 import { shouldOfferSignInWaysOut } from "../../../lib/auth-failure";
+import { requestAuth } from "../../../lib/auth-request";
 import { connectLicenseKey } from "../../../lib/connect-license-key";
-
-interface SignupResponse {
-  success: boolean;
-  licenseKey?: string;
-  error?: string;
-}
 
 interface OnboardingWizardProps {
   plugin: FileOrganizer;
@@ -100,21 +93,15 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
     setShowWaysOut(false);
 
     try {
-      const endpoint = isSignup ? "/api/sign-up" : "/api/sign-in";
-      const response = await obsidianFetch(
-        `${plugin.getServerUrl()}${endpoint}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
-        }
+      const { status, data } = await requestAuth(
+        plugin.getServerUrl(),
+        isSignup,
+        { email, password }
       );
-
-      const data = await readResponseJson<SignupResponse>(response);
 
       if (!data.success || !data.licenseKey) {
         setError(data.error || "Authentication failed");
-        setShowWaysOut(shouldOfferSignInWaysOut(isSignup, response.status));
+        setShowWaysOut(shouldOfferSignInWaysOut(isSignup, status));
         return;
       }
 

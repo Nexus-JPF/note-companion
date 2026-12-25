@@ -13,12 +13,7 @@ import {
   type ApiErrorBody,
 } from "../../lib/api-json";
 import { shouldOfferSignInWaysOut } from "../../lib/auth-failure";
-
-interface SignupResponse {
-  success: boolean;
-  licenseKey?: string;
-  error?: string;
-}
+import { requestAuth } from "../../lib/auth-request";
 
 interface HealthResponse {
   environment?: string;
@@ -81,21 +76,16 @@ export const AccountData: React.FC<AccountDataProps> = ({
     setShowWaysOut(false);
 
     try {
-      const endpoint = isSignup ? "/api/sign-up" : "/api/sign-in";
-      const response = await obsidianFetch(`${plugin.getServerUrl()}${endpoint}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const data = await readResponseJson<SignupResponse>(response);
+      const { status, data } = await requestAuth(
+        plugin.getServerUrl(),
+        isSignup,
+        { email, password }
+      );
 
       if (!data.success || !data.licenseKey) {
         setError(data.error || "Authentication failed");
         // The License Key field on this page covers social-login accounts
-        setShowWaysOut(shouldOfferSignInWaysOut(isSignup, response.status));
+        setShowWaysOut(shouldOfferSignInWaysOut(isSignup, status));
         return;
       }
 
