@@ -1,6 +1,6 @@
 import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
-import { _createStripeCheckoutSession } from '../dashboard/pricing/actions'; // Import the internal helper
+import { _createStripeCheckoutSession, type CheckoutResult } from '../dashboard/pricing/actions'; // Import the internal helper
 
 // Force dynamic rendering to avoid static generation issues with Clerk
 export const dynamic = 'force-dynamic';
@@ -16,24 +16,24 @@ export default async function UpgradeFromMobilePage() {
     return null; // Necessary after redirect
   }
 
+  // redirect() works by throwing, so it must stay outside the try block
+  let result: CheckoutResult;
   try {
     // Generate the checkout session URL for the default (e.g., monthly) plan
     // You could add logic here to choose a plan based on query params if needed
-    const sessionUrl = await _createStripeCheckoutSession(
+    result = await _createStripeCheckoutSession(
       userId,
       'SubscriptionMonthly'
     );
-
-    // Redirect the user to the Stripe Checkout page
-    redirect(sessionUrl);
-    return null; // Necessary after redirect
   } catch (error) {
     console.error('Error creating Stripe session for mobile upgrade:', error);
-    if (error instanceof Error && error.message.includes('already have an active or trial')) {
-      redirect('/dashboard?already_subscribed=1');
-      return null;
-    }
     redirect('/dashboard/pricing?error=checkout_failed');
-    return null; // Necessary after redirect
   }
+
+  if (result.status === 'already_subscribed') {
+    redirect('/dashboard?already_subscribed=1');
+  }
+
+  // Redirect the user to the Stripe Checkout page
+  redirect(result.url);
 }
