@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Stripe from "stripe";
 import { PRODUCTS, PRICES, ProductMetadata } from "../../../srm.config";
 import { getUrl } from "@/lib/getUrl";
+import { findRunningSubscription } from "@/lib/running-subscription";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2024-06-20",
@@ -19,28 +20,9 @@ const getUrls = () => {
   };
 };
 
-const ONE_DAY_SECONDS = 24 * 60 * 60;
-
 async function hasExistingActiveOrTrialingSubscription(userId: string): Promise<boolean> {
   try {
-    const [existing, recent] = await Promise.all([
-      // By user, not by customer: each checkout can create a new customer
-      stripe.subscriptions.search({
-        query: `metadata['userId']:'${userId}'`,
-        limit: 100,
-      }),
-      // Search can lag behind new subscriptions; list never does, but it can't
-      // filter by metadata
-      stripe.subscriptions.list({
-        created: { gte: Math.floor(Date.now() / 1000) - ONE_DAY_SECONDS },
-        limit: 100,
-      }),
-    ]);
-    return [...existing.data, ...recent.data].some(
-      (s) =>
-        s.metadata?.userId === userId &&
-        (s.status === "active" || s.status === "trialing")
-    );
+    return (await findRunningSubscription(stripe, userId)) !== null;
   } catch (err) {
     console.error("hasExistingActiveOrTrialingSubscription:", err);
     throw new Error("Unable to verify subscription status. Please try again later.");
