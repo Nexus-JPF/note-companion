@@ -1,7 +1,7 @@
 import { normalizePath, TFile, App } from "obsidian";
 import { IdService } from "./id-service";
 import { parseJsonString } from "../../lib/api-json";
-import { pruneRecords } from "./record-pruning";
+import { getLatestLogTime, pruneRecords } from "./record-pruning";
 import { logger } from "../../services/logger";
 /** Browser timer handle from `window.setTimeout` (Obsidian/Electron). */
 type TimeoutID = number;
@@ -102,6 +102,13 @@ export interface FileRecord {
    * the retention policy in record-pruning.ts, which ages records out on load.
    */
   dismissed?: boolean;
+  /** Set when the user undid this run, so its result no longer stands. */
+  undone?: boolean;
+  /**
+   * Inbox path of the undone note while the inbox must leave it alone. Cleared
+   * when the user processes it again, or moves, renames or deletes it.
+   */
+  undonePath?: string;
 }
 
 export class RecordManager {
@@ -110,6 +117,8 @@ export class RecordManager {
   private idService: IdService;
   private app: App;
   private debounceTimeout: TimeoutID | null = null;
+  /** Resolves once the saved records are in memory. */
+  public readonly loaded: Promise<void>;
   // Records are internal metadata stored in a fixed location
   // This path is intentionally not user-configurable to prevent breaking plugin functionality
   private settings: { recordFilePath: string };
@@ -120,7 +129,7 @@ export class RecordManager {
     this.settings = {
       recordFilePath: normalizePath("_NoteCompanion/.records"),
     };
-    void this.loadRecords();
+    this.loaded = this.loadRecords();
   }
 
   public static getInstance(app?: App): RecordManager {
@@ -198,8 +207,11 @@ export class RecordManager {
             originalName: record.originalName,
             logs: record.logs,
             status: record.status,
+            attachmentPath: record.attachmentPath,
             folder: record.folder,
             dismissed: record.dismissed,
+            undone: record.undone,
+            undonePath: record.undonePath,
           },
         ])
       );
@@ -245,10 +257,12 @@ export class RecordManager {
         status: "queued",
         originalName,
       });
-    } else if (existing.dismissed) {
-      // Reprocessing a dismissed file is a fresh attempt: if it fails again the
-      // user needs to see it, so the dismissal does not carry over.
+    } else {
+      // Processing the file again is a fresh attempt: if it fails again the
+      // user needs to see it, so a dismissal or undo does not carry over.
       existing.dismissed = false;
+      existing.undone = false;
+      existing.undonePath = undefined;
     }
     this.debounceSave();
     return hash;
@@ -417,6 +431,14 @@ export class RecordManager {
     // Refresh file references for records that have newPath but missing file reference
     // This ensures the undo button appears consistently for all completed records
     records.forEach(record => {
+      if (record.undone) {
+        // The note left newPath; whatever is there now is another file
+        if (!record.file && record.undonePath) {
+          const file = this.app.vault.getAbstractFileByPath(record.undonePath);
+          if (file instanceof TFile) record.file = file;
+        }
+        return;
+      }
       if (!record.file && record.newPath && record.status === "completed") {
         // Try to find the file at the new location
         // Construct the full path: newPath + newName (or originalName if newName not set)
@@ -450,6 +472,69 @@ export class RecordManager {
     record.dismissed = true;
     this.debounceSave();
     return true;
+  }
+
+  /**
+   * True when undoing this record would put its own note back. Records find
+   * their note by folder and name, so once a newer run has produced a note with
+   * the same name, older records point at that one and must not move it.
+   */
+  public canUndo(record: FileRecord): boolean {
+    if (record.status !== "completed" || record.undone) return false;
+    if (!record.newPath || !record.file) return false;
+
+    const path = record.file.path;
+    const time = getLatestLogTime(record);
+    let isAfterRecord = false;
+    for (const other of this.records.values()) {
+      if (other.id === record.id) {
+        isAfterRecord = true;
+        continue;
+      }
+      if (other.file?.path !== path) continue;
+      const otherTime = getLatestLogTime(other);
+      // Same second: the one tracked last is the newer run
+      if (otherTime > time || (otherTime === time && isAfterRecord)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** Record that the user undid this run, and hold the note at `path`. */
+  public markUndone(hash: string, path: string): void {
+    const record = this.records.get(hash);
+    if (!record) return;
+    record.undone = true;
+    record.undonePath = path;
+    this.debounceSave();
+  }
+
+  /** Take back markUndone, for when the note could not be moved. */
+  public clearUndone(hash: string): void {
+    const record = this.records.get(hash);
+    if (!record) return;
+    record.undone = false;
+    record.undonePath = undefined;
+    this.debounceSave();
+  }
+
+  /** True while the inbox must leave the note at `path` alone. */
+  public isHeldAfterUndo(path: string): boolean {
+    for (const record of this.records.values()) {
+      if (record.undonePath === path) return true;
+    }
+    return false;
+  }
+
+  /** Let the inbox process whatever is at `path` again. */
+  public releaseUndoHold(path: string): void {
+    for (const record of this.records.values()) {
+      if (record.undonePath === path) {
+        record.undonePath = undefined;
+        this.debounceSave();
+      }
+    }
   }
 
   /**

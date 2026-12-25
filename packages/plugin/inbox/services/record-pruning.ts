@@ -39,6 +39,14 @@ export function isTerminalStatus(status: FileStatus): boolean {
 }
 
 /**
+ * An undone note still sitting in the inbox is held by its record: dropping
+ * the record would let the next startup scan process the note again.
+ */
+function isPrunable(record: FileRecord): boolean {
+  return isTerminalStatus(record.status) && !record.undonePath;
+}
+
+/**
  * Log timestamps are written as "YYYY-MM-DD HH:mm:ss" (local time). Date.parse
  * handles that in Chromium, but normalise the separator so it is unambiguous.
  * Unparseable or absent timestamps sort as "oldest" so they age out first.
@@ -81,7 +89,7 @@ export function pruneRecords(
 
   for (const entry of records.entries()) {
     const record = entry[1];
-    if (isTerminalStatus(record.status) && getLatestLogTime(record) < cutoff) {
+    if (isPrunable(record) && getLatestLogTime(record) < cutoff) {
       removed++;
       continue;
     }
@@ -92,7 +100,7 @@ export function pruneRecords(
   if (overflow > 0) {
     // Oldest terminal records first; everything else is untouchable.
     const prunable = kept
-      .filter(([, record]) => isTerminalStatus(record.status))
+      .filter(([, record]) => isPrunable(record))
       .sort((a, b) => getLatestLogTime(a[1]) - getLatestLogTime(b[1]));
 
     const doomed = new Set<string>();

@@ -1,96 +1,97 @@
 import * as React from "react";
 import { tw } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Undo2 } from "lucide-react";
-import { FileRecord } from "../../../../inbox/services/record-manager";
-import { Notice } from "obsidian";
+import { RotateCcw, Undo2 } from "lucide-react";
+import {
+  FileRecord,
+  RecordManager,
+} from "../../../../inbox/services/record-manager";
+import { undoProcessing, UndoError } from "../../../../inbox/undo";
+import { Inbox } from "../../../../inbox";
+import { Notice, TFile } from "obsidian";
 import FileOrganizer from "../../../../index";
 
 interface UndoButtonProps {
   record: FileRecord;
   plugin: FileOrganizer;
-  onUndo?: () => void;
+  /** Called after the record changed, so the row can redraw. */
+  onChange: () => void;
 }
 
-export const UndoButton: React.FC<UndoButtonProps> = ({ record, plugin, onUndo }) => {
+/** Undo for a processed note; "Process again" once it has been undone. */
+export const UndoButton: React.FC<UndoButtonProps> = ({ record, plugin, onChange }) => {
   const [isUndoing, setIsUndoing] = React.useState(false);
 
-  const canUndo = React.useMemo(() => {
-    // Can undo if the file was moved (has newPath) and is completed
-    return record.status === "completed" && record.newPath && record.file;
-  }, [record.status, record.newPath, record.file]);
-
   const handleUndo = async () => {
-    if (!record.file || !record.newPath) {
-      new Notice("Cannot undo: file information missing");
-      return;
-    }
-
     setIsUndoing(true);
     try {
-      const app = plugin.app;
-      const file = record.file;
-
-      // Get the inbox path to move file back to
-      const inboxPath = plugin.settings.pathToWatch;
-
-      // Move file back to inbox
-      const originalName = record.originalName.endsWith('.md')
-        ? record.originalName
-        : `${record.originalName}.md`;
-      const targetPath = `${inboxPath}/${originalName}`;
-
-      // Check if target already exists
-      const existing = app.vault.getAbstractFileByPath(targetPath);
-      if (existing) {
-        new Notice(`Cannot undo: a file already exists at ${targetPath}`);
-        setIsUndoing(false);
-        return;
-      }
-
-      // Move the file back
-      await app.fileManager.renameFile(file, targetPath);
-
-      // Reset file metadata (remove frontmatter tags if they were added)
-      if (record.tags && record.tags.length > 0) {
-        const content = await app.vault.read(file);
-        // Simple removal of frontmatter tags
-        // This is a basic implementation - you might want to make this more sophisticated
-        const lines = content.split('\n');
-        const tagPattern = new RegExp(`tags:\\s*\\[${record.tags.map(t => `"${t}"`).join(', ')}\\]`);
-        const filtered = lines.filter(line => !tagPattern.test(line));
-        await app.vault.modify(file, filtered.join('\n'));
-      }
-
-      new Notice(`Undid processing for ${record.originalName}`);
-
-      // Call the onUndo callback if provided
-      if (onUndo) {
-        onUndo();
-      }
+      await undoProcessing({
+        app: plugin.app,
+        recordManager: RecordManager.getInstance(plugin.app),
+        record,
+        pathToWatch: plugin.settings.pathToWatch,
+      });
+      new Notice(
+        `Moved ${record.originalName} back to the inbox. It stays there until you choose "Process again".`
+      );
     } catch (error) {
-      console.error("Error undoing file movement:", error);
-      new Notice(`Failed to undo: ${error instanceof Error ? error.message : String(error)}`);
+      const message = error instanceof Error ? error.message : String(error);
+      if (error instanceof UndoError) {
+        new Notice(`Cannot undo: ${message}`);
+      } else {
+        console.error("Error undoing file movement:", error);
+        new Notice(`Failed to undo: ${message}`);
+      }
     } finally {
       setIsUndoing(false);
+      onChange();
     }
   };
 
-  if (!canUndo) {
+  const handleProcessAgain = () => {
+    const file =
+      record.undonePath &&
+      plugin.app.vault.getAbstractFileByPath(record.undonePath);
+    if (file instanceof TFile) {
+      Inbox.getInstance().enqueueFile(file);
+    } else {
+      new Notice("The note is no longer in the inbox");
+    }
+    onChange();
+  };
+
+  // The row behind these buttons expands on click
+  const onClick = (action: () => void) => (e: React.MouseEvent) => {
+    e.stopPropagation();
+    action();
+  };
+
+  if (record.undone) {
+    if (!record.undonePath) return null;
+    return (
+      <button
+        onClick={onClick(handleProcessAgain)}
+        className="nc-quiet-button"
+        title="Run this note through the inbox again"
+      >
+        <RotateCcw className={tw("w-3 h-3")} />
+        Process again
+      </button>
+    );
+  }
+
+  if (!RecordManager.getInstance(plugin.app).canUndo(record)) {
     return null;
   }
 
   return (
-    <Button
-      onClick={() => { void handleUndo(); }}
+    <button
+      onClick={onClick(() => { void handleUndo(); })}
       disabled={isUndoing}
-      size="sm"
-      variant="outline"
-      className={tw("flex items-center gap-2 text-xs")}
-      title="Undo file processing and move back to inbox"
+      className="nc-quiet-button"
+      title="Move the note back to the inbox without processing it again"
     >
-      <Undo2 className={tw(`w-3 h-3 ${isUndoing ? "animate-spin" : ""}`)} />
+      <Undo2 className={tw("w-3 h-3", isUndoing && "animate-spin")} />
       {isUndoing ? "Undoing..." : "Undo"}
-    </Button>
+    </button>
   );
 };
