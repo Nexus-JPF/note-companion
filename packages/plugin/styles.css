@@ -238,6 +238,30 @@
   background-color: var(--background-modifier-hover);
 }
 
+/* A button that reads as a link. The :not() makes it outrank Obsidian's
+   default grey button style. */
+button.nc-link-button:not(.clickable-icon) {
+  display: inline;
+  height: auto;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--link-color);
+  font-size: inherit;
+}
+button.nc-link-button:not(.clickable-icon):hover {
+  text-decoration: underline;
+}
+button.nc-link-button:not(.clickable-icon):focus-visible {
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+button.nc-link-button.is-muted:not(.clickable-icon) {
+  display: block;
+  margin: var(--size-4-4) auto 0;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
 /* Custom styles that might still be needed */
 
 /* Obsidian-specific styles */
