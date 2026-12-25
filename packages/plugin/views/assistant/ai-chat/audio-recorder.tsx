@@ -6,9 +6,8 @@ import { usePlugin } from "../provider";
 import { cn } from "../../../lib/utils";
 import { obsidianFetch } from "../../../lib/obsidian-fetch";
 import {
+  readApiErrorMessage,
   readResponseJson,
-  getApiError,
-  type ApiErrorBody,
 } from "../../../lib/api-json";
 
 type TranscribeResponse = { text: string };
@@ -113,9 +112,8 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
             );
 
             if (!response.ok) {
-              const errorData = await readResponseJson<ApiErrorBody>(response);
               throw new Error(
-                getApiError(errorData) ?? "Transcription failed"
+                `Transcription failed: ${await readApiErrorMessage(response)}`
               );
             }
 

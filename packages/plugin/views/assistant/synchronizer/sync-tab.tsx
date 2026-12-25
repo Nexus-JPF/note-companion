@@ -93,6 +93,7 @@ export function SyncTab({
       const urlResponse = await requestUrl({
         url: `${plugin.getServerUrl()}/api/files?page=${page}`,
         method: "GET",
+        throw: false,
         headers: {
           Authorization: `Bearer ${plugin.settings.API_KEY}`,
         },

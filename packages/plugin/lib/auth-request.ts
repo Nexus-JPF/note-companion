@@ -7,12 +7,7 @@ export interface AuthResponse {
   error?: string;
 }
 
-/**
- * Signs in or signs up with an email and password.
- *
- * `throw: false` matters: without it Obsidian throws on a refused sign-in, and
- * the form shows a generic error instead of the server's message.
- */
+/** Signs in or signs up with an email and password. A refusal is returned, not thrown. */
 export async function requestAuth(
   serverUrl: string,
   isSignup: boolean,
@@ -24,7 +19,6 @@ export async function requestAuth(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(credentials),
-      throw: false,
     }
   );
   return {
