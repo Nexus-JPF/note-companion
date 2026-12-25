@@ -12,7 +12,7 @@ import {
   getApiError,
   type ApiErrorBody,
 } from "../../lib/api-json";
-import { shouldOfferSignInWaysOut } from "../../lib/auth-failure";
+import { authErrorText, shouldOfferSignInWaysOut } from "../../lib/auth-failure";
 import { requestAuth } from "../../lib/auth-request";
 
 interface HealthResponse {
@@ -83,7 +83,7 @@ export const AccountData: React.FC<AccountDataProps> = ({
       );
 
       if (!data.success || !data.licenseKey) {
-        setError(data.error || "Authentication failed");
+        setError(authErrorText(isSignup, status, data.error));
         // The License Key field on this page covers social-login accounts
         setShowWaysOut(shouldOfferSignInWaysOut(isSignup, status));
         return;
@@ -230,14 +230,6 @@ export const AccountData: React.FC<AccountDataProps> = ({
           {error && (
             <div className="border border-[--text-error] text-[--text-error] p-3 rounded-md text-sm">
               {error}
-              {showWaysOut && (
-                <button
-                  onClick={() => switchTab(true)}
-                  className="mt-2 w-full text-sm"
-                >
-                  New here? Create a free account with this email
-                </button>
-              )}
             </div>
           )}
 
@@ -282,16 +274,6 @@ export const AccountData: React.FC<AccountDataProps> = ({
             </div>
           )}
 
-          {!isSignup && (
-            <p className="text-xs text-[--text-muted]">
-              Signed up with Google or another social login? You have no password here.{" "}
-              <a href="https://app.notecompanion.ai/dashboard" target="_blank" rel="noopener noreferrer">
-                Open the dashboard
-              </a>{" "}
-              and copy your license key into the License Key field.
-            </p>
-          )}
-
           <button
             onClick={() => { void handleSignup(); }}
             disabled={isLoading}
@@ -327,6 +309,26 @@ export const AccountData: React.FC<AccountDataProps> = ({
               "Sign In"
             )}
           </button>
+
+          {!isSignup && (
+            <div className="space-y-2 text-sm text-[--text-muted]">
+              {showWaysOut && (
+                <div>
+                  New here?{" "}
+                  <button className="nc-link-button" onClick={() => switchTab(true)}>
+                    Create a free account
+                  </button>
+                </div>
+              )}
+              <div>
+                Signed up with Google? Copy your license key from the{" "}
+                <a href="https://app.notecompanion.ai/dashboard" target="_blank" rel="noopener noreferrer">
+                  dashboard
+                </a>{" "}
+                into the License Key field.
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Create Account via Web */}

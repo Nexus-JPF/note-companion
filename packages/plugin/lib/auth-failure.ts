@@ -11,3 +11,19 @@
 export function shouldOfferSignInWaysOut(isSignup: boolean, status: number): boolean {
   return !isSignup && status === 400;
 }
+
+/**
+ * The error to show on the form. The server's text for a refused sign-in also
+ * explains both ways out, for older plugins that have no other hint. This form
+ * shows them as links, so it only needs the short version.
+ */
+export function authErrorText(
+  isSignup: boolean,
+  status: number,
+  serverError: string | undefined
+): string {
+  if (shouldOfferSignInWaysOut(isSignup, status)) {
+    return "That email and password didn't work.";
+  }
+  return serverError || "Something went wrong. Please try again.";
+}
