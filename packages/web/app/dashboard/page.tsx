@@ -2,6 +2,7 @@
 
 import { ManageSubscriptionLink } from "@/components/manage-subscription-link";
 import * as React from 'react';
+import toast from 'react-hot-toast';
 import { Link } from '@/components/ui/link';
 import {
   CreditCard,
@@ -50,6 +51,19 @@ export default function DashboardPage() {
   >([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+
+  // Checkout sends people here when they already have a subscription
+  React.useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('already_subscribed')) return;
+    toast("You're already subscribed. Use Manage subscription to change your plan.", {
+      id: 'already-subscribed',
+      duration: 8000,
+    });
+    // Drop the parameter so a refresh doesn't show the message again
+    url.searchParams.delete('already_subscribed');
+    window.history.replaceState(window.history.state, '', url);
+  }, []);
 
   // Fetch data on component mount
   React.useEffect(() => {

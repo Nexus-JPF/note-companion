@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Stripe from "stripe";
 import { PRODUCTS, PRICES, ProductMetadata } from "../../../srm.config";
 import { getUrl } from "@/lib/getUrl";
+import { findRunningSubscription } from "@/lib/running-subscription";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2024-06-20",
@@ -21,21 +22,32 @@ const getUrls = () => {
 
 async function hasExistingActiveOrTrialingSubscription(userId: string): Promise<boolean> {
   try {
-    // Stripe list does not filter by metadata; we list and filter client-side.
-    const [active, trialing] = await Promise.all([
-      stripe.subscriptions.list({ status: "active", limit: 100 }),
-      stripe.subscriptions.list({ status: "trialing", limit: 100 }),
-    ]);
-    const combined = [...(active.data ?? []), ...(trialing.data ?? [])];
-    return combined.some((s) => s.metadata?.userId === userId);
+    return (await findRunningSubscription(stripe, userId)) !== null;
   } catch (err) {
     console.error("hasExistingActiveOrTrialingSubscription:", err);
     throw new Error("Unable to verify subscription status. Please try again later.");
   }
 }
 
+// Expected outcomes are returned, not thrown: Next.js hides the message of an
+// error thrown by a Server Action in production, so the browser can't read it.
+export type CheckoutResult =
+  | { status: "ready"; url: string }
+  | { status: "already_subscribed" };
+
+/**
+ * Whether checkout would refuse the signed-in user a new subscription. Uses the
+ * same check as checkout itself; our database also marks top-up buyers as
+ * active, and they can still subscribe.
+ */
+export async function hasActiveSubscription(): Promise<boolean> {
+  const { userId } = await auth();
+  if (!userId) return false;
+  return hasExistingActiveOrTrialingSubscription(userId);
+}
+
 // Internal helper to create Stripe Session without redirecting
-export async function _createStripeCheckoutSession(userId: string, plan: keyof typeof PRODUCTS) {
+export async function _createStripeCheckoutSession(userId: string, plan: keyof typeof PRODUCTS): Promise<CheckoutResult> {
   // Authenticate first, before looking at anything the caller supplied
   const authResult = await auth(); // Get the full auth object
   if (!authResult.userId || authResult.userId !== userId) throw new Error("User mismatch or not authenticated");
@@ -68,7 +80,7 @@ export async function _createStripeCheckoutSession(userId: string, plan: keyof t
 
   if (productConfig.metadata.type === "subscription") {
     if (await hasExistingActiveOrTrialingSubscription(userId)) {
-      throw new Error("You already have an active or trial subscription. Visit your dashboard to manage it.");
+      return { status: "already_subscribed" };
     }
   }
 
@@ -123,7 +135,7 @@ export async function _createStripeCheckoutSession(userId: string, plan: keyof t
       throw new Error("Stripe session creation failed, no URL returned.");
   }
 
-  return session.url;
+  return { status: "ready", url: session.url };
 }
 
 
@@ -132,22 +144,25 @@ export async function _createStripeCheckoutSession(userId: string, plan: keyof t
 export async function createMonthlySubscriptionCheckout() {
   const { userId } = await auth();
   if (!userId) throw new Error("Not authenticated");
-  const sessionUrl = await _createStripeCheckoutSession(userId, 'SubscriptionMonthly');
-  redirect(sessionUrl);
+  const result = await _createStripeCheckoutSession(userId, 'SubscriptionMonthly');
+  if (result.status === 'already_subscribed') return result;
+  redirect(result.url);
 }
 
 // Modified to just return URL for direct use if needed, but primarily redirects
 export async function createYearlySubscriptionCheckout() {
   const { userId } = await auth();
   if (!userId) throw new Error("Not authenticated");
-  const sessionUrl = await _createStripeCheckoutSession(userId, 'SubscriptionYearly');
-  redirect(sessionUrl);
+  const result = await _createStripeCheckoutSession(userId, 'SubscriptionYearly');
+  if (result.status === 'already_subscribed') return result;
+  redirect(result.url);
 }
 
 // Add action for Top Up if needed
 export async function createTopUpCheckout() {
     const { userId } = await auth();
     if (!userId) throw new Error("Not authenticated");
-    const sessionUrl = await _createStripeCheckoutSession(userId, 'PayOnceTopUp');
-    redirect(sessionUrl);
+    const result = await _createStripeCheckoutSession(userId, 'PayOnceTopUp');
+    if (result.status === 'already_subscribed') return result;
+    redirect(result.url);
 }

@@ -2,6 +2,7 @@
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import Stripe from "stripe";
 import { getUrl } from "@/lib/getUrl";
+import { findRunningSubscription } from "@/lib/running-subscription";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2024-06-20",
@@ -9,8 +10,20 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
 
 const FALLBACK_URL = process.env.NEXT_PUBLIC_STRIPE_CUSTOMER_PORTAL_URL;
 
+function customerIdOf({ customer }: Stripe.Subscription): string {
+  return typeof customer === "string" ? customer : customer.id;
+}
+
 async function findStripeCustomerId(userId: string): Promise<string | null> {
-  // Fast path: written to Clerk metadata by the subscription webhooks.
+  // The running subscription is the one to manage. The customer in Clerk can be
+  // an older one: cancelling stores it, and a new trial doesn't replace it.
+  const running = await findRunningSubscription(stripe, userId).catch((err) => {
+    console.error("findStripeCustomerId:", err);
+    return null;
+  });
+  if (running) return customerIdOf(running);
+
+  // Nothing running (canceled, past due): written by the subscription webhooks.
   const client = await clerkClient();
   const user = await client.users.getUser(userId);
   const fromClerk = (user.publicMetadata as { stripe?: { customerId?: unknown } })
@@ -24,9 +37,7 @@ async function findStripeCustomerId(userId: string): Promise<string | null> {
     query: `metadata['userId']:'${userId}'`,
     limit: 1,
   });
-  const customer = subs.data[0]?.customer;
-  if (!customer) return null;
-  return typeof customer === "string" ? customer : customer.id;
+  return subs.data[0] ? customerIdOf(subs.data[0]) : null;
 }
 
 /**
