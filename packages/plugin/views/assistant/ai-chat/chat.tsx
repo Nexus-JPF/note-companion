@@ -42,7 +42,7 @@ import { ModelType } from "./types";
 import { AudioRecorder } from "./audio-recorder";
 import { logger } from "../../../services/logger";
 import { obsidianFetch, type ObsidianFetchInit } from "../../../lib/obsidian-fetch";
-import { parseRequestBodyJson } from "../../../lib/api-json";
+import { parseRequestBodyJson, readApiErrorMessage } from "../../../lib/api-json";
 import {
   type ChatRequestBody,
   type YouTubeVideoSummary,
@@ -494,7 +494,15 @@ export const ChatComponent: React.FC<ChatComponentProps> = ({
 
       // Handle different model types
       if (!plugin.settings.showLocalLLMInChat || selectedModelRef.current === "gpt-4o-mini") {
-        return obsidianFetch(url, options as ObsidianFetchInit | undefined);
+        const response = await obsidianFetch(
+          url,
+          options as ObsidianFetchInit | undefined
+        );
+        // The chat SDK would show the raw response body as the error
+        if (!response.ok) {
+          throw new Error(await readApiErrorMessage(response));
+        }
+        return response;
       }
 
       const { messages: localMessages, newUnifiedContext, currentDatetime: localDatetime } =

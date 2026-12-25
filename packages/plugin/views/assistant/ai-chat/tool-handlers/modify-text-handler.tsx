@@ -4,9 +4,8 @@ import { logger } from "../../../../services/logger";
 import { usePlugin } from "../../provider";
 import { obsidianFetch } from "../../../../lib/obsidian-fetch";
 import {
+  readApiErrorMessage,
   readResponseJson,
-  getApiError,
-  type ApiErrorBody,
 } from "../../../../lib/api-json";
 import { ToolHandlerProps } from "./types";
 
@@ -88,10 +87,7 @@ export function ModifyTextHandler({
           );
 
           if (!response.ok) {
-            const errorData = await readResponseJson<ApiErrorBody>(response);
-            throw new Error(
-              getApiError(errorData) ?? "Failed to generate modification"
-            );
+            throw new Error(await readApiErrorMessage(response));
           }
 
           const data = await readResponseJson<ModifyResponse>(response);

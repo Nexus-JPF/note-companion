@@ -91,7 +91,7 @@ jobs:
 
       - name: Test sign-in and license key checks (plugin)
         working-directory: packages/plugin
-        run: pnpm exec jest lib/auth-failure lib/auth-request lib/connect-license-key apiUtils
+        run: pnpm exec jest lib/obsidian-fetch lib/auth-failure lib/auth-request lib/connect-license-key apiUtils
 
       - name: Build landing
         working-directory: packages/landing
