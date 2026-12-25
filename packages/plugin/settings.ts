@@ -1,4 +1,5 @@
 import type { InboxNotificationLevel } from "./inbox/notification-level";
+import type { SavedPauseReason } from "./lib/inbox-pause";
 
 export class FileOrganizerSettings {
 
@@ -58,6 +59,11 @@ export class FileOrganizerSettings {
   useInbox = true;
   /** @internal One-time migration flag; see loadSettings() in index.ts. */
   useInboxMigrated = false;
+  /**
+   * Why the server last refused the account, or null. Saved so a restart does
+   * not send the first inbox file to Errors just to find out again.
+   */
+  inboxPauseReason: SavedPauseReason | null = null;
   imageInstructions =
     "For handwriting and whiteboards, preserve line breaks and list structure.";
   debugMode = false;

@@ -95,12 +95,20 @@ import { ProcessingStatusBar } from "./components/processing-status-bar";
 import * as React from "react";
 import { createRoot, Root } from "react-dom/client";
 import {
-  MISSING_API_KEY_MESSAGE,
   MissingApiKeyError,
-  createKeyTransitionTracker,
-  createPauseNotifier,
   isApiKeyMissing,
 } from "./lib/missing-api-key";
+import {
+  InboxPause,
+  type CheckResult,
+  type PauseReason,
+} from "./lib/inbox-pause";
+import {
+  ServerResponseError,
+  classifyRefusal,
+  isAccountError,
+  type RefusalScope,
+} from "./lib/server-refusal";
 
 type TagCounts = {
   [key: string]: number;
@@ -203,16 +211,21 @@ export default class FileOrganizer extends Plugin {
   private vaultTagsCacheListenerRegistered = false;
   private userFoldersCache: string[] | null = null;
   private userFoldersCacheListenerRegistered = false;
-  private pauseNotifier = createPauseNotifier();
-  private apiKeyTransition = createKeyTransitionTracker(false);
+  private inboxPause: InboxPause;
 
   async loadSettings() {
     const loaded = (await this.loadData()) as
       | Partial<FileOrganizerSettings>
       | null;
     this.settings = Object.assign({}, DEFAULT_SETTINGS, loaded);
-    // Startup scans the inbox itself, so only a key added later releases files
-    this.apiKeyTransition = createKeyTransitionTracker(this.isApiKeyMissing());
+    this.inboxPause = new InboxPause({
+      getSettings: () => this.settings,
+      saveSettings: () => this.saveSettings(),
+      fetchAccountStatus: apiKey => this.fetchAccountStatus(apiKey),
+      showToast: message => void new Notice(message, 10000),
+      resume: () => this.resumeInbox(),
+      now: () => Date.now(),
+    });
 
     const migratedLevel = migrateInboxNotificationLevel(loaded);
     if (migratedLevel) {
@@ -254,6 +267,11 @@ export default class FileOrganizer extends Plugin {
       this.settings.isLicenseValid = isValid;
       this.settings.API_KEY = key;
       await this.saveSettings();
+      // The server accepts the key it had rejected (the save alone doesn't
+      // end the pause when the key is unchanged)
+      if (isValid && this.getPauseReason() === "rejected_key") {
+        void this.checkInboxAgain();
+      }
       return isValid;
     } catch (error) {
       logger.error("Error checking API key:", error);
@@ -267,22 +285,76 @@ export default class FileOrganizer extends Plugin {
     return isApiKeyMissing(this.settings);
   }
 
+  /** Why inbox files cannot be processed right now, or null. */
+  getPauseReason(): PauseReason | null {
+    return this.inboxPause.getReason();
+  }
+
   /**
-   * Shows the sign-in toast once per pause. After that the Inbox tab banner
-   * and the status bar say why files are waiting.
+   * Shows the toast for the current pause reason, once per pause. After that
+   * the Inbox tab banner and the status bar say why files are waiting.
    */
-  notifyMissingApiKey(): void {
-    if (this.pauseNotifier.shouldNotify("missing_key")) {
-      new Notice(MISSING_API_KEY_MESSAGE, 10000);
+  notifyInboxPaused(): void {
+    this.inboxPause.notify();
+  }
+
+  /**
+   * Asks the server whether a paused inbox can work again, and resumes it if
+   * so. A missing key needs no check: saving a key resumes the inbox.
+   */
+  checkInboxAgain(): Promise<CheckResult> {
+    return this.inboxPause.checkAgain();
+  }
+
+  /**
+   * HTTP status of the usage endpoint, which runs the same key, plan and quota
+   * checks as the AI routes. (/api/check-key only looks at the key.)
+   */
+  private async fetchAccountStatus(apiKey: string): Promise<number> {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 30_000);
+    try {
+      const response = await obsidianFetch(`${this.getServerUrl()}/api/usage`, {
+        method: "GET",
+        throw: false,
+        signal: controller.signal,
+        headers: { Authorization: `Bearer ${apiKey}` },
+      });
+      return response.status;
+    } finally {
+      window.clearTimeout(timeout);
     }
   }
 
   /**
-   * Scans the inbox again so files that waited for a key get processed.
-   * saveSettings calls it once when a key appears, whichever screen saved it.
+   * Turns a non-2xx server answer into an error to throw. When the server
+   * refused the account itself, this also pauses the inbox, so it works even
+   * if the caller swallows the error. `apiKey` is the key the request carried.
+   */
+  private async toServerError(
+    response: Response,
+    apiKey: string,
+    options: { scope?: RefusalScope; prefix?: string } = {}
+  ): Promise<ServerResponseError> {
+    // A self-hosted server never pauses the inbox
+    const refusal = this.settings.enableSelfHosting
+      ? null
+      : classifyRefusal(response.status, apiKey, options.scope);
+    if (refusal) this.inboxPause.report(refusal, apiKey);
+    const message = await readApiErrorMessage(response);
+    return new ServerResponseError(
+      `${options.prefix ?? ""}${message}`,
+      response.status,
+      refusal
+    );
+  }
+
+  /**
+   * Scans the inbox again so files that waited get processed. Runs once each
+   * time a pause ends, whatever ended it.
    */
   resumeInbox(): void {
-    if (this.isApiKeyMissing() || !this.settings.useInbox) return;
+    if (this.getPauseReason() || !this.settings.useInbox) return;
     try {
       Inbox.getInstance();
     } catch (error) {
@@ -312,12 +384,12 @@ export default class FileOrganizer extends Plugin {
     await this.saveSettings();
   }
 
-  /** True while the inbox is on but waiting for a license key. */
+  /** True while the inbox is on but the account cannot be used. */
   isInboxPaused(): boolean {
-    return this.settings.useInbox && this.isApiKeyMissing();
+    return this.settings.useInbox && this.getPauseReason() !== null;
   }
 
-  /** Inbox files waiting for a license key; none unless the inbox is paused. */
+  /** Files in the inbox folder while it is paused; none otherwise. */
   getWaitingInboxFiles(): TFile[] {
     if (!this.isInboxPaused()) return [];
     const folder = this.app.vault.getAbstractFileByPath(
@@ -331,12 +403,17 @@ export default class FileOrganizer extends Plugin {
     return files;
   }
 
-  /** Call before a server request: without a key it notifies once and throws instead of sending. */
-  assertApiKey(): void {
+  /**
+   * Call before a server request: without a key it notifies once and throws
+   * instead of sending. Returns the key to send, so a refusal can be matched
+   * to it even if the user changes the key meanwhile.
+   */
+  assertApiKey(): string {
     if (this.isApiKeyMissing()) {
-      this.notifyMissingApiKey();
+      this.notifyInboxPaused();
       throw new MissingApiKeyError();
     }
+    return this.settings.API_KEY;
   }
 
   getServerUrl(): string {
@@ -360,25 +437,22 @@ export default class FileOrganizer extends Plugin {
 
   async identifyConceptsAndFetchChunks(content: string) {
     try {
-      this.assertApiKey();
+      const apiKey = this.assertApiKey();
       const response = await obsidianFetch(
         `${this.getServerUrl()}/api/concepts-and-chunks`,
         {
           method: "POST",
+          throw: false,
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${this.settings.API_KEY}`,
+            Authorization: `Bearer ${apiKey}`,
           },
           body: JSON.stringify({ content }),
         }
       );
 
       if (!response.ok) {
-        const errorMessage = await parseApiErrorMessage(
-          response,
-          `HTTP error! status: ${response.status}`
-        );
-        throw new Error(errorMessage);
+        throw await this.toServerError(response, apiKey);
       }
 
       const { concepts } =
@@ -396,12 +470,13 @@ export default class FileOrganizer extends Plugin {
     formattingInstruction: string
   ): Promise<string> {
     try {
-      this.assertApiKey();
+      const apiKey = this.assertApiKey();
       const response = await obsidianFetch(`${this.getServerUrl()}/api/format`, {
         method: "POST",
+        throw: false,
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${this.settings.API_KEY}`,
+          Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
           content,
@@ -410,11 +485,7 @@ export default class FileOrganizer extends Plugin {
       });
 
       if (!response.ok) {
-        const errorMessage = await parseApiErrorMessage(
-          response,
-          `HTTP error! status: ${response.status}`
-        );
-        throw new Error(errorMessage);
+        throw await this.toServerError(response, apiKey);
       }
 
       const { content: formattedContent } =
@@ -630,10 +701,13 @@ export default class FileOrganizer extends Plugin {
     file,
     formattingInstruction,
     content,
+    fromInbox = false,
   }: {
     file: TFile;
     formattingInstruction: string;
     content: string;
+    /** The inbox reports a refused account itself, once for all files. */
+    fromInbox?: boolean;
   }): Promise<void> {
     try {
       new Notice("Formatting content...", 3000);
@@ -670,7 +744,9 @@ export default class FileOrganizer extends Plugin {
       new Notice("Content formatted successfully", 3000);
     } catch (error) {
       logger.error("Error formatting content:", error);
-      new Notice("An error occurred while formatting the content.", 6000);
+      if (!(fromInbox && this.isInboxPaused() && isAccountError(error))) {
+        new Notice("An error occurred while formatting the content.", 6000);
+      }
       throw error;
     }
   }
@@ -819,6 +895,9 @@ export default class FileOrganizer extends Plugin {
         return clientOcr;
       }
     } catch (error) {
+      // The other ways to read the PDF would be refused too, and an empty
+      // result would send the file to Bypassed instead of Errors
+      if (isAccountError(error)) throw error;
       logger.error(`Error extracting text from PDF (client): ${error}`);
     }
 
@@ -835,6 +914,7 @@ export default class FileOrganizer extends Plugin {
         this.settings.pdfPageLimit
       );
     } catch (error) {
+      if (isAccountError(error)) throw error;
       logger.error(`Error extracting text from PDF (server): ${error}`);
       return "";
     }
@@ -860,6 +940,7 @@ export default class FileOrganizer extends Plugin {
       const text = await this.extractTextFromImage(processed);
       return text.trim();
     } catch (error) {
+      if (isAccountError(error)) throw error;
       logger.debug(`Embedded JPEG OCR skipped: ${error}`);
       return "";
     }
@@ -870,14 +951,15 @@ export default class FileOrganizer extends Plugin {
     pageLimit: number
   ): Promise<string> {
     const base64Pdf = arrayBufferToBase64(pdfData);
-    this.assertApiKey();
+    const apiKey = this.assertApiKey();
     const response = await obsidianFetch(
       `${this.getServerUrl()}/api/pdf-ocr`,
       {
         method: "POST",
+        throw: false,
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${this.settings.API_KEY}`,
+          Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
           pdf: base64Pdf,
@@ -888,11 +970,7 @@ export default class FileOrganizer extends Plugin {
     );
 
     if (!response.ok) {
-      const errorMessage = await parseApiErrorMessage(
-        response,
-        `HTTP error! status: ${response.status}`
-      );
-      throw new Error(errorMessage);
+      throw await this.toServerError(response, apiKey);
     }
 
     const data = await readResponseJson<VisionResponse & ApiErrorBody>(response);
@@ -925,6 +1003,8 @@ export default class FileOrganizer extends Plugin {
           parts.push(pageText.trim());
         }
       } catch (error) {
+        // Stop at the first refusal: every page would get the same answer
+        if (isAccountError(error)) throw error;
         logger.error(`PDF page ${pageNum} OCR failed: ${error}`);
       }
     }
@@ -958,6 +1038,7 @@ export default class FileOrganizer extends Plugin {
     this.assertApiKey();
     const response = await obsidianFetch(`${serverUrl}/api/format-stream`, {
       method: "POST",
+      throw: false,
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
@@ -966,11 +1047,7 @@ export default class FileOrganizer extends Plugin {
     });
 
     if (!response.ok) {
-      const errorMessage = await parseApiErrorMessage(
-        response,
-        `Formatting failed: ${response.statusText}`
-      );
-      throw new Error(errorMessage);
+      throw await this.toServerError(response, apiKey);
     }
 
     const reader = response.body?.getReader();
@@ -1003,20 +1080,21 @@ export default class FileOrganizer extends Plugin {
     const blob = new Blob([audioBuffer], { type: `audio/${fileExtension}` });
     formData.append("audio", blob, `audio.${fileExtension}`);
 
-    this.assertApiKey();
+    const apiKey = this.assertApiKey();
     const response = await obsidianFetch(`${this.getServerUrl()}/api/transcribe`, {
       method: "POST",
       body: formData,
       throw: false,
       headers: {
-        Authorization: `Bearer ${this.settings.API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
       },
     });
 
     if (!response.ok) {
-      throw new Error(
-        `Transcription failed: ${await readApiErrorMessage(response)}`
-      );
+      throw await this.toServerError(response, apiKey, {
+        scope: "key-only",
+        prefix: "Transcription failed: ",
+      });
     }
     return response;
   }
@@ -1048,14 +1126,14 @@ export default class FileOrganizer extends Plugin {
     // everything else (auth, quota, 5xx) surfaces as-is rather than being masked
     // by a body-limit error from the fallback.
     // Step 1: Get presigned URL from backend (small JSON request, bypasses Vercel body size limit)
-    this.assertApiKey();
+    const apiKey = this.assertApiKey();
     const presignedUrlResponse = await obsidianFetch(
       `${this.getServerUrl()}/api/create-upload-url`,
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${this.settings.API_KEY}`,
+          Authorization: `Bearer ${apiKey}`,
         },
         throw: false,
         body: JSON.stringify({
@@ -1066,7 +1144,12 @@ export default class FileOrganizer extends Plugin {
     );
 
     if (!presignedUrlResponse.ok) {
-      const errorMessage = await readApiErrorMessage(presignedUrlResponse);
+      const uploadUrlError = await this.toServerError(
+        presignedUrlResponse,
+        apiKey,
+        { prefix: "Failed to get presigned URL: " }
+      );
+      const errorMessage = uploadUrlError.message;
 
       // Check if error is due to missing R2 configuration
       if (
@@ -1081,7 +1164,7 @@ export default class FileOrganizer extends Plugin {
         return this.transcribeAudioDirectUpload(audioBuffer, fileExtension);
       }
 
-      throw new Error(`Failed to get presigned URL: ${errorMessage}`);
+      throw uploadUrlError;
     }
 
     const { uploadUrl, key, publicUrl } =
@@ -1118,7 +1201,7 @@ export default class FileOrganizer extends Plugin {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${this.settings.API_KEY}`,
+          Authorization: `Bearer ${apiKey}`,
         },
         throw: false,
         body: JSON.stringify({
@@ -1130,9 +1213,10 @@ export default class FileOrganizer extends Plugin {
     );
 
     if (!transcribeResponse.ok) {
-      throw new Error(
-        `Transcription failed: ${await readApiErrorMessage(transcribeResponse)}`
-      );
+      throw await this.toServerError(transcribeResponse, apiKey, {
+        scope: "key-only",
+        prefix: "Transcription failed: ",
+      });
     }
 
     return transcribeResponse;
@@ -1239,12 +1323,13 @@ export default class FileOrganizer extends Plugin {
 
     // Use server-based approach (default or fallback)
     const serverUrl = this.getServerUrl();
-    this.assertApiKey();
+    const apiKey = this.assertApiKey();
     const response = await obsidianFetch(`${serverUrl}/api/classify1`, {
       method: "POST",
+      throw: false,
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${this.settings.API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
       },
       signal: options?.signal,
       body: JSON.stringify({
@@ -1254,27 +1339,7 @@ export default class FileOrganizer extends Plugin {
     });
 
     if (!response.ok) {
-      // Special handling for 429 (token limit exceeded)
-      if (response.status === 429) {
-        const errorMessage = await parseApiErrorMessage(
-          response,
-          "Token limit exceeded. Please upgrade your plan for more tokens."
-        );
-        // Throw a specific error that can be caught by the UI
-        const error = new Error(errorMessage) as Error & {
-          status: number;
-          isTokenLimitError: boolean;
-        };
-        error.status = 429;
-        error.isTokenLimitError = true;
-        throw error;
-      }
-
-      const errorMessage = await parseApiErrorMessage(
-        response,
-        `HTTP error! status: ${response.status}`
-      );
-      throw new Error(errorMessage);
+      throw await this.toServerError(response, apiKey);
     }
 
     const { documentType } =
@@ -1475,14 +1540,15 @@ export default class FileOrganizer extends Plugin {
       throw new Error("Image data is empty");
     }
 
-    this.assertApiKey();
+    const apiKey = this.assertApiKey();
     const base64Image = arrayBufferToBase64(image);
 
     const response = await obsidianFetch(`${this.getServerUrl()}/api/vision`, {
       method: "POST",
+      throw: false,
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${this.settings.API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
         image: base64Image,
@@ -1491,11 +1557,7 @@ export default class FileOrganizer extends Plugin {
     });
 
     if (!response.ok) {
-      const errorMessage = await parseApiErrorMessage(
-        response,
-        `HTTP error! status: ${response.status}`
-      );
-      throw new Error(errorMessage);
+      throw await this.toServerError(response, apiKey);
     }
 
     const data = await readResponseJson<VisionResponse & ApiErrorBody>(response);
@@ -1519,10 +1581,24 @@ export default class FileOrganizer extends Plugin {
     );
     return pendingFiles;
   }
+  /**
+   * First inbox scan after startup. If the inbox was paused when Obsidian
+   * closed, ask the server first, so a file isn't sent only to be refused.
+   */
+  private async startInbox(): Promise<void> {
+    if (
+      this.inboxPause.needsCheck() &&
+      (await this.checkInboxAgain()) === "resumed"
+    ) {
+      return; // resuming has scanned the inbox already
+    }
+    await this.processBacklog();
+  }
+
   async processBacklog() {
     const pendingFiles = await this.getBacklog();
-    if (pendingFiles.length > 0 && this.isApiKeyMissing()) {
-      // enqueueFiles holds the files and shows the sign-in notice
+    if (pendingFiles.length > 0 && this.getPauseReason()) {
+      // enqueueFiles holds the files and says why
       Inbox.getInstance().enqueueFiles(pendingFiles);
       return;
     }
@@ -1680,12 +1756,13 @@ export default class FileOrganizer extends Plugin {
     }
 
     // Use server-based approach (default or fallback)
-    this.assertApiKey();
+    const apiKey = this.assertApiKey();
     const response = await obsidianFetch(`${this.getServerUrl()}/api/tags/v2`, {
       method: "POST",
+      throw: false,
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${this.settings.API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
       },
       signal: options?.signal,
       body: JSON.stringify({
@@ -1697,27 +1774,7 @@ export default class FileOrganizer extends Plugin {
     });
 
     if (!response.ok) {
-      // Special handling for 429 (token limit exceeded)
-      if (response.status === 429) {
-        const errorMessage = await parseApiErrorMessage(
-          response,
-          "Token limit exceeded. Please upgrade your plan for more tokens."
-        );
-        // Throw a specific error that can be caught by the UI
-        const error = new Error(errorMessage) as Error & {
-          status: number;
-          isTokenLimitError: boolean;
-        };
-        error.status = 429;
-        error.isTokenLimitError = true;
-        throw error;
-      }
-
-      const errorMessage = await parseApiErrorMessage(
-        response,
-        `HTTP error! status: ${response.status}`
-      );
-      throw new Error(errorMessage);
+      throw await this.toServerError(response, apiKey);
     }
 
     const { tags: suggestedTags } =
@@ -1811,12 +1868,13 @@ export default class FileOrganizer extends Plugin {
     }
 
     // Use server-based approach (default or fallback)
-    this.assertApiKey();
+    const apiKey = this.assertApiKey();
     const response = await obsidianFetch(`${this.getServerUrl()}/api/folders/v2`, {
       method: "POST",
+      throw: false,
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${this.settings.API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
       },
       signal: options?.signal,
       body: JSON.stringify({
@@ -1828,27 +1886,7 @@ export default class FileOrganizer extends Plugin {
     });
 
     if (!response.ok) {
-      // Special handling for 429 (token limit exceeded)
-      if (response.status === 429) {
-        const errorMessage = await parseApiErrorMessage(
-          response,
-          "Token limit exceeded. Please upgrade your plan for more tokens."
-        );
-        // Throw a specific error that can be caught by the UI
-        const error = new Error(errorMessage) as Error & {
-          status: number;
-          isTokenLimitError: boolean;
-        };
-        error.status = 429;
-        error.isTokenLimitError = true;
-        throw error;
-      }
-
-      const errorMessage = await parseApiErrorMessage(
-        response,
-        `HTTP error! status: ${response.status}`
-      );
-      throw new Error(errorMessage);
+      throw await this.toServerError(response, apiKey);
     }
 
     const data = await readResponseJson<FoldersResponse>(response);
@@ -1952,8 +1990,14 @@ export default class FileOrganizer extends Plugin {
       void this.maybeShowOnboarding();
     });
     if (this.settings.useInbox) {
-      void this.processBacklog();
+      void this.startInbox();
     }
+    // Coming back to Obsidian is often coming back from fixing the account
+    this.registerDomEvent(window, "focus", () => this.inboxPause.autoCheck());
+    // Mobile apps come back to the front without a focus event
+    this.registerDomEvent(activeDocument, "visibilitychange", () => {
+      if (activeDocument.visibilityState === "visible") this.inboxPause.autoCheck();
+    });
 
     registerMindMapViewer(this);
 
@@ -2282,12 +2326,10 @@ export default class FileOrganizer extends Plugin {
     );
   }
   async saveSettings() {
+    this.inboxPause.beforeSave();
     await this.saveData(this.settings);
-    // Release files that waited for a key, from any screen that saves one
-    if (this.apiKeyTransition.update(this.isApiKeyMissing())) {
-      this.pauseNotifier.clear();
-      this.resumeInbox();
-    }
+    // Resumes the inbox if this save ended a pause, from any screen
+    this.inboxPause.afterSave();
   }
 
   async initializePlugin() {
@@ -2547,12 +2589,13 @@ export default class FileOrganizer extends Plugin {
     const trimmedContent = content.slice(0, cutoff);
 
     const customInstructions = this.settings.renameInstructions;
-    this.assertApiKey();
+    const apiKey = this.assertApiKey();
     const response = await obsidianFetch(`${this.getServerUrl()}/api/title/v2`, {
       method: "POST",
+      throw: false,
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${this.settings.API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
       },
       signal: options?.signal,
       body: JSON.stringify({
@@ -2563,11 +2606,7 @@ export default class FileOrganizer extends Plugin {
     });
 
     if (!response.ok) {
-      const errorMessage = await parseApiErrorMessage(
-        response,
-        `HTTP error! status: ${response.status}`
-      );
-      throw new Error(errorMessage);
+      throw await this.toServerError(response, apiKey);
     }
 
     const { titles } = await readResponseJson<TitlesResponse>(response);
@@ -2742,6 +2781,11 @@ export default class FileOrganizer extends Plugin {
       logger.error("Failed to fetch usage statistics", error);
       return null;
     }
+  }
+
+  /** The website page with the link to the user's billing portal. */
+  openBillingPage(): void {
+    window.open(`${this.getServerUrl()}/dashboard/settings`, "_blank");
   }
 
   openUpgradePlanModal() {
