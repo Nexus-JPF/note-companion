@@ -1,36 +1,32 @@
 import * as React from "react";
 import {
+  Action,
   FileRecord,
   FileStatus,
 } from "../../inbox/services/record-manager";
-import {
-  Clock,
-  Play,
-  Check,
-  AlertCircle,
-  Ban,
-  Search,
-  Filter,
-  Calendar,
-  ChevronDown,
-  ChevronRight,
-} from "lucide-react";
+import { Search, ChevronDown, ChevronRight } from "lucide-react";
 
 import { usePlugin } from "./provider";
 import { Inbox } from "../../inbox";
-import {
-  VALID_AUDIO_EXTENSIONS,
-  VALID_IMAGE_EXTENSIONS,
-} from "../../constants";
 import { TFile, Notice } from "obsidian";
 import { ProcessingTimeline } from "./organizer/components/processing-timeline";
 import { UndoButton } from "./organizer/components/undo-button";
 import { RecentIssuesPanel } from "./inbox-logs/recent-issues-panel";
 import { MissingKeyBanner } from "./inbox-logs/missing-key-banner";
+import {
+  DateFilter,
+  DateRange,
+  getToday,
+  resolveDateRange,
+} from "./inbox-logs/date-range";
+import { getMediaKind, getStepDoneAt } from "./inbox-logs/record-steps";
+import { tw } from "../../lib/utils";
 
 // Add this helper component for the filename display
 const FileNameDisplay: React.FC<{ record: FileRecord }> = ({ record }) => {
-  const hasNewName = record.newName && record.originalName !== record.newName;
+  // Undo gives the note its original name back
+  const hasNewName =
+    !record.undone && record.newName && record.originalName !== record.newName;
 
   if (!hasNewName) {
     return (
@@ -41,13 +37,15 @@ const FileNameDisplay: React.FC<{ record: FileRecord }> = ({ record }) => {
   }
 
   return (
-    <div className="flex items-center gap-2">
+    // Plain inline text, so a long name wraps across the full width instead of
+    // being squeezed into a column beside the old one
+    <span className={tw("min-w-0 break-words")}>
       <span className="text-[--text-muted] line-through">
         {record.originalName}
       </span>
-      <span className="text-[--text-muted]">→</span>
+      <span className="text-[--text-muted]"> → </span>
       <span className="text-[--text-accent]">{record.newName}</span>
-    </div>
+    </span>
   );
 };
 
@@ -78,59 +76,25 @@ const EssentialInfoDisplay: React.FC<{ record: FileRecord }> = ({ record }) => {
   const hasRename = record.newName && record.originalName !== record.newName;
   const hasMove = record.newPath;
 
-  // Helper function to find action logs and get timestamps
-  const getActionTimestamp = (actionContains: string): string | null => {
-    const found = Object.entries(record.logs).find(([actionKey]) =>
-      actionKey.includes(actionContains)
-    );
-    return found ? (found[1]).timestamp : null;
-  };
+  const formatTimestamp = (ts: string | null): string =>
+    ts ? window.moment(ts).format("HH:mm:ss") : "";
 
-  // Format timestamp using moment
-  const formatTimestamp = (ts: string | null): string => {
-    return ts ? window.moment(ts).format("HH:mm:ss") : "";
-  };
+  // Extraction also counts as done when it is turned off, so check the setting
+  const mediaKind = getMediaKind(record);
+  const extractedAt = getStepDoneAt(record, Action.EXTRACT);
+  const hasTranscribedAudio =
+    mediaKind === "audio" &&
+    !!extractedAt &&
+    plugin.settings.enableAudioTranscription;
+  const hasProcessedImage =
+    mediaKind === "image" &&
+    !!extractedAt &&
+    plugin.settings.enableImageDescription;
 
-  // Get file extension
-  const fileExtension =
-    record.originalName.split(".").pop()?.toLowerCase() || "";
+  const youtubeTimestamp = getStepDoneAt(record, Action.FETCH_YOUTUBE);
+  const hasYouTubeTranscript = !!youtubeTimestamp;
 
-  // Check for specific actions in the logs
-  const hasTranscribedAudio = Object.keys(record.logs).some(
-    action =>
-      action.includes("EXTRACT_DONE") &&
-      VALID_AUDIO_EXTENSIONS.some(ext => fileExtension === ext)
-  );
-
-  const audioTimestamp = hasTranscribedAudio
-    ? getActionTimestamp("EXTRACT_DONE")
-    : null;
-
-  const hasProcessedImage = Object.keys(record.logs).some(
-    action =>
-      action.includes("EXTRACT_DONE") &&
-      VALID_IMAGE_EXTENSIONS.some(ext => fileExtension === ext)
-  );
-
-  const imageTimestamp = hasProcessedImage
-    ? getActionTimestamp("EXTRACT_DONE")
-    : null;
-
-  const hasYouTubeTranscript = Object.keys(record.logs).some(action =>
-    action.includes("FETCH_YOUTUBE")
-  );
-
-  const youtubeTimestamp = hasYouTubeTranscript
-    ? getActionTimestamp("FETCH_YOUTUBE_DONE")
-    : null;
-
-  const hasFormatted =
-    record.formatted ||
-    Object.keys(record.logs).some(action => action.includes("FORMATTING_DONE"));
-
-  const formattingTimestamp = hasFormatted
-    ? getActionTimestamp("FORMATTING_DONE")
-    : null;
+  const hasFormatted = record.formatted;
 
   if (
     !hasRename &&
@@ -145,9 +109,9 @@ const EssentialInfoDisplay: React.FC<{ record: FileRecord }> = ({ record }) => {
   }
 
   return (
-    <div className="space-y-2">
+    <div className={tw("space-y-1 text-xs")}>
       {hasRename && (
-        <div className="text-sm">
+        <div>
           Renamed as{" "}
           <span
             className="text-[--text-accent] cursor-pointer hover:underline"
@@ -169,14 +133,14 @@ const EssentialInfoDisplay: React.FC<{ record: FileRecord }> = ({ record }) => {
           >
             {record.newName}
           </span>{" "}
-          <span className="text-[--text-muted] text-xs">
-            {formatTimestamp(getActionTimestamp("RENAME_DONE"))}
+          <span className="text-[--text-faint] tabular-nums">
+            {formatTimestamp(getStepDoneAt(record, Action.RENAME))}
           </span>
         </div>
       )}
 
       {hasMove && (
-        <div className="text-sm">
+        <div>
           Moved to{" "}
           <span
             className="text-[--text-accent] cursor-pointer hover:underline"
@@ -202,32 +166,32 @@ const EssentialInfoDisplay: React.FC<{ record: FileRecord }> = ({ record }) => {
           >
             {record.newPath}
           </span>{" "}
-          <span className="text-[--text-muted] text-xs">
-            {formatTimestamp(getActionTimestamp("MOVING_DONE"))}
+          <span className="text-[--text-faint] tabular-nums">
+            {formatTimestamp(getStepDoneAt(record, Action.MOVING))}
           </span>
         </div>
       )}
 
       {hasTranscribedAudio && (
-        <div className="text-sm">
+        <div>
           Transcribed audio{" "}
-          <span className="text-[--text-muted] text-xs">
-            {formatTimestamp(audioTimestamp)}
+          <span className="text-[--text-faint] tabular-nums">
+            {formatTimestamp(extractedAt)}
           </span>
         </div>
       )}
 
       {hasProcessedImage && (
-        <div className="text-sm">
+        <div>
           Processed image{" "}
-          <span className="text-[--text-muted] text-xs">
-            {formatTimestamp(imageTimestamp)}
+          <span className="text-[--text-faint] tabular-nums">
+            {formatTimestamp(extractedAt)}
           </span>
         </div>
       )}
 
       {hasFormatted && (
-        <div className="text-sm">
+        <div>
           Note formatted as{" "}
           <span
             className="text-[--text-accent] cursor-pointer hover:underline"
@@ -250,20 +214,20 @@ const EssentialInfoDisplay: React.FC<{ record: FileRecord }> = ({ record }) => {
           >
             {record.classification || "document"}
           </span>{" "}
-          <span className="text-[--text-muted] text-xs">
-            {formatTimestamp(formattingTimestamp)}
+          <span className="text-[--text-faint] tabular-nums">
+            {formatTimestamp(getStepDoneAt(record, Action.FORMATTING))}
           </span>
         </div>
       )}
 
       {record.tags.length > 0 && (
-        <div className="text-sm">Added tags: {record.tags.join(", ")}</div>
+        <div>Added tags: {record.tags.join(", ")}</div>
       )}
 
       {hasYouTubeTranscript && (
-        <div className="text-sm">
+        <div>
           Extracted YouTube transcript{" "}
-          <span className="text-[--text-muted] text-xs">
+          <span className="text-[--text-faint] tabular-nums">
             {formatTimestamp(youtubeTimestamp)}
           </span>
         </div>
@@ -301,6 +265,7 @@ function getQueuePosition(record: FileRecord): { position: number; total: number
 function FileCard({ record }: { record: FileRecord }) {
   const plugin = usePlugin();
   const [isExpanded, setIsExpanded] = React.useState(false);
+  const [, redraw] = React.useReducer((n: number) => n + 1, 0);
   const errorSummary = getErrorSummary(record);
   const queuePosition = getQueuePosition(record);
 
@@ -352,7 +317,7 @@ function FileCard({ record }: { record: FileRecord }) {
                 }
               }}
             >
-              <StatusBadge status={record.status} />
+              <StatusBadge status={record.undone ? "undone" : record.status} />
               <FileNameDisplay record={record} />
               {queuePosition && (
                 <span className="text-[--text-muted] text-xs">
@@ -364,6 +329,12 @@ function FileCard({ record }: { record: FileRecord }) {
                   • {errorSummary}
                 </span>
               )}
+              {/* While it can be processed again, the button says it */}
+              {record.undone && !record.undonePath && (
+                <span className="text-[--text-faint] text-xs flex-shrink-0">
+                  undone
+                </span>
+              )}
               {record.dismissed && (
                 <span className="text-[--text-faint] text-xs flex-shrink-0">
                   dismissed
@@ -371,21 +342,23 @@ function FileCard({ record }: { record: FileRecord }) {
               )}
             </div>
           </div>
-          <UndoButton record={record} plugin={plugin} />
+          <UndoButton record={record} plugin={plugin} onChange={redraw} />
         </div>
 
         {/* Essential info - only when expanded */}
         {isExpanded && (
-          <div className="mt-2 space-y-2">
+          <div
+            // Lines up with the file name; clicks in here do not fold the row
+            className={tw("mt-2 pl-6 space-y-3 cursor-default")}
+            onClick={e => e.stopPropagation()}
+          >
             <EssentialInfoDisplay record={record} />
 
             {/* Processing Timeline */}
             {(record.status === "processing" ||
               record.status === "completed" ||
               record.status === "error") && (
-              <div className="mt-4 -mx-3 px-3">
-                <ProcessingTimeline record={record} />
-              </div>
+              <ProcessingTimeline record={record} />
             )}
           </div>
         )}
@@ -394,114 +367,83 @@ function FileCard({ record }: { record: FileRecord }) {
   );
 }
 
-// Status badge component
-const StatusBadge: React.FC<{ status: FileStatus }> = ({ status }) => {
-  const getStatusColor = () => {
-    switch (status) {
-      case "completed":
-        return "bg-[--text-success]";
-      case "error":
-        return "bg-[--text-error]";
-      case "processing":
-        return "bg-[--text-accent]";
-      default:
-        return "bg-[--text-muted]";
-    }
-  };
-
-  return (
-    <span className="inline-flex items-center">
-      <span className="sr-only">{status}</span>
-      <span
-        className={`w-2 h-2 rounded-full ${getStatusColor()}`}
-        aria-hidden="true"
-      />
-    </span>
-  );
+const getStatusColor = (status: FileStatus | "undone"): string => {
+  switch (status) {
+    case "completed":
+      return "bg-[--text-success]";
+    case "error":
+      return "bg-[--text-error]";
+    case "processing":
+      return "bg-[--text-accent]";
+    default:
+      return "bg-[--text-muted]";
+  }
 };
 
-// Analytics component
+// Status badge component
+const StatusBadge: React.FC<{ status: FileStatus | "undone" }> = ({ status }) => (
+  <span className="inline-flex items-center">
+    <span className="sr-only">{status}</span>
+    <span
+      className={tw("w-2 h-2 rounded-full", getStatusColor(status))}
+      aria-hidden="true"
+    />
+  </span>
+);
+
+const SUMMARY_STATUSES: FileStatus[] = [
+  "queued",
+  "processing",
+  "completed",
+  "error",
+  "bypassed",
+];
+
+// One line of counts. The dots match the ones in the file list below, and
+// statuses with nothing in them fade back.
 const InboxAnalytics: React.FC<{
   analytics: ReturnType<typeof Inbox.prototype.getAnalytics>;
-}> = ({ analytics }) => {
-  const { byStatus } = analytics;
-
-  // Split statuses into main flow and exceptions
-  const mainFlow: Array<{
-    status: FileStatus;
-    icon: React.ReactNode;
-  }> = [
-    { status: "queued", icon: <Clock className="w-4 h-4" /> },
-    { status: "processing", icon: <Play className="w-4 h-4" /> },
-    { status: "completed", icon: <Check className="w-4 h-4" /> },
-  ];
-
-  const exceptions: Array<{
-    status: FileStatus;
-    icon: React.ReactNode;
-  }> = [
-    { status: "error", icon: <AlertCircle className="w-4 h-4" /> },
-    { status: "bypassed", icon: <Ban className="w-4 h-4" /> },
-  ];
-
-  const StatusBox = ({
-    status,
-    icon,
-  }: {
-    status: FileStatus;
-    icon: React.ReactNode;
-  }) => (
-    <div
-      key={status}
-      className="bg-[--background-primary] p-4 rounded text-center flex flex-col items-center"
-    >
-      <div className="text-sm capitalize">{status}</div>
-      <div className="font-semibold">{byStatus[status] || 0}</div>
-      <div className="mt-1 text-[--text-muted]">{icon}</div>
-    </div>
-  );
-
-  return (
-    <div className="bg-[--background-secondary] ">
-      <div className="space-y-2">
-        {/* Main flow row */}
-        <div className="grid grid-cols-3 gap-2">
-          {mainFlow.map(({ status, icon }) => (
-            <StatusBox key={status} status={status} icon={icon} />
-          ))}
+}> = ({ analytics }) => (
+  <div className={tw("flex flex-wrap gap-x-4 gap-y-1 px-3 py-2 text-xs")}>
+    {SUMMARY_STATUSES.map(status => {
+      const count = analytics.byStatus[status] || 0;
+      return (
+        <div
+          key={status}
+          className={tw("flex items-center gap-1.5 whitespace-nowrap")}
+        >
+          <span
+            className={tw(
+              "w-2 h-2 rounded-full",
+              count > 0
+                ? getStatusColor(status)
+                : "bg-[--background-modifier-border]"
+            )}
+            aria-hidden="true"
+          />
+          <span className={tw("capitalize text-[--text-muted]")}>{status}</span>
+          <span
+            className={tw(
+              "tabular-nums",
+              count > 0
+                ? "font-semibold text-[--text-normal]"
+                : "text-[--text-muted]"
+            )}
+          >
+            {count}
+          </span>
         </div>
-
-        {/* Exceptions row */}
-        <div className="grid grid-cols-2 gap-2">
-          {exceptions.map(({ status, icon }) => (
-            <StatusBox key={status} status={status} icon={icon} />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// Update types
-type DateRange =
-  | "today"
-  | "yesterday"
-  | "last7days"
-  | "last30days"
-  | "all"
-  | "custom";
-
-interface DateFilter {
-  range: DateRange;
-  startDate: string;
-  endDate: string;
-}
+      );
+    })}
+  </div>
+);
 
 // Enhanced date filter component
 const DateFilterSelect: React.FC<{
   value: DateFilter;
   onChange: (filter: DateFilter) => void;
-}> = ({ value, onChange }) => {
+  today: string;
+}> = ({ value, onChange, today }) => {
   const ranges: Array<{ value: DateRange; label: string }> = [
     { value: "today", label: "Today" },
     { value: "yesterday", label: "Yesterday" },
@@ -511,87 +453,38 @@ const DateFilterSelect: React.FC<{
     { value: "all", label: "All time" },
   ];
 
-  const getDateRange = (
-    range: DateRange,
-    customDate?: string
-  ): { startDate: string; endDate: string } => {
-    let end = window.moment().endOf("day");
-    let start = window.moment().startOf("day");
-
-    switch (range) {
-      case "today":
-        break;
-      case "yesterday":
-        start = start.subtract(1, "day");
-        end.subtract(1, "day");
-        break;
-      case "last7days":
-        start = start.subtract(6, "days");
-        break;
-      case "last30days":
-        start = start.subtract(29, "days");
-        break;
-      case "custom":
-        if (customDate) {
-          start = window.moment(customDate).startOf("day");
-          end = window.moment(customDate).endOf("day");
-        }
-        break;
-      case "all":
-        start = window.moment(0);
-        break;
-    }
-
-    return {
-      startDate: start.format("YYYY-MM-DD"),
-      endDate: end.format("YYYY-MM-DD"),
-    };
-  };
-
-  const handleRangeChange = (range: DateRange) => {
-    const dates = getDateRange(range);
-    onChange({
-      range,
-      ...dates,
-    });
-  };
-
-  const handleDateChange = (date: string) => {
-    const dates = getDateRange("custom", date);
-    onChange({
-      range: "custom",
-      ...dates,
-    });
-  };
-
   return (
-    <div className="flex items-center gap-2">
-      <div className="relative flex items-center gap-2">
-        <Calendar className="w-4 h-4 text-[--text-muted]" />
-        <select
-          value={value.range}
-          onChange={e => handleRangeChange(e.target.value as DateRange)}
-          className="pl-2 pr-8 h-min py-2 bg-[--background-secondary] rounded-l border border-[--background-modifier-border] text-sm appearance-none"
-        >
-          {ranges.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </div>
+    <>
+      <select
+        value={value.range}
+        onChange={e => {
+          const range = e.target.value as DateRange;
+          // A picked date stays put; only the named ranges follow today
+          onChange(range === "custom" ? { range, customDate: today } : { range });
+        }}
+        className="dropdown"
+        aria-label="Filter by date"
+      >
+        {ranges.map(({ value, label }) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </select>
 
       {/* Calendar picker - only shown when 'custom' is selected */}
       {value.range === "custom" && (
         <input
           type="date"
-          value={value.startDate}
-          onChange={e => handleDateChange(e.target.value)}
-          className="py-2 pl-6 pr-2 bg-[--background-secondary] rounded-r border border-[--background-modifier-border] text-sm w-min"
-          max={window.moment().format("YYYY-MM-DD")}
+          value={value.customDate ?? today}
+          onChange={e =>
+            onChange({ range: "custom", customDate: e.target.value })
+          }
+          max={today}
+          aria-label="Date"
         />
       )}
-    </div>
+    </>
   );
 };
 
@@ -602,6 +495,7 @@ interface SearchBarProps {
   onDateFilter: (filter: DateFilter) => void;
   selectedStatus: FileStatus | "";
   dateFilter: DateFilter;
+  today: string;
 }
 
 // Update SearchBar component
@@ -611,6 +505,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
   onDateFilter,
   selectedStatus,
   dateFilter,
+  today,
 }) => {
   const [searchQuery, setSearchQuery] = React.useState("");
 
@@ -630,38 +525,40 @@ const SearchBar: React.FC<SearchBarProps> = ({
   ];
 
   return (
-    <div className="bg-[--background-primary] p-4 border border-[--background-modifier-border] space-y-3">
-      {/* Search input row */}
-      <div className="pl-10 relative flex-1">
-        <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-[--text-muted]" />
+    <div className={tw("space-y-2")}>
+      <div className={tw("flex items-center gap-2")}>
+        <Search className={tw("w-4 h-4 flex-shrink-0 text-[--text-muted]")} />
         <input
           type="text"
           placeholder="Search files, tags, or actions..."
+          aria-label="Search files, tags, or actions"
           value={searchQuery}
           onChange={handleSearchChange}
-          className="w-full pl-10 pr-4 h-min py-2 bg-[--background-secondary] rounded border border-[--background-modifier-border] text-sm"
+          className={tw("flex-1 min-w-0")}
         />
       </div>
 
-      {/* Filters row */}
-      <div className="flex items-center gap-3">
-        <div className="relative w-[200px]">
-          <Filter className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-[--text-muted]" />
-          <select
-            value={selectedStatus}
-            onChange={e => onStatusFilter(e.target.value as FileStatus | "")}
-            className="w-full pl-9 pr-4 h-min py-2 bg-[--background-secondary] rounded border border-[--background-modifier-border] text-sm appearance-none"
-          >
-            {statuses.map(status => (
-              <option key={status} value={status}>
-                {status
-                  ? status.charAt(0).toUpperCase() + status.slice(1)
-                  : "All Status"}
-              </option>
-            ))}
-          </select>
-        </div>
-        <DateFilterSelect value={dateFilter} onChange={onDateFilter} />
+      {/* "dropdown" is Obsidian's own select style, arrow included */}
+      <div className={tw("flex flex-wrap items-center gap-2")}>
+        <select
+          value={selectedStatus}
+          onChange={e => onStatusFilter(e.target.value as FileStatus | "")}
+          className="dropdown"
+          aria-label="Filter by status"
+        >
+          {statuses.map(status => (
+            <option key={status} value={status}>
+              {status
+                ? status.charAt(0).toUpperCase() + status.slice(1)
+                : "All statuses"}
+            </option>
+          ))}
+        </select>
+        <DateFilterSelect
+          value={dateFilter}
+          onChange={onDateFilter}
+          today={today}
+        />
       </div>
     </div>
   );
@@ -680,9 +577,13 @@ export const InboxLogs: React.FC = () => {
   const [statusFilter, setStatusFilter] = React.useState<FileStatus | "">("");
   const [dateFilter, setDateFilter] = React.useState<DateFilter>({
     range: "today",
-    startDate: window.moment().format("YYYY-MM-DD"),
-    endDate: window.moment().format("YYYY-MM-DD"),
   });
+  // Refreshed by the poll below, so "Today" rolls over at midnight
+  const [today, setToday] = React.useState(getToday);
+  const dateRange = React.useMemo(
+    () => resolveDateRange(dateFilter, today),
+    [dateFilter, today]
+  );
 
   // Memoize filterRecords to prevent recreation on every render
   const filterRecords = React.useCallback(
@@ -701,15 +602,17 @@ export const InboxLogs: React.FC = () => {
               record.classification?.toLowerCase().includes(term)
           );
 
-        const matchesStatus = !statusFilter || record.status === statusFilter;
+        // Undone runs are not counted as completed, so do not list them as such
+        const matchesStatus =
+          !statusFilter || (record.status === statusFilter && !record.undone);
 
         const matchesDate =
-          dateFilter.range === "all" ||
+          !dateRange ||
           Object.values(record.logs).some(log => {
             const logDate = window.moment(log.timestamp);
             return logDate.isBetween(
-              window.moment(dateFilter.startDate).startOf("day"),
-              window.moment(dateFilter.endDate).endOf("day"),
+              window.moment(dateRange.startDate).startOf("day"),
+              window.moment(dateRange.endDate).endOf("day"),
               "day",
               "[]"
             );
@@ -718,13 +621,7 @@ export const InboxLogs: React.FC = () => {
         return matchesSearch && matchesStatus && matchesDate;
       });
     },
-    [
-      searchQuery,
-      statusFilter,
-      dateFilter.range,
-      dateFilter.startDate,
-      dateFilter.endDate,
-    ]
+    [searchQuery, statusFilter, dateRange]
   );
 
   // Add a function to check if records have changed
@@ -755,6 +652,8 @@ export const InboxLogs: React.FC = () => {
   // Fetch data periodically
   React.useEffect(() => {
     const fetchData = () => {
+      setToday(getToday());
+
       const newFiles = plugin.inbox.getAllFiles();
       const newAnalytics = plugin.inbox.getAnalytics();
 
@@ -808,19 +707,20 @@ export const InboxLogs: React.FC = () => {
           onDateFilter={handleDateFilter}
           selectedStatus={statusFilter}
           dateFilter={dateFilter}
+          today={today}
         />
       </div>
 
       {/* Date indicator - minimal */}
-      {dateFilter.range !== "all" && (
+      {dateRange && (
         <div className="text-xs text-[--text-muted] px-3 py-1 border-b border-[--background-modifier-border]">
           {dateFilter.range === "custom" ? (
-            <>{window.moment(dateFilter.startDate).format("MMM D, YYYY")}</>
+            <>{window.moment(dateRange.startDate).format("MMM D, YYYY")}</>
           ) : (
             <>
-              {window.moment(dateFilter.startDate).format("MMM D")}
-              {dateFilter.startDate !== dateFilter.endDate &&
-                ` - ${window.moment(dateFilter.endDate).format("MMM D")}`}
+              {window.moment(dateRange.startDate).format("MMM D")}
+              {dateRange.startDate !== dateRange.endDate &&
+                ` - ${window.moment(dateRange.endDate).format("MMM D")}`}
             </>
           )}
         </div>

@@ -176,6 +176,22 @@ describe("RecordManager dismissal", () => {
   });
 });
 
+describe("RecordManager attachment path", () => {
+  it("survives a restart, so Retry can still find the media file", async () => {
+    const files = { [RECORD_PATH]: seed([{ id: "aaa" }]) };
+    const first = freshManager(files);
+    await settle();
+    first.setAttachmentPath("aaa", "Attachments/talk.m4a");
+
+    jest.advanceTimersByTime(1000);
+    await settle();
+
+    const second = freshManager(files);
+    await settle();
+    expect(second.getRecord("aaa")?.attachmentPath).toBe("Attachments/talk.m4a");
+  });
+});
+
 describe("RecordManager pruning on load", () => {
   it("drops stale terminal records and rewrites the file", async () => {
     const stale = {

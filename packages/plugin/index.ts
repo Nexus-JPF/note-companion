@@ -60,6 +60,7 @@ import {
   VALID_MEDIA_EXTENSIONS,
 } from "./constants";
 import { initializeInboxQueue, Inbox } from "./inbox";
+import { RecordManager } from "./inbox/services/record-manager";
 import { migrateInboxNotificationLevel } from "./inbox/notification-level";
 import { migrateUseInbox } from "./inbox/use-inbox-migration";
 import { migrateImageOcrSettings } from "./inbox/migrate-image-instructions";
@@ -328,7 +329,9 @@ export default class FileOrganizer extends Plugin {
     Vault.recurseChildren(folder, file => {
       if (file instanceof TFile) files.push(file);
     });
-    return files;
+    // Undone notes are not waiting for a key; they stay put with one too
+    const recordManager = RecordManager.getInstance(this.app);
+    return files.filter(file => !recordManager.isHeldAfterUndo(file.path));
   }
 
   /** Call before a server request: without a key it notifies once and throws instead of sending. */
@@ -1519,8 +1522,19 @@ export default class FileOrganizer extends Plugin {
     );
     return pendingFiles;
   }
-  async processBacklog() {
-    const pendingFiles = await this.getBacklog();
+  /**
+   * Queues every file in the inbox folder. Notes the user undid are left alone,
+   * unless they asked for the whole inbox to be processed (`includeUndone`).
+   */
+  async processBacklog({ includeUndone = false } = {}) {
+    const recordManager = RecordManager.getInstance(this.app);
+    // The records say which notes were undone, so wait for them at startup
+    await recordManager.loaded;
+    const backlog = await this.getBacklog();
+    if (includeUndone) {
+      backlog.forEach(file => recordManager.releaseUndoHold(file.path));
+    }
+    const pendingFiles = Inbox.getInstance().withoutUndone(backlog);
     if (pendingFiles.length > 0 && this.isApiKeyMissing()) {
       // enqueueFiles holds the files and shows the sign-in notice
       Inbox.getInstance().enqueueFiles(pendingFiles);
@@ -1979,7 +1993,7 @@ export default class FileOrganizer extends Plugin {
       id: "process-inbox-now",
       name: "Process inbox now",
       callback: async () => {
-        await this.processBacklog();
+        await this.processBacklog({ includeUndone: true });
       },
     });
 

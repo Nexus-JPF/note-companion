@@ -14,7 +14,6 @@ import {
 import { safeMove } from "../../../fileUtils";
 import { tw } from "../../../lib/utils";
 import { RotateCcw, AlertCircle, X } from "lucide-react";
-import { Button } from "../../../components/ui/button";
 import FileOrganizer from "../../../index";
 
 // Status badge component (reused from inbox-logs.tsx pattern)
@@ -105,7 +104,7 @@ const IssueCard: React.FC<{
   };
 
   return (
-    <div className="border-b border-[--background-modifier-border] p-2 hover:bg-[--background-modifier-hover]">
+    <div className="border-b border-[--background-modifier-border] px-3 py-2 hover:bg-[--background-modifier-hover]">
       <div className="flex items-center justify-between gap-2">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
@@ -124,17 +123,15 @@ const IssueCard: React.FC<{
           )}
         </div>
         <div className="flex items-center gap-1 flex-shrink-0">
-          <Button
+          <button
             onClick={() => { void handleRetry(); }}
             disabled={isRetrying}
-            size="sm"
-            variant="outline"
-            className={tw("flex items-center gap-1 text-xs")}
+            className="nc-quiet-button"
             title="Retry processing this file"
           >
             <RotateCcw className={tw(`w-3 h-3 ${isRetrying ? "animate-spin" : ""}`)} />
             {isRetrying ? "Retrying..." : "Retry"}
-          </Button>
+          </button>
           <button
             onClick={() => onDismiss(record)}
             className="clickable-icon"
@@ -408,23 +405,23 @@ export const RecentIssuesPanel: React.FC<{ plugin: FileOrganizer }> = ({ plugin 
   return (
     <div className="border-b border-[--background-modifier-border]">
       <div className="px-3 py-2 bg-[--background-secondary]">
-        <div className="flex items-center justify-between gap-2 mb-2">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <AlertCircle className="w-4 h-4 text-[--text-error] flex-shrink-0" />
-            <h3 className="text-sm font-semibold text-[--text-normal] truncate">
+            <h3 className="m-0 text-sm font-semibold text-[--text-normal] truncate">
               Recent Issues ({issues.length})
             </h3>
           </div>
           <button
             onClick={handleClearAll}
-            className="text-xs text-[--text-muted] hover:text-[--text-normal] flex-shrink-0"
+            className="nc-quiet-button"
             aria-label="Clear all issues"
             title="Dismiss every issue listed here (keeps them in the processing log)"
           >
             Clear all
           </button>
         </div>
-        <div className="text-xs text-[--text-muted] mb-2">
+        <div className="text-xs text-[--text-muted]">
           Files that failed processing or were bypassed
         </div>
       </div>

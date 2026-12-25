@@ -262,6 +262,34 @@ button.nc-link-button.is-muted:not(.clickable-icon) {
   font-size: var(--font-ui-small);
 }
 
+/* A small text button for actions repeated on list rows: no box until hovered.
+   The :not() makes it outrank Obsidian's default grey button style. */
+button.nc-quiet-button:not(.clickable-icon) {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--size-4-1);
+  height: auto;
+  padding: var(--size-4-1) var(--size-4-2);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-s);
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+button.nc-quiet-button:not(.clickable-icon):hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+button.nc-quiet-button:not(.clickable-icon):focus-visible {
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+button.nc-quiet-button:not(.clickable-icon):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* Custom styles that might still be needed */
 
 /* Obsidian-specific styles */
