@@ -1,101 +1,113 @@
 ---
-title: 'Best AI Note-Taking Plugin for Obsidian: What to Look For'
+title: 'What to Look For in an Obsidian AI Plugin'
+headline: 'What to Look For in an Obsidian AI Plugin: A Criteria Checklist'
 slug: 'key-features-to-consider-in-an-ai-note-taking-plugin-for-obsidian'
 date: '2026-03-07'
+updated: '2026-12-26'
 category: 'Guides'
 tags: ['obsidian', 'ai', 'note-taking', 'knowledge-management', 'productivity']
-excerpt: 'Discover essential features to evaluate when choosing an AI note-taking plugin for Obsidian to enhance your workflow and knowledge management.'
+excerpt: 'A checklist for choosing an Obsidian AI plugin: the job you need, where the AI runs, how much control you keep, and what it changes without asking.'
+image: '/blog/images/key-features-to-consider-in-an-ai-note-taking-plugin-for-obsidian.webp'
+faq:
+  - question: 'What should I look for in an Obsidian AI plugin?'
+    answer: >-
+      Start with the job you want done: chatting with your vault, finding related notes, generating text, or keeping notes organized. Then check where the AI runs (a cloud provider, a local model, or your own backend), how much control you keep over what it changes, whether it works on your devices, and whether it fits the tags, folders and templates you already use.
+  - question: 'Does Obsidian have built-in AI?'
+    answer: >-
+      Not inside the app. Obsidian does not ship a general AI assistant for chatting with or writing across your vault. AI inside the vault comes from community plugins, so the choice is which plugin fits the job you need.
+  - question: 'How do I know if an Obsidian AI plugin keeps my notes private?'
+    answer: >-
+      Find out where your notes are sent. A plugin may send text or audio to a cloud provider, run a model on your computer, or send requests to a backend you host yourself. Read the plugin's privacy details, and check the active provider in its settings, because a plugin that supports local models can still use a cloud provider if one is selected.
+  - question: 'Should an AI plugin change my notes automatically?'
+    answer: >-
+      It depends on the job. Automatic changes suit an inbox, where you drop files and review the results later. For notes you are working on, suggestions that wait for your click are safer. Either way, check what the plugin writes, such as tags, file names, folders or properties, and whether it asks before writing.
+  - question: 'Can one Obsidian AI plugin do everything?'
+    answer: >-
+      Usually not, and it does not need to. Plugins tend to be strong at one job, such as vault chat, related notes, prompt templates, or filing and transcription. Many people run two plugins side by side, one per job.
 ---
 
-## Introduction
+There is no single best AI plugin for Obsidian, because AI plugins do different jobs. One chats with your vault, another finds related notes, and another files and tags what you capture. The useful question is not "which plugin is best" but "what should I look for, given the job I need done?"
 
-The rise of AI-powered tools has transformed the way we capture, organize, and retrieve information. For Obsidian users building a [second brain in Obsidian](/blog/how-to-automate-your-second-brain), integrating the right AI note-taking plugin can dramatically improve productivity and knowledge management. But with many options available, knowing what to look for can be tricky. Start with [why supporting multiple AI providers matters for Obsidian users](/blog/why-supporting-multiple-ai-providers-matters-for-obsidian-users) if flexibility is important to you.
+This guide is a criteria checklist. It covers the job, where the AI runs, how much control you keep, and how the plugin fits your vault. If you already know your criteria and want named plugins compared by job, see [the best AI plugins for Obsidian in 2026](/blog/best-ai-plugins-for-obsidian).
 
-## Understanding Your Note-Taking Needs
+**Short answer:** To choose an Obsidian AI plugin, first name the job you want done: vault chat, related notes, writing help, or organizing and transcribing notes. Then check where the AI runs, how much control you keep over changes to your notes, whether it works on the devices you use, and whether it fits your existing tags, folders and templates. Try it on a few real notes before you rely on it.
 
-Before diving into the technical features, it's essential to clarify your note-taking goals. Are you aiming to automate meeting summaries, generate ideas, extract key insights from long-form content, or ensure your knowledge base stays organized effortlessly? Your specific use cases will influence which AI capabilities are most valuable.
+## Step 1: What job do you want the AI to do?
 
-For example, if you frequently work with complex research papers, summarization and keyword extraction might be critical. Conversely, if you manage projects with numerous tasks, AI-assisted task generation and linking could be more beneficial.
+Write down the task that costs you the most time. Most AI plugin needs fall into one of these jobs:
 
-## Essential Features to Evaluate
+| Job | What you want | What to check |
+| --- | --- | --- |
+| Chat with your vault | Ask questions and get answers from your notes | How you point it at specific notes, folders or tags |
+| Find related notes | Rediscover notes you already wrote | Whether it runs locally and how it builds its index |
+| Write or rewrite text | Drafts, summaries, rewrites | Whether it works inline in the editor or in a chat panel |
+| Organize notes | Tags, file names, folders | Whether it suggests changes or applies them on its own |
+| Transcribe audio | Recordings, lectures, meetings become notes | Which formats it accepts and where audio is processed |
 
-When assessing AI note-taking plugins for Obsidian, consider these core features:
+If you are unsure whether you want AI in a chat panel or inline in the note, read [inline AI vs chat panel in Obsidian](/blog/boost-obsidian-productivity-inline-vs-chat-panel).
 
-### 1. Context-Aware Suggestions
+## Step 2: Where does the AI run?
 
-The AI should understand the context of your notes to provide relevant suggestions. This means it can analyze surrounding text to offer appropriate next steps, such as completing sentences, suggesting tags, or recommending links to related notes. Context awareness reduces friction and keeps your workflow smooth.
+A plugin either sends your text to a cloud provider, runs a model on your computer, or sends requests to a backend you host. That choice affects privacy, cost and setup.
 
-### 2. Summarization and Content Condensation
+- **Cloud provider:** usually the easiest setup and often strong models, but your notes leave your computer.
+- **Local model:** keeps processing on your machine, but needs a capable computer and some setup.
+- **Self-hosted backend:** you run the backend and choose the providers, which takes more setup.
 
-Long notes or imported content can be overwhelming. An AI that can summarize text into concise, digestible snippets helps you get to the essence quickly. Look for plugins that allow customizable summary lengths or formats, so you can tailor them to your needs.
+Ask three questions:
 
-### 3. Intelligent Linking and Knowledge Graph Integration
+1. Does the plugin say where text and audio are sent?
+2. Can you choose the provider, including a local one?
+3. Which provider is active by default?
 
-One of Obsidian’s strengths is its backlinking system and knowledge graph visualization. AI plugins that suggest meaningful internal links or automatically create connections between notes can significantly enhance your knowledge web and discoverability.
+For a deeper comparison of the tradeoffs, see [choosing between cloud and self-hosted AI for your vault](/blog/choosing-between-cloud-and-self-hosted-ai-for-your-vault) and [why supporting multiple AI providers matters](/blog/why-supporting-multiple-ai-providers-matters-for-obsidian-users).
 
-### 4. Natural Language Querying and Search
+## Step 3: How much control do you keep?
 
-Some AI tools enable you to query your notes conversationally. Instead of manually searching keywords, you can ask questions or request information summaries. This can save time and uncover insights buried in your vault.
+AI should assist, not surprise you. Check what the plugin changes in your vault and whether it asks first.
 
-### 5. Customization and Control
+- **Suggestions versus automatic changes.** Suggestions that wait for your click are safer for notes you are working on. Automatic changes can be fine for an inbox you review later.
+- **What it writes.** Tags, file names, folders, properties and note content are different kinds of changes. Know which ones the plugin can make.
+- **Undo and review.** Can you see what changed and fix it easily?
 
-AI should assist, not dictate. Good plugins allow you to customize prompts, adjust AI behavior, or choose when and where AI suggestions appear. Control over data privacy and offline capabilities may also be important depending on your sensitivity to data security.
+Here is how Note Companion handles this, as one example. The Organizer suggests tags and a folder for the open note and applies nothing until you click. Title suggestions are off by default. The inbox, by contrast, tags, renames and files notes dropped into it while Inbox similar tags, Inbox auto-renaming and Automatically move files to recommended folders are on, and they are on by default. Vault chat's frontmatter tool sets or removes properties with no confirm click, so check the result. "Use similar tags in frontmatter" is off by default; when it is on, tags go to the `tags` property.
 
-### 6. Integration with Existing Workflows
+If tagging is your main concern, [AI tagging in Obsidian: when it helps and when it clutters](/blog/balancing-ai-tagging-obsidian-clarifies-versus-clutters) goes deeper.
 
-Check if the AI plugin supports your current note-taking style and Obsidian setup. Compatibility with popular community plugins, support for markdown syntax, and the ability to work with your existing tags and templates ensure a seamless experience.
+## Step 4: Does it fit your vault and devices?
 
-## Real-World Example: Research Paper Workflow
+- **Your structure.** Does it work with the tags, folders and templates you already use, or does it push you into its own system?
+- **Your devices.** Some plugins are desktop only. The Note Companion plugin, for example, is desktop only. If you capture notes on your phone, check how they reach your desktop vault.
+- **Your file types.** If you work with recordings, PDFs or web clippings, check which of those the plugin handles.
 
-Imagine you are a graduate student using Obsidian to manage research papers. You import PDFs and take notes on key findings. An AI plugin with the following features would be invaluable:
+## Step 5: What does it not do?
 
-- **Summarization:** The AI condenses long abstracts or sections into bullet points.
-- **Context-aware linking:** It suggests links between concepts mentioned in different papers.
-- **Keyword extraction:** Automatically tags notes with relevant keywords for easier retrieval.
-- **Natural language queries:** Enables asking questions like "What are the main conclusions about X in my notes?" and gets instant answers.
+Every plugin has limits, and knowing them prevents disappointment. Read the plugin's own docs and look for what it leaves out. For example, Note Companion does not suggest links between notes on its own, does not offer inline AI prompts in the editor, and does not merge duplicate notes by itself. If related-note discovery matters to you, you may want a plugin built for that job alongside it.
 
-This workflow saves hours of manual summarization and cross-referencing, allowing more focus on analysis and synthesis.
+## A checklist for choosing an Obsidian AI plugin
 
-## Checklist: Choosing Your AI Note-Taking Plugin
+- [ ] I named the main job I want done.
+- [ ] I know where the plugin sends my text and audio.
+- [ ] I know which provider is active by default, and whether I can change it.
+- [ ] I know what the plugin changes in my vault, and whether it asks first.
+- [ ] I checked whether it works on the devices I use.
+- [ ] I checked that it fits my tags, folders and templates.
+- [ ] I tried it on a few real notes and reviewed the results.
 
-- [ ] Does it provide context-aware suggestions?
-- [ ] Can it summarize and condense long-form content?
-- [ ] Does it integrate with Obsidian’s linking and tagging systems?
-- [ ] Are natural language queries supported?
-- [ ] Can you customize the AI’s behavior and prompts?
-- [ ] Is your data privacy respected?
-- [ ] Does it fit smoothly into your current workflow?
+## Common pitfalls to avoid
 
-## Common Pitfalls to Avoid
+### Choosing by feature count
 
-### Overreliance on AI
+A long feature list does not help if the plugin is weak at the one job you need. Match the plugin to the job first.
 
-While AI can accelerate note-taking, it’s important to maintain active engagement with your content. Don’t rely solely on AI summaries or connections without reviewing them critically.
+### Ignoring where data goes
 
-### Ignoring Data Privacy
+Some AI tools send notes to outside servers. If your notes contain sensitive information, check how data is handled and whether a local or self-hosted option exists.
 
-Some AI tools send data to external servers. If your notes contain sensitive information, verify how data is handled and whether local processing is supported.
+### Letting AI organize without review
 
-### Lack of Flexibility
+Automatic tagging, renaming and filing save time, but AI can guess wrong. Review the results, especially at first, and adjust the settings if the suggestions do not match how you think.
 
-Avoid plugins with rigid workflows that force you to adapt your note-taking style. Flexibility is key to long-term adoption.
+## Try it on real notes
 
-## Frequently Asked Questions
-
-### Q: Can AI note-taking plugins replace manual note-taking?
-
-AI tools are designed to assist and enhance your note-taking, not replace the critical thinking and personal insights you bring. They help automate routine tasks but should complement your active learning process.
-
-### Q: Will AI suggestions clutter my notes with irrelevant information?
-
-Good AI plugins offer customizable controls to filter suggestions. You can usually accept, edit, or reject AI inputs to maintain clarity and relevance.
-
-### Q: How can I ensure my data remains private when using AI plugins?
-
-Look for plugins that process data locally or have clear privacy policies. Avoid tools that transmit sensitive data without encryption or user consent.
-
-## Conclusion
-
-Choosing the right AI note-taking plugin for Obsidian depends on your unique needs and how you want to enhance your knowledge workflow. Prioritize features like context awareness, summarization, intelligent linking, and customization while being mindful of privacy and flexibility. See also [why vault-native AI outperforms generic chatbots for note-taking](/blog/why-vault-native-ai-outperforms-generic-chatbots-for-note-taking).
-
-If you want to bring this workflow into Obsidian, [Note Companion](https://accounts.notecompanion.ai/sign-up) is one option to explore.
+Pick the job that costs you the most time, choose one plugin built for it, and test it on a handful of real notes for a week. If that job is a messy inbox, recordings that never become notes, or notes you want tagged and filed, [try Note Companion](https://www.notecompanion.ai).
