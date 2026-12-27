@@ -300,6 +300,7 @@ message.parts // array of parts
 export async function POST(req: Request) {
   const result = streamText({
     model: openai('gpt-5.6-luna'),
+    providerOptions: { openai: { reasoningEffort: 'none' } }, // as the live chat route sends with tools
     messages: convertToModelMessages(messages),
     tools: { ... },
   });
@@ -318,6 +319,7 @@ const { messages, sendMessage, status } = useChat();
 // Automatic tool result handling
 const result = streamText({
   model: openai('gpt-5.6-luna'),
+  providerOptions: { openai: { reasoningEffort: 'none' } }, // as the live chat route sends with tools
   tools: {
     myTool: tool({
       description: "...",
@@ -1326,36 +1328,33 @@ function getToolIcon(toolName: string): React.ReactNode {
 
 ```typescript
 // packages/web/api/chat/route.ts
-import { openai } from "@ai-sdk/openai";
 import { streamText, tool, convertToModelMessages, UIMessage } from "ai";
 import { z } from "zod";
+import { getModelV5, getResponsesModelV5, openaiV5 } from "@/lib/models-v5";
+import { getChatResponsesProviderOptions } from "@/lib/chat/chat-openai-options";
 
 export const maxDuration = 30;
 
 export async function POST(req: Request) {
   const {
     messages,
-    model,
     newUnifiedContext,
     currentDatetime,
     enableSearchGrounding,
     deepSearch,
   }: {
     messages: UIMessage[];
-    model: string;
     newUnifiedContext: string;
     currentDatetime: string;
     enableSearchGrounding: boolean;
     deepSearch: boolean;
   } = await req.json();
 
-  // Select model based on search settings
-  const selectedModel = enableSearchGrounding
-    ? "gpt-5.6-terra"
-    : model;
-
+  // The server picks the model. Ignore the client's `model`: the plugin sends
+  // "gpt-4o-mini", which is only its label for "Cloud".
   const result = streamText({
-    model: openai(selectedModel),
+    model: enableSearchGrounding ? getResponsesModelV5() : getModelV5(),
+    providerOptions: getChatResponsesProviderOptions(),
     system: `Current context: ${newUnifiedContext}
 Current datetime: ${currentDatetime}`,
     messages: convertToModelMessages(messages),
@@ -1372,6 +1371,11 @@ Current datetime: ${currentDatetime}`,
         },
       }),
       // ... more tools
+      ...(enableSearchGrounding && {
+        web_search_preview: openaiV5.tools.webSearchPreview({
+          searchContextSize: deepSearch ? "medium" : "low",
+        }),
+      }),
     },
     maxSteps: 2, // Auto-execute up to 2 tool calls
   });

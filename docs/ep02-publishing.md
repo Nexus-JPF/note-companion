@@ -39,7 +39,7 @@ result, which is the specific outcome this gate exists to prevent.
   `inbox/migrate-image-instructions.ts` is present so existing users on the
   old default get rewritten on load.
 - **Web deploy -- the one thing left to confirm.** The server half (gpt-4o
-  via `getVisionModel()`, and the transcription prompt) goes live when master
+  at the time, via `getVisionModel()`, and the transcription prompt) goes live when master
   deploys to Vercel. The `note-companion` project had failing deploys earlier
   in this cycle, so check it rather than assuming the merge implies live.
   Without it the plugin sends a 2048px image to the old small model with the

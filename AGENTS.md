@@ -543,7 +543,7 @@ const tools = {
 **Using Tools with maxSteps:**
 ```typescript
 const { text, steps } = await generateText({
-  model: openai('gpt-5.6-luna'),
+  model: getModel(), // also sets the reasoning effort gpt-5.6 needs with tools
   tools,
   maxSteps: 5,
   prompt: 'Analyze this data and calculate results',
