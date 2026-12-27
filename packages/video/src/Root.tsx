@@ -7,6 +7,7 @@ import { FORMATS, FPS } from './tokens';
 import { ep01 } from './episodes/ep01-youtube-to-notes';
 import { ep02 } from './episodes/ep02-handwriting-to-notes';
 import { ep03 } from './episodes/ep03-voice-memo-to-notes';
+import { ep04 } from './episodes/ep04-pdf-to-notes';
 import type { EpisodeProps } from './types';
 
 /**
@@ -18,6 +19,7 @@ export const RemotionRoot: React.FC = () => {
   const duration = episodeDurationInFrames(ep01.footageDurationInSeconds, FPS);
   const duration2 = episodeDurationInFrames(ep02.footageDurationInSeconds, FPS);
   const duration3 = episodeDurationInFrames(ep03.footageDurationInSeconds, FPS);
+  const duration4 = episodeDurationInFrames(ep04.footageDurationInSeconds, FPS);
 
   return (
     <>
@@ -174,6 +176,24 @@ export const RemotionRoot: React.FC = () => {
         width={FORMATS.clip.width}
         height={FORMATS.clip.height}
         defaultProps={{ ...ep03, format: 'clip' } satisfies EpisodeProps}
+      />
+      <Composition
+        id="Episode4"
+        component={Episode}
+        durationInFrames={duration4}
+        fps={FPS}
+        width={FORMATS.episode.width}
+        height={FORMATS.episode.height}
+        defaultProps={{ ...ep04, format: 'episode' } satisfies EpisodeProps}
+      />
+      <Composition
+        id="Clip4"
+        component={Episode}
+        durationInFrames={duration4}
+        fps={FPS}
+        width={FORMATS.clip.width}
+        height={FORMATS.clip.height}
+        defaultProps={{ ...ep04, format: 'clip' } satisfies EpisodeProps}
       />
     </>
   );
