@@ -400,6 +400,8 @@ export class AssistantViewWrapper extends ItemView {
               initialTab={this.activeTab}
               onTabChange={setTab => {
                 this.setActiveTab = setTab;
+                // A tab asked for before the first render finished would be lost
+                setTab(this.activeTab);
               }}
             />
           </StyledContainer>
