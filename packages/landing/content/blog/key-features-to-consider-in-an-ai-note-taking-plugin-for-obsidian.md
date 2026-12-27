@@ -28,7 +28,7 @@ faq:
 
 There is no single best AI plugin for Obsidian, because AI plugins do different jobs. One chats with your vault, another finds related notes, and another files and tags what you capture. The useful question is not "which plugin is best" but "what should I look for, given the job I need done?"
 
-This guide is a criteria checklist. It covers the job, where the AI runs, how much control you keep, and how the plugin fits your vault. If you already know your criteria and want named plugins compared by job, see [the best AI plugins for Obsidian in 2026](/blog/best-ai-plugins-for-obsidian).
+This guide is a criteria checklist. It covers the job, where the AI runs, how much control you keep, and how the plugin fits your vault. If you already know your criteria and want named plugins compared by job, see [the best AI plugins for Obsidian in 2026](/blog/best-ai-plugins-for-obsidian). For a closer look at two of them, read [Note Companion vs Copilot for Obsidian](/blog/note-companion-vs-copilot-for-obsidian).
 
 **Short answer:** To choose an Obsidian AI plugin, first name the job you want done: vault chat, related notes, writing help, or organizing and transcribing notes. Then check where the AI runs, how much control you keep over changes to your notes, whether it works on the devices you use, and whether it fits your existing tags, folders and templates. Try it on a few real notes before you rely on it.
 
@@ -70,7 +70,7 @@ AI should assist, not surprise you. Check what the plugin changes in your vault 
 - **What it writes.** Tags, file names, folders, properties and note content are different kinds of changes. Know which ones the plugin can make.
 - **Undo and review.** Can you see what changed and fix it easily?
 
-Here is how Note Companion handles this, as one example. The Organizer suggests tags and a folder for the open note and applies nothing until you click. Title suggestions are off by default. The inbox, by contrast, tags, renames and files notes dropped into it while Inbox similar tags, Inbox auto-renaming and Automatically move files to recommended folders are on, and they are on by default. Vault chat's frontmatter tool sets or removes properties with no confirm click, so check the result. "Use similar tags in frontmatter" is off by default; when it is on, tags go to the `tags` property.
+Here is how Note Companion handles this, as one example. The Organizer suggests tags and a folder for the open note and applies nothing until you click. Title suggestions are off by default. The inbox, by contrast, tags, renames and files notes dropped into it while Inbox similar tags, Inbox auto-renaming and Automatically move files to recommended folders are on, and they are on by default. Vault chat runs some actions without a confirm click, such as creating notes, adding text or tags, changing properties and renaming a single note, so check the result. Moving, deleting and rewriting text wait for your click. "Use similar tags in frontmatter" is off by default; when it is on, tags go to the `tags` property.
 
 If tagging is your main concern, [AI tagging in Obsidian: when it helps and when it clutters](/blog/balancing-ai-tagging-obsidian-clarifies-versus-clutters) goes deeper.
 
