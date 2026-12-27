@@ -1,3 +1,6 @@
+const mockRequestUrl = jest.fn();
+jest.mock("obsidian", () => ({ requestUrl: mockRequestUrl }), { virtual: true });
+
 import { createHash } from "crypto";
 import {
   BrowserSignIn,
@@ -78,6 +81,19 @@ describe("exchangeCode", () => {
     await expect(exchangeCode("https://x.test", "c", "v", reply(502, null))).resolves.toEqual({
       ok: false,
       error: "Sign-in failed (HTTP 502)",
+    });
+  });
+
+  it("reads the server's message from a refused code instead of throwing", async () => {
+    // Like Obsidian: a 4xx throws unless the caller passes throw: false
+    mockRequestUrl.mockImplementation(async (request: { throw?: boolean }) => {
+      if (request.throw !== false) throw new Error("Request failed, status 400");
+      const json = { success: false, error: "This code has expired" };
+      return { status: 400, json, text: JSON.stringify(json), headers: {} };
+    });
+    await expect(exchangeCode("https://x.test", "c", "v")).resolves.toEqual({
+      ok: false,
+      error: "This code has expired",
     });
   });
 });

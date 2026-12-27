@@ -67,7 +67,7 @@ export default function PlanSelectionPage() {
       
       <div className="mt-8 pt-6 border-t border-slate-200">
         <p className="text-sm text-slate-500">
-          Already subscribed? <ManageSubscriptionLink className="text-blue-600 hover:underline">Manage or cancel your subscription</ManageSubscriptionLink>. All plans include our core features. Have questions? <a
+          Already subscribed? <ManageSubscriptionLink className="text-blue-600 hover:underline">Manage your subscription</ManageSubscriptionLink>. All plans include our core features. Have questions? <a
             href="mailto:info@notecompanion.ai"
             className="text-blue-600 hover:underline"
             onClick={(e) => {

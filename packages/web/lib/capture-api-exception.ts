@@ -49,6 +49,17 @@ function isAuthorizationError(error: unknown): boolean {
   return error instanceof Error && error.name === 'AuthorizationError';
 }
 
+/**
+ * OpenAI SDK errors carry the provider's HTTP status (401 revoked key, 429 out
+ * of credit). That is our failure, not a 4xx the route chose. Detected by the
+ * request id field the SDK always sets, so tests can mock `openai`.
+ */
+function isProviderError(error: unknown): boolean {
+  return (
+    error instanceof Error && ('request_id' in error || 'requestID' in error)
+  );
+}
+
 type CaptureOptions = {
   userId?: string;
   /** Whether the request carried a key. Set by the authorization layer. */
@@ -72,6 +83,7 @@ type CaptureOptions = {
  * - Authorization errors (authorization layer only): a plugin request with no
  *   key at all, which is a client bug since a signed-out plugin should not call
  *   the API, or an internal failure.
+ * - Provider (OpenAI SDK) errors: always, whatever their status.
  * - Other errors: anything except a 4xx the route chose on purpose.
  */
 export function shouldCaptureApiError(
@@ -86,6 +98,7 @@ export function shouldCaptureApiError(
       status === 401 && options.hadToken === false && options.fromPlugin === true
     );
   }
+  if (isProviderError(error)) return true;
   if (status !== undefined && status >= 400 && status < 500) return false;
   return true;
 }

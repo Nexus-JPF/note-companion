@@ -13,6 +13,8 @@ export type OcrExtractResult = {
   error?: string;
   /** True when `error` is the model refusing the image (not a transport failure). */
   refused?: boolean;
+  /** The thrown error behind `error`, kept for error tracking. */
+  cause?: unknown;
 };
 
 export type OcrImageInput =
@@ -166,6 +168,6 @@ export async function extractTextFromVisionImage(options: {
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Vision OCR failed";
-    return { text: "", tokensUsed: 0, error: message };
+    return { text: "", tokensUsed: 0, error: message, cause: error };
   }
 }

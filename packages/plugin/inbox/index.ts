@@ -40,6 +40,7 @@ import { createStudyNote } from "../lib/create-study-note";
 import { isStaleContainer } from "./retry-source";
 import { sanitizeContent } from "../fileUtils";
 import { isMissingApiKeyError } from "../lib/missing-api-key";
+import { runAsInboxRequests } from "../lib/obsidian-fetch";
 import {
   extractYouTubeVideoId,
   getYouTubeContent,
@@ -201,12 +202,22 @@ export class Inbox {
     }
   }
 
+  /** Queue a file the user asked for by name, even one they undid. */
   public enqueueFile(file: TFile): void {
+    this.recordManager.releaseUndoHold(file.path);
     this.enqueueFiles([file]);
   }
 
-  public enqueueFiles(files: TFile[]): void {
-    if (files.length > 0 && this.plugin.isApiKeyMissing()) {
+  /** Files the inbox may process on its own: all but the ones the user undid. */
+  public withoutUndone(files: TFile[]): TFile[] {
+    return files.filter(file => !this.recordManager.isHeldAfterUndo(file.path));
+  }
+
+  /** Queue files the inbox found. Undone notes stay where they are. */
+  public enqueueFiles(candidates: TFile[]): void {
+    const files = this.withoutUndone(candidates);
+    if (files.length === 0) return;
+    if (this.plugin.isApiKeyMissing()) {
       // Every request would fail as unauthorized. Leave the files in the
       // inbox; they are picked up again once a valid key is saved.
       logMessage(`Holding ${files.length} inbox files: no license key`);
@@ -272,7 +283,9 @@ export class Inbox {
             this.activeMediaTasks++;
           }
 
-          await this.processInboxFile(file, metadata?.hash);
+          await runAsInboxRequests(() =>
+            this.processInboxFile(file, metadata?.hash)
+          );
 
           if (isMediaFile) {
             this.activeMediaTasks--;
@@ -363,7 +376,7 @@ export class Inbox {
     };
     queueStats: QueueStatus;
   } {
-    const records = this.getActiveFiles();
+    const records = this.getActiveFiles().filter(record => !record.undone);
     const byStatus = records.reduce((acc, record) => {
       acc[record.status] = (acc[record.status] || 0) + 1;
       return acc;
@@ -914,7 +927,7 @@ async function settleMediaFailure(context: ProcessingContext): Promise<void> {
         content,
       })
     ) {
-      await plugin.app.vault.delete(containerFile);
+      await plugin.app.fileManager.trashFile(containerFile);
       recordManager.setFile(hash, attachmentFile);
       context.containerFile = undefined;
     }

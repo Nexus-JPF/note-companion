@@ -13,11 +13,14 @@ import { Badge } from "@/components/ui/badge";
 import { Check, Sparkles, ArrowRight } from "lucide-react";
 import { config } from "@/srm.config";
 import { Switch } from "@/components/ui/switch";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { useUser } from "@clerk/nextjs";
+import { ManageSubscriptionLink } from "@/components/manage-subscription-link";
 import {
   createMonthlySubscriptionCheckout,
   createYearlySubscriptionCheckout,
+  hasActiveSubscription,
 } from "@/app/dashboard/pricing/actions";
 interface PricingCardsProps {
   onSubscriptionComplete?: (type: 'cloud') => void;
@@ -32,6 +35,15 @@ const PRO_WAITLIST_BASE_URL = "https://notecompanion.ai/";
 export function PricingCards({ onSubscriptionComplete }: PricingCardsProps) {
   const [isYearly, setIsYearly] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isSubscribed, setIsSubscribed] = useState(false);
+
+  // If this fails, keep "Get Started": checkout runs the same check itself.
+  useEffect(() => {
+    hasActiveSubscription()
+      .then(setIsSubscribed)
+      .catch((error) => console.error("Error checking subscription:", error));
+  }, []);
+
   const { user, isLoaded: isUserLoaded } = useUser();
 
   // Only attach a uid once Clerk has actually resolved the user, so a click
@@ -45,40 +57,37 @@ export function PricingCards({ onSubscriptionComplete }: PricingCardsProps) {
   const handlePlanSelection = async (planKey: string) => {
     setIsLoading(true);
     try {
-      let redirectUrl;
+      let result;
 
       switch (planKey) {
         case "Monthly":
-          redirectUrl = await createMonthlySubscriptionCheckout();
-          onSubscriptionComplete?.('cloud');
+          result = await createMonthlySubscriptionCheckout();
           break;
         case "Yearly":
-          redirectUrl = await createYearlySubscriptionCheckout();
-          onSubscriptionComplete?.('cloud');
+          result = await createYearlySubscriptionCheckout();
           break;
         default:
           return;
       }
 
-      // If there's a redirect URL, navigate to it
-      if (redirectUrl) {
-        window.location.href = redirectUrl;
-      }
-    } catch (error: unknown) {
-      const err = error as { message?: string };
-      if (err?.message?.includes('already have an active or trial')) {
+      if (result?.status === 'already_subscribed') {
         window.location.href = '/dashboard?already_subscribed=1';
         return;
       }
+
+      // Otherwise the action itself redirects to Stripe Checkout
+      onSubscriptionComplete?.('cloud');
+    } catch (error: unknown) {
+      const err = error as { message?: string };
       // Handle Server Action deployment mismatch errors
       if (
         err?.message?.includes('Failed to find Server Action') ||
         err?.message?.includes('workers')
       ) {
-        alert('The application was recently updated. Please refresh the page and try again.');
+        toast.error('The application was recently updated. Please refresh the page and try again.');
       } else {
         console.error('Error creating checkout:', error);
-        alert('Failed to create checkout session. Please try again.');
+        toast.error("Couldn't open checkout. Please try again.");
       }
     } finally {
       setIsLoading(false);
@@ -170,21 +179,31 @@ export function PricingCards({ onSubscriptionComplete }: PricingCardsProps) {
           </ul>
         </CardContent>
         <CardFooter>
-          <Button
-            className="w-full py-6 text-base font-medium transition-all cursor-pointer bg-violet-600 hover:bg-violet-700 text-white border-none shadow-md hover:shadow-lg"
-            variant="default"
-            disabled={isLoading}
-            onClick={() => { void handlePlanSelection(isYearly ? "Yearly" : "Monthly"); }}
-          >
-            {isLoading ? (
-              "Redirecting…"
-            ) : (
-              <>
-                Get Started
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </>
-            )}
-          </Button>
+          {isSubscribed ? (
+            <Button
+              className="w-full py-6 text-base font-medium"
+              variant="outline"
+              asChild
+            >
+              <ManageSubscriptionLink>Manage subscription</ManageSubscriptionLink>
+            </Button>
+          ) : (
+            <Button
+              className="w-full py-6 text-base font-medium transition-all cursor-pointer bg-violet-600 hover:bg-violet-700 text-white border-none shadow-md hover:shadow-lg"
+              variant="default"
+              disabled={isLoading}
+              onClick={() => { void handlePlanSelection(isYearly ? "Yearly" : "Monthly"); }}
+            >
+              {isLoading ? (
+                "Redirecting…"
+              ) : (
+                <>
+                  Get Started
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </>
+              )}
+            </Button>
+          )}
         </CardFooter>
       </Card>
     );

@@ -9,6 +9,8 @@
  * URL or injected by another site is useless.
  */
 
+import { obsidianFetch } from "./obsidian-fetch";
+
 export const BROWSER_SIGN_IN_ACTION = "note-companion-connect";
 /** How long the plugin waits for the browser; the server's code lives 5 minutes. */
 export const PENDING_TTL_MS = 15 * 60 * 1000;
@@ -84,11 +86,21 @@ export type ExchangeResult =
 
 type PostJson = (url: string, body: unknown) => Promise<{ status: number; json: () => Promise<unknown> }>;
 
+// `throw: false` matters: without it Obsidian throws on a refused code, and the
+// user is told to check their connection instead of the server's message.
+const postToServer: PostJson = (url, body) =>
+  obsidianFetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    throw: false,
+  });
+
 export async function exchangeCode(
   serverUrl: string,
   code: string,
   verifier: string,
-  postJson: PostJson
+  postJson: PostJson = postToServer
 ): Promise<ExchangeResult> {
   const response = await postJson(
     `${serverUrl.replace(/\/+$/, "")}/api/plugin-connect/token`,

@@ -112,23 +112,13 @@ function TabButton({
 }) {
   return (
     <button
+      role="tab"
+      aria-selected={isActive}
       onClick={onClick}
-      className={tw(
-        "px-4 py-2 text-sm transition-all relative flex items-center gap-2",
-        isActive
-          ? "text-[--text-normal] font-medium"
-          : "text-[--text-muted] hover:text-[--text-normal]"
-      )}
-      style={
-        isActive
-          ? {
-              borderBottom: "2px solid var(--interactive-accent)",
-              marginBottom: "-1px",
-            }
-          : undefined
-      }
+      // nc-tab (styles.css) clears Obsidian's default button look
+      className={tw("nc-tab", isActive && "is-active")}
     >
-      {icon && <span className={tw("w-4 h-4 flex-shrink-0")}>{icon}</span>}
+      {icon && <span className={tw("nc-tab-icon w-4 h-4 flex-shrink-0")}>{icon}</span>}
       {children}
       {badge !== undefined && badge > 0 && (
         <span
@@ -252,10 +242,10 @@ function AssistantContent({
       {/* Native tab navigation */}
       <div
         className={tw(
-          "flex gap-0 px-3 pt-2 pb-0 border-b border-[--background-modifier-border] bg-[--background-primary] items-center justify-between"
+          "nc-tab-bar flex gap-0 px-3 pt-2 pb-0 border-b border-[--background-modifier-border] bg-[--background-primary] items-center justify-between"
         )}
       >
-        <div className={tw("flex gap-0")}>
+        <div role="tablist" className={tw("flex min-w-0")}>
           <TabButton
             isActive={activeTab === "organizer"}
             onClick={() => setActiveTab("organizer")}

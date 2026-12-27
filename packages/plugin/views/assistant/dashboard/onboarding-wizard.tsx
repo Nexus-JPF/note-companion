@@ -3,18 +3,11 @@ import FileOrganizer from "../../../index";
 import { Notice, TFile, normalizePath } from "obsidian";
 import { StyledContainer } from "../../../components/ui/utils";
 import { tw } from "../../../lib/utils";
-import { obsidianFetch } from "../../../lib/obsidian-fetch";
-import { readResponseJson } from "../../../lib/api-json";
 import { Inbox } from "../../../inbox";
-import { shouldOfferSignInWaysOut } from "../../../lib/auth-failure";
-import { BrowserSignInSection } from "../../settings/browser-sign-in-section";
+import { authErrorText, shouldOfferSignInWaysOut } from "../../../lib/auth-failure";
+import { requestAuth } from "../../../lib/auth-request";
 import { connectLicenseKey } from "../../../lib/connect-license-key";
-
-interface SignupResponse {
-  success: boolean;
-  licenseKey?: string;
-  error?: string;
-}
+import { BrowserSignInSection } from "../../settings/browser-sign-in-section";
 
 interface OnboardingWizardProps {
   plugin: FileOrganizer;
@@ -47,28 +40,32 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [showWaysOut, setShowWaysOut] = useState(false);
+  const [showKeyForm, setShowKeyForm] = useState(false);
   const [licenseKey, setLicenseKey] = useState("");
+  const [keyError, setKeyError] = useState("");
   const fieldId = useId();
 
   const switchTab = (signup: boolean) => {
     setIsSignup(signup);
     setError("");
+    setKeyError("");
     setShowWaysOut(false);
+    setShowKeyForm(false);
   };
 
   // Checks the key, stores it and moves on, for social-login accounts that have no password
   const connectWithLicenseKey = async () => {
     const key = licenseKey.trim();
     if (!key) {
-      setError("Paste your license key from the dashboard.");
+      setKeyError("Paste your license key from the dashboard.");
       return;
     }
     setIsLoading(true);
-    setError("");
+    setKeyError("");
     try {
       const check = await connectLicenseKey(plugin, plugin.getServerUrl(), key);
       if (check !== "valid") {
-        setError(
+        setKeyError(
           check === "rejected"
             ? "That license key was not accepted. Copy it again from the dashboard."
             : "Could not check the license key. Check your connection and try again."
@@ -79,7 +76,7 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
       setStep("sample");
     } catch (err) {
       console.error("Error validating license key:", err);
-      setError("An error occurred. Please try again.");
+      setKeyError("An error occurred. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -101,21 +98,15 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
     setShowWaysOut(false);
 
     try {
-      const endpoint = isSignup ? "/api/sign-up" : "/api/sign-in";
-      const response = await obsidianFetch(
-        `${plugin.getServerUrl()}${endpoint}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
-        }
+      const { status, data } = await requestAuth(
+        plugin.getServerUrl(),
+        isSignup,
+        { email, password }
       );
 
-      const data = await readResponseJson<SignupResponse>(response);
-
       if (!data.success || !data.licenseKey) {
-        setError(data.error || "Authentication failed");
-        setShowWaysOut(shouldOfferSignInWaysOut(isSignup, response.status));
+        setError(authErrorText(isSignup, status, data.error));
+        setShowWaysOut(shouldOfferSignInWaysOut(isSignup, status));
         return;
       }
 
@@ -272,52 +263,6 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
               <div className={tw("text-[--text-error] text-sm")}>{error}</div>
             )}
 
-            {showWaysOut && (
-              <button
-                onClick={() => switchTab(true)}
-                className={tw("w-full text-sm")}
-              >
-                New here? Create a free account with this email
-              </button>
-            )}
-
-            {showWaysOut && (
-              <form
-                className={tw("space-y-1")}
-                onSubmit={e => {
-                  e.preventDefault();
-                  void connectWithLicenseKey();
-                }}
-              >
-                <label htmlFor={`${fieldId}-license-key`} className={tw("block text-sm text-[--text-muted]")}>
-                  Or paste your license key from the{" "}
-                  <a
-                    href="https://app.notecompanion.ai/dashboard"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    dashboard
-                  </a>
-                </label>
-                <div className={tw("flex gap-2")}>
-                  <input
-                    id={`${fieldId}-license-key`}
-                    type="password"
-                    value={licenseKey}
-                    onChange={e => setLicenseKey(e.target.value)}
-                    className={tw(inputClass)}
-                  />
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className="mod-cta"
-                  >
-                    Connect
-                  </button>
-                </div>
-              </form>
-            )}
-
             <form
               className={tw("space-y-3")}
               noValidate
@@ -368,13 +313,6 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
                 </div>
               )}
 
-              {!isSignup && (
-                <p className={tw("m-0 text-xs text-[--text-muted]")}>
-                  Signed up with Google or another social login? You have no
-                  password here: use Sign in with browser above.
-                </p>
-              )}
-
               <button
                 type="submit"
                 disabled={isLoading}
@@ -384,11 +322,70 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
               </button>
             </form>
 
+            {!isSignup && (
+              <div className={tw("space-y-2 text-sm text-[--text-muted]")}>
+                {showWaysOut && (
+                  <div>
+                    New here?{" "}
+                    <button className="nc-link-button" onClick={() => switchTab(true)}>
+                      Create a free account
+                    </button>
+                  </div>
+                )}
+                <div>
+                  Signed up with Google? Sign in with browser above, or{" "}
+                  <button
+                    className="nc-link-button"
+                    aria-expanded={showKeyForm}
+                    onClick={() => setShowKeyForm(open => !open)}
+                  >
+                    use a license key
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {!isSignup && showKeyForm && (
+              <form
+                className={tw("space-y-1")}
+                onSubmit={e => {
+                  e.preventDefault();
+                  void connectWithLicenseKey();
+                }}
+              >
+                <label htmlFor={`${fieldId}-license-key`} className={tw("block text-sm text-[--text-muted]")}>
+                  Copy your license key from the{" "}
+                  <a
+                    href="https://app.notecompanion.ai/dashboard"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    dashboard
+                  </a>
+                </label>
+                <div className={tw("flex gap-2")}>
+                  <input
+                    id={`${fieldId}-license-key`}
+                    type="password"
+                    value={licenseKey}
+                    onChange={e => setLicenseKey(e.target.value)}
+                    className={tw(inputClass)}
+                  />
+                  <button type="submit" disabled={isLoading}>
+                    Connect
+                  </button>
+                </div>
+                {keyError && (
+                  <div className={tw("text-[--text-error] text-sm")}>{keyError}</div>
+                )}
+              </form>
+            )}
+
             <button
               onClick={() => {
                 void skipAccount();
               }}
-              className={tw("w-full text-sm text-[--text-muted] hover:text-[--text-normal]")}
+              className="nc-link-button is-muted"
             >
               Skip for now
             </button>

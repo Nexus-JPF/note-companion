@@ -5,6 +5,7 @@ import { AccountData } from "./account-data";
 import { validateApiKey } from "../../apiUtils";
 import { FREE_TIER_TOKEN_LIMIT } from "../../constants";
 import { confirmRemoveKey } from "./remove-key-modal";
+import { isPlanActive } from "./usage-summary";
 import { tw } from "../../lib/utils";
 
 interface GeneralTabProps {
@@ -19,6 +20,7 @@ interface UsageData {
   audioTranscriptionMinutes: number;
   maxAudioTranscriptionMinutes: number;
   subscriptionStatus: string;
+  isActive?: boolean;
   currentPlan: string;
 }
 
@@ -382,12 +384,12 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
                 Status:{" "}
                 <span
                   className={`font-medium ${
-                    usageData.subscriptionStatus === "active"
+                    isPlanActive(usageData)
                       ? "text-[--text-success]"
                       : "text-[--text-warning]"
                   }`}
                 >
-                  {usageData.subscriptionStatus === "active"
+                  {isPlanActive(usageData)
                     ? "Active"
                     : "Inactive"}
                 </span>

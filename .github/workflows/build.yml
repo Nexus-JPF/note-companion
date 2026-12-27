@@ -69,6 +69,10 @@ jobs:
         working-directory: packages/web
         run: pnpm exec jest lib/payment-status lib/handleAuthorization.refusals
 
+      - name: Test API error tracking (web)
+        working-directory: packages/web
+        run: pnpm exec jest lib/capture-api-exception lib/ocr- "api/\(newai\)/(pdf-ocr|vision|youtube-transcript|transcribe)/"
+
       - name: Test marketing email consent (web)
         working-directory: packages/web
         run: pnpm exec jest lib/services/loops app/api/marketing-consent
@@ -87,7 +91,7 @@ jobs:
 
       - name: Test sign-in and license key checks (plugin)
         working-directory: packages/plugin
-        run: pnpm exec jest lib/auth-failure lib/connect-license-key apiUtils
+        run: pnpm exec jest lib/auth-failure lib/auth-request lib/connect-license-key apiUtils
 
       - name: Test sign in with browser (web)
         working-directory: packages/web

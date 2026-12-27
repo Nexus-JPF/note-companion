@@ -1,3 +1,4 @@
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { handleInvoicePaid } from './invoice-paid';
 
 const mockInsertValues = jest.fn();
@@ -10,6 +11,8 @@ jest.mock('@/drizzle/schema', () => ({
     billingCycle: 'billingCycle',
     maxTokenUsage: 'maxTokenUsage',
     tokenUsage: 'tokenUsage',
+    currentPlan: 'currentPlan',
+    currentProduct: 'currentProduct',
   },
   db: {
     insert: jest.fn(() => ({
@@ -36,9 +39,12 @@ jest.mock('@/lib/services/loops', () => ({
   trackLoopsEvent: jest.fn().mockResolvedValue(undefined),
 }));
 
+const mockRetrieveSubscription = jest.fn();
 jest.mock('stripe', () =>
   jest.fn().mockImplementation(() => ({
-    subscriptions: { retrieve: jest.fn() },
+    subscriptions: {
+      retrieve: (...args: unknown[]) => mockRetrieveSubscription(...args),
+    },
   }))
 );
 
@@ -98,5 +104,82 @@ describe('handleInvoicePaid', () => {
     const result = await handleInvoicePaid(invoiceEvent({}));
     expect(result.success).toBe(true);
     expect(mockInsertValues).not.toHaveBeenCalled();
+  });
+
+  describe('plan name and tier', () => {
+    // Where the live API version puts the subscription; `invoice.subscription`
+    // no longer exists there
+    const renewalEvent = (metadata: Record<string, string>) => {
+      const event = invoiceEvent({});
+      delete event.data.object.subscription;
+      event.data.object.parent = {
+        subscription_details: { subscription: 'sub_1', metadata },
+      };
+      return event;
+    };
+    const subscriptionBilled = (interval: string) => ({
+      id: 'sub_1',
+      metadata: {},
+      items: { data: [{ price: { recurring: { interval } } }] },
+    });
+    // The plan goes through the lifetime CASE guard; its ELSE value comes last
+    const updatedPlan = () =>
+      new PgDialect()
+        .sqlToQuery(mockConflictSet.mock.calls[0][0].currentPlan)
+        .params.at(-1);
+    const checkoutMetadata = {
+      userId: 'user_1',
+      type: 'subscription',
+      plan: 'monthly',
+    };
+
+    it('follows the price after a switch to yearly, when the metadata is stale', async () => {
+      mockRetrieveSubscription.mockResolvedValue(subscriptionBilled('year'));
+      await handleInvoicePaid(renewalEvent(checkoutMetadata));
+
+      expect(mockRetrieveSubscription).toHaveBeenCalledWith('sub_1');
+      expect(mockInsertValues).toHaveBeenCalledWith(
+        expect.objectContaining({ currentPlan: 'subscription_yearly' })
+      );
+      expect(updatedPlan()).toBe('subscription_yearly');
+    });
+
+    it('marks the account as paid tier, even when Stripe cannot be read', async () => {
+      mockRetrieveSubscription.mockRejectedValue(new Error('Stripe is down'));
+      await handleInvoicePaid(renewalEvent(checkoutMetadata));
+
+      const expected = expect.objectContaining({ tier: 'paid' });
+      expect(mockInsertValues).toHaveBeenCalledWith(expected);
+      expect(mockConflictSet).toHaveBeenCalledWith(expected);
+    });
+
+    it('falls back to the metadata when Stripe cannot be read', async () => {
+      mockRetrieveSubscription.mockRejectedValue(new Error('Stripe is down'));
+      const result = await handleInvoicePaid(renewalEvent(checkoutMetadata));
+
+      expect(result.success).toBe(true);
+      expect(updatedPlan()).toBe('monthly');
+    });
+
+    it('does not bring back a plan that was canceled before the event arrived', async () => {
+      mockRetrieveSubscription.mockResolvedValue({
+        ...subscriptionBilled('month'),
+        status: 'canceled',
+      });
+      const result = await handleInvoicePaid(renewalEvent(checkoutMetadata));
+
+      expect(result.success).toBe(true);
+      expect(mockInsertValues).not.toHaveBeenCalled();
+      expect(mockUpdateSet).not.toHaveBeenCalled();
+    });
+
+    it('keeps the plan and tier of a one-off invoice', async () => {
+      await handleInvoicePaid(
+        invoiceEvent({ userId: 'user_1', type: 'pay-once', plan: 'lifetime_license' })
+      );
+      expect(mockRetrieveSubscription).not.toHaveBeenCalled();
+      expect(updatedPlan()).toBe('lifetime_license');
+      expect(mockConflictSet.mock.calls[0][0]).not.toHaveProperty('tier');
+    });
   });
 });

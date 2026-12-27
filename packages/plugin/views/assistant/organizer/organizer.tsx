@@ -247,13 +247,16 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
   if (!isLicenseValid) {
     return (
       <div className={tw("flex flex-col h-full")}>
-        <div
-          className={tw(
-            "flex gap-2 items-center px-3 py-2 border-b border-[--background-modifier-border]"
-          )}
-        >
-          <RefreshButton onRefresh={refreshContext} />
-        </div>
+        {/* Nothing to refresh on the setup screen, before an account is connected */}
+        {!plugin.isApiKeyMissing() && (
+          <div
+            className={tw(
+              "flex gap-2 items-center px-3 py-2 border-b border-[--background-modifier-border]"
+            )}
+          >
+            <RefreshButton onRefresh={refreshContext} />
+          </div>
+        )}
         <div className={tw("px-3")}>
           <LicenseValidator
             apiKey={plugin.settings.API_KEY}
