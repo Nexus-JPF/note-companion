@@ -5,6 +5,8 @@ export interface ToolInvocation {
   toolName: string;
   args: Record<string, unknown>;
   result?: unknown;
+  /** Set when the server ran the tool; never send a result back for it. */
+  providerExecuted?: boolean;
 }
 
 export interface ToolHandlerProps {

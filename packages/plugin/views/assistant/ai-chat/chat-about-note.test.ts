@@ -23,7 +23,6 @@ function currentFileItem(path: string) {
 describe("chat about this note", () => {
   beforeEach(() => {
     useContextItems.getState().clearAll();
-    useContextItems.setState({ includeCurrentFile: true });
   });
 
   it("puts the note text in the chat context", () => {
