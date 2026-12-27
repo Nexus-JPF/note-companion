@@ -68,7 +68,7 @@ Copilot describes itself as "agents for your Obsidian vault." Version 4 runs Ope
 - **Where it runs:** your own provider key, a local model, an existing Claude Code or Codex login, or Copilot-hosted models with a paid licence.
 - **Limits:** the agent mode is desktop only. Hosted models and cloud features need a paid plan. Prompts and included notes go to whichever provider you choose.
 
-Pick it if you want one assistant that can answer questions across the vault and act on files.
+Pick it if you want one assistant that can answer questions across the vault and act on files. For a closer look, see [Note Companion vs Copilot for Obsidian](/blog/note-companion-vs-copilot-for-obsidian).
 
 ### Smart Connections: related notes
 

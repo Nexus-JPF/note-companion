@@ -49,7 +49,7 @@ Copilot is strongest when you want one assistant that answers questions across y
 
 - **Inbox.** Files you add to the inbox folder (default `_NoteCompanion/Inbox`, changeable under the Inbox folder setting) are tagged, renamed and moved to a recommended folder, as long as Inbox similar tags, Inbox auto-renaming and Automatically move files to recommended folders are on. All three are on by default. Audio files dropped there are transcribed while Automatically transcribe audio files is on, which is also the default. See [how to tame your Obsidian inbox](/blog/tame-obsidian-inbox-across-devices-ai-organization).
 - **Organizer.** For the open note, the Organizer suggests tags and a folder. It applies nothing until you click a suggestion. Title suggestions exist but are off by default.
-- **Vault chat.** Ask questions about your notes, and pull in files, folders or tags with @mentions.
+- **Vault chat.** Ask questions about your notes, and pull in files, folders or tags with @mentions. Chat can also act on files when you ask, such as creating, editing, moving, renaming or merging notes.
 - **Meetings.** The Meetings tab records audio and has **Enhance Note**, which turns a recording into discussion points, action items and decisions in your meeting note. See [AI meeting notes in Obsidian](/blog/ai-meeting-notes-in-obsidian).
 - **Study notes.** Run **Create study note from this note** to turn a note into flashcards, a quiz or a mind map, saved as a new note linked to its source.
 
@@ -60,7 +60,7 @@ Note Companion is strongest when the problem is a messy inbox, recordings that n
 | Job | Copilot for Obsidian | Note Companion |
 | --- | --- | --- |
 | Chat with your vault | Copilot Chat with agents, plus Quick Chat for short questions | Vault chat, with @mentions for files, folders and tags |
-| Multi-step agent work across files | Yes, through OpenCode, Claude Code or Codex | Not an agent host |
+| Multi-step agent work across files | Yes, through OpenCode, Claude Code or Codex | Not an agent host, but chat can take some actions on files |
 | AI on selected text in the editor | Quick Ask | No inline editor AI prompts |
 | Tag, rename and file notes from an inbox | Not its main job | Yes, through the inbox, with the default settings on |
 | Suggest tags and a folder for the open note | Not its main job | Yes, the Organizer suggests and waits for your click |
@@ -76,7 +76,7 @@ Where your notes are processed matters as much as features.
 
 **Copilot.** You can use Copilot-hosted models with a Copilot license, bring your own key from a cloud, local or OpenAI-compatible provider, use a local model, or connect an existing Claude Code or Codex login. The README says the plugin is open source and works without a Copilot license when you use your own agent account, provider key or local model. Your chosen route decides where prompts and included context are processed.
 
-**Note Companion.** With the default cloud setup, text and audio go through Note Companion's API, and transcription uses OpenAI. If you turn on Enable self-hosting, requests go to your own backend and the providers you configure instead. Ollama connects through a base URL. The steps are in [how to self-host a local AI assistant for Obsidian](/blog/self-hosting-ai-obsidian-30-minutes). An experimental setting, Show local LLM in chat, adds a model picker in chat. After you choose an Ollama model there, chat and the tag and folder suggestions, in both the Organizer and the inbox, can run on that local Ollama model. Title suggestions, transcription, and study notes still go through the backend.
+**Note Companion.** With the default cloud setup, text and audio go through Note Companion's API, and transcription uses OpenAI. If you turn on Enable self-hosting, requests go to your own backend and the providers you configure instead. Ollama connects through a base URL. The steps are in [how to self-host a local AI assistant for Obsidian](/blog/self-hosting-ai-obsidian-30-minutes). An experimental setting, Show local LLM in chat, adds a model picker in chat. After you choose an Ollama model there, chat, template matching, and the tag and folder suggestions in both the Organizer and the inbox run on that local model. Chat on a local model answers questions but cannot take actions on files. Everything else that uses AI still goes through the backend, including inbox renaming (on by default), title suggestions, transcription, text extraction from images, AI formatting, Enhance Note and study notes.
 
 Neither plugin keeps everything on your computer just because it is installed. Check the active provider in each plugin's settings before you send sensitive notes.
 
@@ -86,7 +86,7 @@ Knowing what a plugin writes, and whether it asks first, helps you trust it.
 
 - **Note Companion Organizer:** suggests tags and a folder for the open note and changes nothing until you click.
 - **Note Companion inbox:** tags, renames and moves notes that land in the inbox folder while the related settings are on. That is automatic by design, so review the inbox results at first.
-- **Note Companion vault chat:** its frontmatter tool sets or removes properties with no confirm click, so check the note's properties after asking chat to change them.
+- **Note Companion vault chat:** some actions run without a confirm click: creating notes, adding text, tags or links, extracting a selection to a new note, setting or removing properties, renaming a single note, and merging notes into a new one when the originals are kept. Check the result after asking for one of these. Moving or deleting notes, renaming several at once, merges that delete the originals or overwrite a note, and rewriting text wait for your click.
 - **Copilot:** Copilot Chat works with permissions you control, according to its README. Quick Ask can replace selected text or insert an answer when you choose to.
 
 A made-up example: you drop a voice memo called `recording 2026-03-12.m4a` into the Note Companion inbox. With the defaults on, it is transcribed, and the transcript note can be tagged, renamed to something like `March 12 planning call` and moved to a folder. Open the result and fix the name or folder if the AI guessed wrong.
