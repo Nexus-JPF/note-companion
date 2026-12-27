@@ -1,6 +1,13 @@
 import { SignIn } from "@clerk/nextjs";
+import { redirect } from "next/navigation";
+import { isUserManagementEnabled } from "@/lib/user-management";
 
 export default function SignInPage() {
+  // Self-hosted: there are no accounts to sign in to
+  if (!isUserManagementEnabled()) {
+    redirect("/dashboard/self-hosted");
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
       <div className="w-full max-w-md p-8">
