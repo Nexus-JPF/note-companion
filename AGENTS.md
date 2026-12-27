@@ -468,7 +468,7 @@ Before adding or changing a step:
 **Sequential Processing (Chains):**
 ```typescript
 async function processContent(input: string) {
-  const model = openai('gpt-4o');
+  const model = openai('gpt-5.6-luna');
   
   // Step 1: Generate content
   const { text: content } = await generateText({
@@ -506,8 +506,8 @@ async function handleRequest(input: string) {
   // Route based on classification
   const response = await generateText({
     model: classification.priority === 'high' 
-      ? openai('gpt-4o')
-      : openai('gpt-4o-mini'),
+      ? openai('gpt-5.6-terra')
+      : openai('gpt-5.6-luna'),
     system: getSystemPrompt(classification.type),
     prompt: input,
   });
@@ -543,7 +543,7 @@ const tools = {
 **Using Tools with maxSteps:**
 ```typescript
 const { text, steps } = await generateText({
-  model: openai('gpt-4o'),
+  model: getModel(), // also sets the reasoning effort gpt-5.6 needs with tools
   tools,
   maxSteps: 5,
   prompt: 'Analyze this data and calculate results',
@@ -681,7 +681,7 @@ export async function POST(req: NextRequest) {
       const { messages, newUnifiedContext } = await req.json();
       
       const result = await streamText({
-        model: getModel("gpt-4o-mini"),
+        model: getModel(),
         system: getChatSystemPrompt(contextString, currentDatetime),
         maxSteps: 3,  // Allow multi-step tool usage
         messages: messages,
