@@ -49,7 +49,7 @@ Ask two questions, in this order.
 1. **What job do you want done?** Answering questions about your notes, finding connections, generating text from a prompt, or keeping the vault organized are four different jobs.
 2. **Where does the AI run?** A plugin either sends text to a cloud provider (with your key or the developer's service), runs a model on your machine, or hands the work to an agent you already use. That choice decides privacy, cost and setup more than any feature list.
 
-For a deeper checklist of what to look for, such as speed, provider choice and privacy, read [what to look for in an AI note-taking plugin](/blog/key-features-to-consider-in-an-ai-note-taking-plugin-for-obsidian).
+For a deeper checklist of what to look for, such as privacy, control and device support, read [what to look for in an Obsidian AI plugin](/blog/key-features-to-consider-in-an-ai-note-taking-plugin-for-obsidian).
 
 ## The best AI plugins for Obsidian, by job
 
