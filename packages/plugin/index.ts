@@ -1418,6 +1418,16 @@ export default class FileOrganizer extends Plugin {
     // remove empty strings
     return ignoredFolders.filter(folder => folder !== "");
   }
+  /** Folders onboarding never takes a note from or sorts one into. */
+  getFoldersOffLimitsForSorting(): string[] {
+    return [
+      ...this.getAllIgnoredFolders(),
+      this.settings.referencePath,
+      this.settings.logFolderPath,
+      this.settings.bypassedFilePath,
+      this.settings.syncFolderPath,
+    ];
+  }
   // this is a list of all the folders that file organizer to use for organization
   getAllUserFolders(): string[] {
     if (this.userFoldersCache) {

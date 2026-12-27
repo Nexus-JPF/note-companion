@@ -1,7 +1,8 @@
 import type { App, TFile } from "obsidian";
 import { ensureFolderExists, sanitizeContent } from "../fileUtils";
 import { getErrorMessage } from "./api-json";
-import { isMissingApiKeyError } from "./missing-api-key";
+import { isMissingApiKeyError, type PauseReason } from "./missing-api-key";
+import { MIN_NOTE_BODY_CHARS, TEXT_NOTE_TIMEOUT_MS } from "./text-note-limits";
 
 /**
  * The onboarding step that files a few of the user's own notes.
@@ -18,10 +19,6 @@ export const MAX_SUGGESTED_NOTES = 8;
 
 /** Smaller files have nothing to judge a folder by. */
 const MIN_NOTE_BYTES = 20;
-/** Same floor the inbox uses before it bypasses a note. */
-const MIN_BODY_CHARS = 5;
-/** Same limit the inbox gives a text note. */
-const REQUEST_TIMEOUT_MS = 30_000;
 
 /** Daily notes are found by name and folder, so moving one breaks the link to its day. */
 const DAILY_NOTE_NAME = /^\d{4}-\d{2}-\d{2}$/;
@@ -43,11 +40,10 @@ export type NotePlan =
 
 export type MovePlan = Extract<NotePlan, { status: "move" }>;
 
-/** A problem with the account that no retry will fix. */
-export type AccountProblem = "used_up_quota" | "rejected_key" | "ended_plan";
+export type CompletedMove = { status: "moved"; file: TFile; from: string; to: string };
 
 export type MoveResult =
-  | { status: "moved"; file: TFile; from: string; to: string }
+  | CompletedMove
   | { status: "failed"; from: string; message: string };
 
 /** "" is the vault root. */
@@ -129,9 +125,9 @@ export function pickTargetFolder(
   return null;
 }
 
-/** Account problems by what the server answered; null for anything a retry might fix. */
-export function accountProblem(error: unknown): AccountProblem | null {
-  if (isMissingApiKeyError(error)) return "rejected_key";
+/** The account problem behind an error, in the inbox's terms; null for anything a retry might fix. */
+export function accountProblem(error: unknown): PauseReason | null {
+  if (isMissingApiKeyError(error)) return "missing_key";
   const status =
     typeof error === "object" && error !== null && "status" in error
       ? error.status
@@ -150,7 +146,7 @@ async function withTimeout<T>(
   const abort = () => controller.abort();
   if (signal.aborted) abort();
   signal.addEventListener("abort", abort);
-  const timer = window.setTimeout(abort, REQUEST_TIMEOUT_MS);
+  const timer = window.setTimeout(abort, TEXT_NOTE_TIMEOUT_MS);
   try {
     return await request(controller.signal);
   } finally {
@@ -166,9 +162,9 @@ export async function planMoves(options: {
   recommendFolders: RecommendFolders;
   excludedFolders: string[];
   signal: AbortSignal;
-}): Promise<{ plans: NotePlan[]; problem: AccountProblem | null }> {
+}): Promise<{ plans: NotePlan[]; problem: PauseReason | null }> {
   const { app, files, recommendFolders, excludedFolders, signal } = options;
-  let problem: AccountProblem | null = null;
+  let problem: PauseReason | null = null;
 
   const planOne = async (file: TFile): Promise<NotePlan> => {
     const from = file.path;
@@ -176,7 +172,7 @@ export async function planMoves(options: {
     try {
       const content = await sanitizeContent(await app.vault.read(file));
       const body = content.replace(/^---\n[\s\S]*?\n---\n?/, "").trim();
-      if (body.length < MIN_BODY_CHARS) return stay("Too short to sort");
+      if (body.length < MIN_NOTE_BODY_CHARS) return stay("Too short to sort");
 
       const suggestions = await withTimeout(signal, requestSignal =>
         recommendFolders(content, from, { signal: requestSignal })
@@ -199,6 +195,13 @@ export async function planMoves(options: {
 
   const plans = await Promise.all(files.map(planOne));
   return { plans, problem };
+}
+
+/** The moves the user has not declined. Asking again for folders never revives a declined note. */
+export function approvedMoves(plans: NotePlan[], declined: ReadonlySet<TFile>): MovePlan[] {
+  return plans.filter(
+    (plan): plan is MovePlan => plan.status === "move" && !declined.has(plan.file)
+  );
 }
 
 /** Moves a note, or throws a reason the user can read. Never overwrites and never picks another name. */
@@ -229,9 +232,6 @@ export async function applyMoves(app: App, approved: MovePlan[]): Promise<MoveRe
 }
 
 /** Puts a moved note back where it was. Throws a readable reason if it cannot. */
-export async function undoMove(
-  app: App,
-  move: Extract<MoveResult, { status: "moved" }>
-): Promise<void> {
+export async function undoMove(app: App, move: CompletedMove): Promise<void> {
   await moveExactly(app, move.file, move.to, move.from);
 }

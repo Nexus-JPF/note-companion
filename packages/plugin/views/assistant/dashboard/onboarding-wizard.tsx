@@ -1,4 +1,4 @@
-import React, { useId, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import FileOrganizer from "../../../index";
 import { Notice, TFile, normalizePath } from "obsidian";
 import { StyledContainer } from "../../../components/ui/utils";
@@ -8,6 +8,7 @@ import { authErrorText, shouldOfferSignInWaysOut } from "../../../lib/auth-failu
 import { requestAuth } from "../../../lib/auth-request";
 import { connectLicenseKey } from "../../../lib/connect-license-key";
 import { normalizeInboxPath } from "../../../inbox/inbox-path";
+import { shouldResumeOwnNotes } from "../../../onboarding-gate";
 import { OwnNotesStep } from "./own-notes-step";
 
 interface OnboardingWizardProps {
@@ -33,7 +34,9 @@ const inputClass =
   "w-full bg-[--background-modifier-form-field] border border-[--background-modifier-border] rounded px-2 py-1 text-[--text-normal]";
 
 export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) {
-  const [step, setStep] = useState<Step>("welcome");
+  const [step, setStep] = useState<Step>(() =>
+    shouldResumeOwnNotes(plugin.settings) ? "ownNotes" : "welcome"
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -142,6 +145,29 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
     await plugin.saveSettings();
   };
 
+  const openOwnNotesStep = async () => {
+    plugin.settings.isOwnNotesStepPending = true;
+    await markComplete();
+    setStep("ownNotes");
+  };
+
+  const settleOwnNotesStep = () => {
+    plugin.settings.isOwnNotesStepPending = false;
+    // The "Run setup wizard" command clears the completed flag, also when it resumes here
+    void markComplete();
+  };
+
+  useEffect(() => {
+    if (step !== "ownNotes") return;
+    return () => {
+      if (!plugin.settings.isOwnNotesStepPending) return;
+      new Notice(
+        "To sort your own notes later, run the setup wizard again from the command palette.",
+        8000
+      );
+    };
+  }, [step, plugin]);
+
   const createSampleNote = async () => {
     setIsLoading(true);
     try {
@@ -161,13 +187,11 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
           Inbox.getInstance().enqueueFiles([file]);
         }
       }
-      await markComplete();
-      setStep("ownNotes");
+      await openOwnNotesStep();
     } catch (err) {
       console.error("Failed to create sample note:", err);
       new Notice("Could not create the sample note. You can still add notes to the inbox folder.", 6000);
-      await markComplete();
-      setStep("ownNotes");
+      await openOwnNotesStep();
     } finally {
       setIsLoading(false);
     }
@@ -437,7 +461,11 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
           <OwnNotesStep
             plugin={plugin}
             sampleNote={sampleNote}
-            onDone={() => setStep("done")}
+            onMove={settleOwnNotesStep}
+            onDone={() => {
+              settleOwnNotesStep();
+              setStep("done");
+            }}
           />
         )}
 

@@ -2,6 +2,7 @@ import { TFile, type App } from "obsidian";
 import {
   accountProblem,
   applyMoves,
+  approvedMoves,
   findCandidateNotes,
   pickTargetFolder,
   planMoves,
@@ -10,6 +11,7 @@ import {
   type NotePlan,
   type RecommendFolders,
 } from "./organize-own-notes";
+import { MissingApiKeyError } from "./missing-api-key";
 
 beforeAll(() => {
   // The plugin runs in Obsidian, where timers live on window
@@ -220,6 +222,25 @@ describe("accountProblem", () => {
     [500, null],
   ])("maps status %s to %s", (status, expected) => {
     expect(accountProblem(Object.assign(new Error("x"), { status }))).toBe(expected);
+  });
+
+  it("tells a missing key from a rejected one", () => {
+    expect(accountProblem(new MissingApiKeyError())).toBe("missing_key");
+  });
+});
+
+describe("approvedMoves", () => {
+  it("keeps a declined note declined after asking again", async () => {
+    const vault = makeVault({ "a.md": LONG, "b.md": LONG });
+    const declined = new Set([vault.files.get("a.md")]);
+    const failing: RecommendFolders = (_content, path) =>
+      path === "b.md" ? Promise.reject(new Error("500")) : Promise.resolve([{ folder: "Garden" }]);
+
+    const first = await plan(vault, failing);
+    expect(approvedMoves(first.plans, declined)).toEqual([]);
+
+    const retried = await plan(vault, suggest("Garden"));
+    expect(approvedMoves(retried.plans, declined).map(p => p.from)).toEqual(["b.md"]);
   });
 });
 

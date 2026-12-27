@@ -79,6 +79,8 @@ export class FileOrganizerSettings {
   hasRunOnboarding = false;
   /** Set once the onboarding wizard has been auto-opened, so it is never forced on the user twice. */
   hasShownOnboarding = false;
+  /** The wizard's "your own notes" step was reached but not finished, so reopening the wizard returns to it. */
+  isOwnNotesStepPending = false;
   /** Set once the user has answered the product-updates email prompt (the answer itself lives on the server). */
   marketingConsentAsked = false;
   /** Edited default templates the user chose to keep: template name -> fingerprint of the default text they kept theirs against. */

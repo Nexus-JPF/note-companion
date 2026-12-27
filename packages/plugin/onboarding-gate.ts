@@ -1,3 +1,4 @@
+import { isApiKeyMissing } from "./lib/missing-api-key";
 import type { FileOrganizerSettings } from "./settings";
 
 /**
@@ -16,4 +17,18 @@ export function shouldAutoOpenOnboarding(
     settings.API_KEY ||
     settings.enableSelfHosting
   );
+}
+
+/**
+ * Closing the wizard on the "your own notes" step does not lose it: the next
+ * time the wizard opens, it returns there. Without a key the step cannot ask
+ * for folders, so the wizard starts from the beginning instead.
+ */
+export function shouldResumeOwnNotes(
+  settings: Pick<
+    FileOrganizerSettings,
+    "isOwnNotesStepPending" | "API_KEY" | "enableSelfHosting"
+  >
+): boolean {
+  return settings.isOwnNotesStepPending && !isApiKeyMissing(settings);
 }
