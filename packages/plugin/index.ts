@@ -2723,17 +2723,6 @@ export default class FileOrganizer extends Plugin {
                 e
               );
             }
-
-            // Fallback if public API also fails
-            return {
-              tokenUsage: 100000, // Some large number
-              maxTokenUsage: 100000,
-              audioTranscriptionMinutes: 0,
-              maxAudioTranscriptionMinutes: 0,
-              subscriptionStatus: "active",
-              currentPlan: "Subscription",
-              isActive: true,
-            };
           }
         }
 

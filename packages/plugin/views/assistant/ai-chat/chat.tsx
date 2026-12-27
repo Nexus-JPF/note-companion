@@ -42,7 +42,7 @@ import { ModelType } from "./types";
 import { AudioRecorder } from "./audio-recorder";
 import { logger } from "../../../services/logger";
 import { obsidianFetch, type ObsidianFetchInit } from "../../../lib/obsidian-fetch";
-import { parseRequestBodyJson, readApiErrorMessage } from "../../../lib/api-json";
+import { parseRequestBodyJson } from "../../../lib/api-json";
 import {
   type ChatRequestBody,
   type YouTubeVideoSummary,
@@ -77,6 +77,11 @@ import {
 } from "./export-chat-as-markdown";
 import { tw } from "../../../lib/utils";
 import { getMessageText } from "./lib/ui-message";
+import {
+  isAuthError,
+  mentionsStatus,
+  toChatRefusedError,
+} from "./lib/chat-refusal";
 
 const getCurrentDatetime = () =>
   window.moment().format("YYYY-MM-DDTHH:mm:ssZ");
@@ -500,7 +505,7 @@ export const ChatComponent: React.FC<ChatComponentProps> = ({
         );
         // The chat SDK would show the raw response body as the error
         if (!response.ok) {
-          throw new Error(await readApiErrorMessage(response));
+          throw await toChatRefusedError(response);
         }
         return response;
       }
@@ -631,11 +636,7 @@ export const ChatComponent: React.FC<ChatComponentProps> = ({
       });
 
       // Check for authentication errors
-      if (
-        error.message?.includes("Unauthorized") ||
-        error.message?.includes("401") ||
-        error.message?.includes("Authorization")
-      ) {
+      if (isAuthError(error)) {
         const apiKey = plugin.getApiKey()?.trim();
         if (!apiKey || apiKey.length === 0) {
           new Notice(
@@ -674,14 +675,8 @@ export const ChatComponent: React.FC<ChatComponentProps> = ({
         userFriendlyMessage =
           "API key issue detected. Please check your settings.";
       } else if (
-        error.message?.toLowerCase().includes("unauthorized") ||
-        error.message?.toLowerCase().includes("401")
-      ) {
-        userFriendlyMessage =
-          "Authentication failed. Please check your API key in settings.";
-      } else if (
         error.message?.toLowerCase().includes("forbidden") ||
-        error.message?.toLowerCase().includes("403")
+        mentionsStatus(error, 403)
       ) {
         userFriendlyMessage =
           "Access denied. Please check your subscription status.";
@@ -701,7 +696,7 @@ export const ChatComponent: React.FC<ChatComponentProps> = ({
         onTokenLimitError?.(error.message);
       } else if (
         error.message?.toLowerCase().includes("rate limit") ||
-        error.message?.toLowerCase().includes("429")
+        mentionsStatus(error, 429)
       ) {
         userFriendlyMessage =
           "Rate limit reached. Please wait a moment and try again.";
@@ -711,7 +706,7 @@ export const ChatComponent: React.FC<ChatComponentProps> = ({
       ) {
         userFriendlyMessage = "Request timed out. Please try again.";
       } else if (
-        error.message?.toLowerCase().includes("500") ||
+        mentionsStatus(error, 500) ||
         error.message?.toLowerCase().includes("internal server error")
       ) {
         userFriendlyMessage =
