@@ -415,7 +415,7 @@ export async function POST(req: NextRequest) {
       : rawMessages;
 
     // STEP 3: Process with AI SDK v5 (server-side)
-    let chosenModelName = "gpt-4.1-mini";
+    let chosenModelName = "gpt-5.6-luna";
     const contextString = newUnifiedContext;
 
     const result = streamText({

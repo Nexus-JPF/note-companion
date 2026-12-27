@@ -13,7 +13,7 @@ will be. The gate is here so it does not go out early.
 The fix lands in **two** vehicles, and both have to be out:
 
 **Server** (a web deploy). `getVisionModel()` moves vision off
-`gpt-4.1-mini` onto gpt-4o, and `buildOcrPrompt()` asks for a transcription
+`gpt-4.1-mini` onto a vision model (gpt-4o at the time; now `gpt-5.6-luna`), and `buildOcrPrompt()` asks for a transcription
 instead of a description -- it also discards the legacy "describe the image"
 string if an old client still sends it, so this half reaches everyone the
 moment it deploys.

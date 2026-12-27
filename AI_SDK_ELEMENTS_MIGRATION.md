@@ -299,7 +299,7 @@ message.parts // array of parts
 // Server-side
 export async function POST(req: Request) {
   const result = streamText({
-    model: openai('gpt-4o'),
+    model: openai('gpt-5.6-luna'),
     messages: convertToModelMessages(messages),
     tools: { ... },
   });
@@ -317,7 +317,7 @@ const { messages, sendMessage, status } = useChat();
 ```typescript
 // Automatic tool result handling
 const result = streamText({
-  model: openai('gpt-4o'),
+  model: openai('gpt-5.6-luna'),
   tools: {
     myTool: tool({
       description: "...",
@@ -1351,7 +1351,7 @@ export async function POST(req: Request) {
 
   // Select model based on search settings
   const selectedModel = enableSearchGrounding
-    ? "gpt-4o-search-preview"
+    ? "gpt-5.6-terra"
     : model;
 
   const result = streamText({
