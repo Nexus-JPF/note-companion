@@ -1866,7 +1866,8 @@ export default class FileOrganizer extends Plugin {
         response,
         `HTTP error! status: ${response.status}`
       );
-      throw new Error(errorMessage);
+      // Onboarding reads the status to tell an account problem from a glitch
+      throw Object.assign(new Error(errorMessage), { status: response.status });
     }
 
     const data = await readResponseJson<FoldersResponse>(response);
