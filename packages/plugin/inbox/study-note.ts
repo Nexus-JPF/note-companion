@@ -84,7 +84,7 @@ export function maxQuizQuestions(source: string): number {
   return Math.min(MAX_QUESTIONS, Math.max(MIN_QUESTIONS, Math.round(words / WORDS_PER_QUESTION)));
 }
 
-const templateKey = (template: string) =>
+export const templateKey = (template: string) =>
   (template.split("/").pop() ?? "").replace(/\.md$/i, "").trim().toLowerCase();
 
 /** True for the mind map template (by file name, in any folder). */

@@ -51,6 +51,28 @@ function setup(opts: { content?: string; existing?: string[]; instructions?: str
 }
 
 describe("createStudyNote", () => {
+  it("reports the streamed answer's progress, and a failing progress update does not fail the note", async () => {
+    const { plugin, source, formatStream } = setup();
+    formatStream.mockImplementation((async (...args: unknown[]) => {
+      const update = args[4] as (partial: string) => void;
+      update("> [!question]- What is an antigen?\n");
+      update("> [!question]- What is an antigen?\n> A part\n");
+      update("> [!question]- What is an antigen?\n> A part\n> [!question]- Why boosters?\n");
+      return CARDS;
+    }) as never);
+    const details: string[] = [];
+    const created = await createStudyNote(plugin, source, "flash_cards", {
+      onProgress: detail => {
+        details.push(detail);
+        if (detail === "2 cards") throw new Error("notice gone");
+      },
+    });
+
+    // Only when the count changes.
+    expect(details).toEqual(["1 card", "2 cards"]);
+    expect(created).not.toBeNull();
+  });
+
   it("sends the hard card limit to the model for flashcards only", async () => {
     const flash = setup();
     await createStudyNote(flash.plugin, flash.source, "flash_cards");

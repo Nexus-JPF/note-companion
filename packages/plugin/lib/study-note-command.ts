@@ -21,8 +21,8 @@ export interface StudyNoteUi {
   /** Open the existing study note, regenerate it, or null to cancel. */
   askExisting(label: string, existing: TFile): Promise<ExistingChoice | null>;
   notice(message: string, durationMs?: number): void;
-  /** A notice that stays until the returned function is called. */
-  progress(message: string): () => void;
+  /** A notice that stays until `hide` is called; `update` changes its text. */
+  progress(message: string): { update(message: string): void; hide(): void };
   open(file: TFile): Promise<void>;
 }
 
@@ -82,15 +82,17 @@ export async function runStudyNoteCommand(
       if (choice !== "regenerate") return;
     }
 
-    const done = ui.progress(`Creating ${label.toLowerCase()} for ${file.basename}…`);
+    const message = `Creating ${label.toLowerCase()} for ${file.basename}…`;
+    const progress = ui.progress(message);
     try {
       const note = await createStudyNote(plugin, file, template, {
         replace: existing ?? undefined,
+        onProgress: detail => progress.update(detail ? `${message} ${detail}` : message),
       });
       if (!note) ui.notice(NOT_ENOUGH_TO_STUDY);
       else ui.notice(`${existing ? "Regenerated" : "Created"} ${note.basename}`);
     } finally {
-      done();
+      progress.hide();
     }
   } catch (error) {
     const reason = getErrorMessage(error);
