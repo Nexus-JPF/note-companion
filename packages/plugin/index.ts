@@ -243,6 +243,10 @@ export default class FileOrganizer extends Plugin {
         Authorization: `Bearer ${this.settings.API_KEY}`,
       },
     });
+    // Throw, so a server error never overwrites the saved access with "no"
+    if (!premiumStatus.ok) {
+      throw new Error(await readApiErrorMessage(premiumStatus));
+    }
     const { hasCatalystAccess } =
       await readResponseJson<PremiumStatusResponse>(premiumStatus);
     return hasCatalystAccess;
@@ -971,7 +975,7 @@ export default class FileOrganizer extends Plugin {
     if (!response.ok) {
       const errorMessage = await parseApiErrorMessage(
         response,
-        `Formatting failed: ${response.statusText}`
+        `Formatting failed: HTTP ${response.status}`
       );
       throw new Error(errorMessage);
     }
@@ -2733,17 +2737,6 @@ export default class FileOrganizer extends Plugin {
                 e
               );
             }
-
-            // Fallback if public API also fails
-            return {
-              tokenUsage: 100000, // Some large number
-              maxTokenUsage: 100000,
-              audioTranscriptionMinutes: 0,
-              maxAudioTranscriptionMinutes: 0,
-              subscriptionStatus: "active",
-              currentPlan: "Subscription",
-              isActive: true,
-            };
           }
         }
 

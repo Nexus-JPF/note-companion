@@ -4,6 +4,7 @@ import FileOrganizer from "../../../index";
 import { Button } from "../../../components/ui/button";
 import { StyledContainer } from "@/components/ui/utils";
 import { tw } from "@/lib/utils";
+import { readRequestUrlError } from "@/lib/api-json";
 
 // Import icons for file types
 import {
@@ -93,6 +94,7 @@ export function SyncTab({
       const urlResponse = await requestUrl({
         url: `${plugin.getServerUrl()}/api/files?page=${page}`,
         method: "GET",
+        throw: false,
         headers: {
           Authorization: `Bearer ${plugin.settings.API_KEY}`,
         },
@@ -100,9 +102,8 @@ export function SyncTab({
 
       // Check for 429 status (token limit exceeded)
       if (urlResponse.status === 429) {
-        const errorData = urlResponse.json as { error?: string };
         const errorMessage =
-          errorData?.error ||
+          readRequestUrlError(urlResponse) ||
           "Token limit exceeded. Please upgrade your plan for more tokens.";
         setError(errorMessage);
         setLoading(false);
@@ -129,8 +130,10 @@ export function SyncTab({
       }
 
       // Handle other error statuses
-      const errorData = urlResponse.json as { error?: string };
-      throw new Error(errorData?.error || `Request failed with status ${urlResponse.status}`);
+      throw new Error(
+        readRequestUrlError(urlResponse) ||
+          `Request failed with status ${urlResponse.status}`
+      );
     } catch (err) {
       // Check if error message contains token limit information
       const errorMessage =

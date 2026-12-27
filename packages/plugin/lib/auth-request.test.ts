@@ -2,19 +2,13 @@
 const mockRequestUrl = jest.fn();
 jest.mock("obsidian", () => ({ requestUrl: mockRequestUrl }), { virtual: true });
 
+import { answerRequestUrl } from "../__mocks__/request-url";
 import { requestAuth } from "./auth-request";
 
 const credentials = { email: "a@example.com", password: "pw" };
 
-// Like Obsidian: a 4xx or 5xx throws unless the caller passes throw: false
-function serverAnswers(status: number, json: unknown) {
-  mockRequestUrl.mockImplementation(async (request: { throw?: boolean }) => {
-    if (status >= 400 && request.throw !== false) {
-      throw Object.assign(new Error(`Request failed, status ${status}`), { status });
-    }
-    return { status, json, text: JSON.stringify(json), headers: {} };
-  });
-}
+const serverAnswers = (status: number, body: unknown) =>
+  answerRequestUrl(mockRequestUrl, status, body);
 
 describe("requestAuth", () => {
   it.each([
@@ -29,12 +23,15 @@ describe("requestAuth", () => {
     });
   });
 
-  it("returns the license key and calls the right endpoint", async () => {
+  it.each([
+    [false, "https://s/api/sign-in"],
+    [true, "https://s/api/sign-up"],
+  ])("returns the license key from the right endpoint (signup: %s)", async (isSignup, url) => {
     serverAnswers(200, { success: true, licenseKey: "k" });
-    const result = await requestAuth("https://s", false, credentials);
+    const result = await requestAuth("https://s", isSignup, credentials);
     expect(result.data.licenseKey).toBe("k");
     expect(mockRequestUrl).toHaveBeenLastCalledWith(
-      expect.objectContaining({ url: "https://s/api/sign-in", method: "POST" })
+      expect.objectContaining({ url, method: "POST" })
     );
   });
 });

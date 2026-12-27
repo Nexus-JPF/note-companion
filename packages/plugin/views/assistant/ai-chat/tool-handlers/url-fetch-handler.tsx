@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { logger } from "../../../../services/logger";
 import { usePlugin } from "../../provider";
 import { ToolInvocation } from "./types";
-import { readResponseJson } from "../../../../lib/api-json";
+import { readApiErrorMessage, readResponseJson } from "../../../../lib/api-json";
 import { obsidianFetch } from "../../../../lib/obsidian-fetch";
 
 interface UrlFetchHandlerProps {
@@ -84,21 +84,18 @@ export function UrlFetchHandler({
           }
         );
 
-        const data = await readResponseJson<{
-          title?: string;
-          content?: string;
-          url?: string;
-          error?: string;
-        }>(response);
-
         if (!response.ok) {
-          const msg =
-            data.error ||
-            `Request failed with status ${response.status}`;
+          const msg = await readApiErrorMessage(response);
           handleAddResult(JSON.stringify({ error: msg }));
           setStatus("error");
           return;
         }
+
+        const data = await readResponseJson<{
+          title?: string;
+          content?: string;
+          url?: string;
+        }>(response);
 
         if (!data.content || typeof data.content !== "string") {
           handleAddResult(

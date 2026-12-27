@@ -1129,6 +1129,8 @@ console.log("Tool result:", result);
 - Test error scenarios
 - Validate AI responses
 - Test cross-platform (mobile)
+- **Plugin requests:** `obsidianFetch` returns a 4xx or 5xx as a normal response, so check `response.ok` and show `readApiErrorMessage(response)`. Obsidian's own `requestUrl` throws on them unless you pass `throw: false`. In tests, fake the server with `answerRequestUrl` (`packages/plugin/__mocks__/request-url.ts`), which refuses the way Obsidian does.
+- **Sign-in, license keys and payments:** before merging, run the change in Obsidian, including one failure (a wrong password, a refused key, a declined payment), and say in the PR what you ran. Don't merge while the PR says it was not run. Unit tests passed while every sign-in error was hidden from users for six months.
 
 ---
 
