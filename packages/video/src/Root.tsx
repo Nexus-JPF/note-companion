@@ -178,6 +178,56 @@ export const RemotionRoot: React.FC = () => {
         defaultProps={{ ...ep03, format: 'clip' } satisfies EpisodeProps}
       />
       <Composition
+        id="Ep4ThumbA"
+        component={Thumbnail}
+        durationInFrames={1}
+        fps={1}
+        width={1280}
+        height={720}
+        defaultProps={{
+          headline: 'Any PDF.\nSearchable.',
+          kicker: 'Note Companion for Obsidian',
+          shot: 'shot-pdf4.png',
+          // The churn table: the one region of the report that reads as a
+          // document, not a wall of grey, at thumbnail size. 0.3 pins the shot
+          // to its left edge, which is as far right as the table can sit --
+          // centred, it would land under the faded headline.
+          shotFocusX: 0.3,
+          shotFocusY: 0.52,
+        } satisfies ThumbnailProps}
+      />
+      <Composition
+        id="Ep4ThumbB"
+        component={Thumbnail}
+        durationInFrames={1}
+        fps={1}
+        width={1280}
+        height={720}
+        defaultProps={{
+          headline: 'PDF\n\u2192 Obsidian',
+          kicker: 'Read, renamed, tagged, filed',
+          shot: 'shot-card4.png',
+          shotFocusX: 0.82,
+          shotFocusY: 0.4,
+        } satisfies ThumbnailProps}
+      />
+      <Composition
+        id="Ep4ThumbC"
+        component={Thumbnail}
+        durationInFrames={1}
+        fps={1}
+        width={1280}
+        height={720}
+        defaultProps={{
+          headline: 'Stop losing\nyour PDFs.',
+          kicker: 'Obsidian + AI',
+          shot: 'shot-pdf4.png',
+          shotFocusX: 0.3,
+          shotFocusY: 0.52,
+          dark: true,
+        } satisfies ThumbnailProps}
+      />
+      <Composition
         id="Episode4"
         component={Episode}
         durationInFrames={duration4}
