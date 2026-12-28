@@ -8,7 +8,7 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import { useChat } from "@ai-sdk/react";
-import { Notice, MarkdownView } from "obsidian";
+import { Notice, MarkdownView, TFile } from "obsidian";
 import { Button } from "@/components/ui/button";
 import { RefreshCw, Send, Square, Bot, Download } from "lucide-react";
 import { StyledContainer } from "@/components/ui/utils";
@@ -56,6 +56,8 @@ import {
   useContextItems,
   setChatSessionReady,
   consumePendingChatNotes,
+  refreshNotesInContext,
+  renameNoteInContext,
 } from "./use-context-items";
 import { ContextItems } from "./components/context-items";
 import { useCurrentFile } from "./hooks/use-current-file";
@@ -560,19 +562,20 @@ export const ChatComponent: React.FC<ChatComponentProps> = ({
           return headers;
         },
         fetch: chatFetch,
-        prepareSendMessagesRequest: ({ messages: requestMessages, body }) => {
+        prepareSendMessagesRequest: async ({ messages: requestMessages, body }) => {
           if (forcedReloadBodyRef.current) {
             const forced = forcedReloadBodyRef.current;
             forcedReloadBodyRef.current = null;
             lastContextSentRef.current = forced.newUnifiedContext;
             return { body: { messages: requestMessages, ...forced } };
           }
+          await refreshNotesInContext(app);
           const payload = buildChatRequestBody(requestMessages);
           lastContextSentRef.current = payload.newUnifiedContext;
           return { body: { ...payload, ...(body || {}) } };
         },
       }),
-    [plugin, buildChatRequestBody, chatFetch]
+    [app, plugin, buildChatRequestBody, chatFetch]
   );
 
   const {
@@ -1096,8 +1099,17 @@ export const ChatComponent: React.FC<ChatComponentProps> = ({
   // Tell the context store when this chat is gone, so queued notes are not applied to a stale chat
   useEffect(() => () => setChatSessionReady(false), []);
 
+  // Attached notes follow renames and moves
+  useEffect(() => {
+    const ref = app.vault.on("rename", (file, oldPath) => {
+      if (file instanceof TFile) renameNoteInContext(oldPath, file);
+    });
+    return () => app.vault.offref(ref);
+  }, [app]);
+
   // Load messages when activeChatId changes
   useEffect(() => {
+    let isStale = false;
     if (activeChatId) {
       isLoadingSessionRef.current = true;
       const session = chatHistoryManager.getSession(activeChatId);
@@ -1156,10 +1168,8 @@ export const ChatComponent: React.FC<ChatComponentProps> = ({
             );
           }
           if (session.contextItems.currentFile) {
-            // Set current file and enable display (includeCurrentFile must be true to show it)
             useContextItems.setState({
               currentFile: session.contextItems.currentFile,
-              includeCurrentFile: true, // Enable display of restored current file
             });
             console.debug(
               "[Chat] ✅ Restored current file:",
@@ -1176,7 +1186,6 @@ export const ChatComponent: React.FC<ChatComponentProps> = ({
                 .length,
               tagsCount: Object.keys(session.contextItems.tags || {}).length,
               hasCurrentFile: !!session.contextItems.currentFile,
-              includeCurrentFile: useContextItems.getState().includeCurrentFile,
             }
           );
         }
@@ -1186,51 +1195,30 @@ export const ChatComponent: React.FC<ChatComponentProps> = ({
         store.clearAll();
         setMessages([]);
 
-        // Add current file to context for new chats (only if session has no saved context items)
-        // This ensures we only add current file for brand new chats, not when loading existing empty sessions
-        if (!session || !session.contextItems) {
-          const activeFile = app.workspace.getActiveFile();
-          if (activeFile && activeFile.extension === "md") {
-            // Only add markdown files (skip media files)
-            app.vault
-              .cachedRead(activeFile)
-              .then(content => {
-                const fileContextItem = {
-                  id: activeFile.path,
-                  type: "file" as const,
-                  path: activeFile.path,
-                  title: activeFile.basename,
-                  content,
-                  reference: "Current File",
-                  createdAt: activeFile.stat.ctime,
-                };
-
-                // Set as current file and ensure includeCurrentFile is enabled
-                // clearAll() sets includeCurrentFile to false, so we need to enable it
-                // Use setState to update both currentFile and includeCurrentFile at once
-                // setCurrentFile skips a note that was added with "Chat about this note"
-                useContextItems.getState().setCurrentFile(fileContextItem);
-                useContextItems.setState({
-                  includeCurrentFile: true, // Enable display of current file
-                });
-
-                console.debug(
-                  "[Chat] ✅ Added current file to new chat context:",
-                  {
-                    filename: activeFile.basename,
-                    includeCurrentFile:
-                      useContextItems.getState().includeCurrentFile,
-                    currentFile: useContextItems.getState().currentFile?.title,
-                  }
-                );
-              })
-              .catch(error => {
-                console.warn(
-                  "[Chat] Failed to read current file for new chat:",
-                  error
-                );
+        // An empty chat starts with the open note attached
+        const activeFile = app.workspace.getActiveFile();
+        if (activeFile && activeFile.extension === "md") {
+          app.vault
+            .cachedRead(activeFile)
+            .then(content => {
+              if (isStale) return; // another chat was opened meanwhile
+              // setCurrentFile skips a note that was added with "Chat about this note"
+              useContextItems.getState().setCurrentFile({
+                id: activeFile.path,
+                type: "file",
+                path: activeFile.path,
+                title: activeFile.basename,
+                content,
+                reference: "Current File",
+                createdAt: activeFile.stat.ctime,
               });
-          }
+            })
+            .catch(error => {
+              console.warn(
+                "[Chat] Failed to read current file for new chat:",
+                error
+              );
+            });
         }
       }
       // "Chat about this note" may have been asked for before this session loaded
@@ -1248,6 +1236,9 @@ export const ChatComponent: React.FC<ChatComponentProps> = ({
       setMessages([]);
       isLoadingSessionRef.current = false;
     }
+    return () => {
+      isStale = true;
+    };
   }, [activeChatId, chatHistoryManager]);
 
   // Track last saved message state to prevent unnecessary saves
