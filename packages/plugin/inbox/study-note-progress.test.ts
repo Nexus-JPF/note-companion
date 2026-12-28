@@ -1,5 +1,18 @@
-import { studyNoteProgress } from "./study-note-progress";
-import { mindMapBranchCount } from "./mind-map";
+import { readFileSync } from "fs";
+import { join } from "path";
+import { studyNoteProgress } from "./study-note";
+import { mindMapBranchCount } from "../lib/mind-map";
+
+// A real quiz run on the English vaccines lecture (see quiz-source-links.test.ts).
+const EN_QUIZ = readFileSync(join(__dirname, "__fixtures__", "vaccines-en-quiz.md"), "utf8");
+
+// The example output in the flashcards template (fileUtils.ts), which is the shape the model is asked for.
+const CARDS = `> [!question]- What is the primary function of mitochondria?
+> Mitochondria are organelles that produce ATP (adenosine triphosphate) through cellular respiration.
+
+> [!question]- Which base does RNA use in place of thymine?
+> **Uracil**. DNA contains thymine, while RNA contains uracil.
+`;
 
 // The start of a real model run on the "How Vaccines Train the Immune System" lecture (see mind-map.test.ts).
 const OUTLINE = `- How vaccines train immune system
@@ -39,12 +52,15 @@ describe("studyNoteProgress", () => {
   });
 
   it("counts flashcards and quiz questions in the templates' own shapes", () => {
-    const cards = "> [!question]- What is an antigen?\n> A part of a pathogen.\n\n> [!question]- Why boosters?\n";
-    expect(studyNoteProgress("flash_cards", cards, "T")).toBe("2 cards");
+    expect(studyNoteProgress("flash_cards", CARDS, "T")).toBe("2 cards");
     expect(studyNoteProgress("flash_cards", "> [!question]- What is", "T")).toBe("");
 
-    const quiz = "**1. Which cells make antibodies?**\n\n- A. B cells\n\n**2. What is herd";
-    expect(studyNoteProgress("quiz", quiz, "T")).toBe("1 question");
+    const quizCounts = streamed(EN_QUIZ, 11).map(p => studyNoteProgress("quiz", p, "T"));
+    expect(quizCounts.at(-1)).toBe("8 questions");
+    expect(quizCounts).toContain("1 question");
+    // A question counts once its answer has begun, not from the heading alone.
+    const firstAnswer = EN_QUIZ.indexOf("> **A.**");
+    expect(studyNoteProgress("quiz", EN_QUIZ.slice(0, firstAnswer), "T")).toBe("");
   });
 
   it("says nothing for other templates or an empty stream", () => {

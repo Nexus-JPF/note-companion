@@ -11,11 +11,11 @@ import {
   hasEnoughToStudy,
   isMindMapTemplate,
   studyNoteBasename,
+  studyNoteProgress,
   withSourceProperty,
   withStudyLimits,
 } from "../inbox/study-note";
 import { limitMindMapBranches } from "./mind-map";
-import { studyNoteProgress } from "./study-note-progress";
 import { measureFormatContentTokens } from "../inbox/services/youtube-service";
 
 /**
@@ -57,13 +57,13 @@ export async function createStudyNote(
   let lastProgress = "";
   const reportProgress = (partial: string) => {
     if (!options.onProgress) return;
-    const detail = studyNoteProgress(template, partial, sourceFile.basename);
-    if (detail === lastProgress) return;
-    lastProgress = detail;
     try {
+      const detail = studyNoteProgress(template, partial, sourceFile.basename);
+      if (detail === lastProgress) return;
+      lastProgress = detail;
       options.onProgress(detail);
     } catch (error: unknown) {
-      // Progress is cosmetic: a failing notice must not fail the note.
+      // Progress is cosmetic: a failing count or notice must not fail the note.
       logger.warn("Study note progress update failed", { file: sourceFile.path, error });
     }
   };

@@ -8,6 +8,7 @@ jest.mock("../inbox/services/youtube-service", () => ({
 jest.mock("../services/logger", () => ({ logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 
 import { createStudyNote, findExistingStudyNote } from "./create-study-note";
+import * as studyNote from "../inbox/study-note";
 
 const NOTES = `# Vaccines\n\n${"Vaccines train the adaptive immune system. ".repeat(20)}`;
 const LECTURE = `![[lecture.m4a]]\n\n${NOTES}\n\n---\n[[Backup | Link to original file]]\n#vaccines\n#immunology`;
@@ -71,6 +72,23 @@ describe("createStudyNote", () => {
     // Only when the count changes.
     expect(details).toEqual(["1 card", "2 cards"]);
     expect(created).not.toBeNull();
+  });
+
+  it("still creates the note when counting the progress throws", async () => {
+    const { plugin, source, formatStream } = setup();
+    formatStream.mockImplementation((async (...args: unknown[]) => {
+      (args[4] as (partial: string) => void)("> [!question]- What is an antigen?\n");
+      return CARDS;
+    }) as never);
+    const count = jest.spyOn(studyNote, "studyNoteProgress").mockImplementation(() => {
+      throw new Error("unexpected outline");
+    });
+    try {
+      const created = await createStudyNote(plugin, source, "flash_cards", { onProgress: jest.fn() });
+      expect(created).not.toBeNull();
+    } finally {
+      count.mockRestore();
+    }
   });
 
   it("sends the hard card limit to the model for flashcards only", async () => {
