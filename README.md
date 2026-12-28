@@ -4,9 +4,9 @@
 
 **Free to start, no card needed.** Voice memos need the paid plan or its 7-day free trial. Works in Obsidian on Windows, macOS and Linux.
 
-![Note Companion cleaning up a note with a template, then suggesting tags and folders for it](docs/screenshots/organizer-demo.gif)
+![A photo of a handwritten page dropped into the inbox, then read, titled, tagged and filed as a note](docs/screenshots/handwriting-demo.gif)
 
-_The Organizer tab: clean up a note with a template, then pick from the suggested tags and folders._
+_A photo of a handwritten page becomes a titled, tagged note. Processing is sped up._
 
 ## Get your first note organized
 
@@ -35,6 +35,10 @@ Signed up on the website with Google? In the setup panel, choose **Sign in → U
 - **Save YouTube videos as notes.** Paste a link in the chat with what you want, such as `summarize https://www.youtube.com/watch?v=...`.
 - **Chat with your notes.** Type `@` to add files, folders or tags to the conversation.
 - **Make study notes.** Create flashcards, a quiz or a mind map from any note.
+
+![Note Companion cleaning up a note with a template, then suggesting tags and folders for it](docs/screenshots/organizer-demo.gif)
+
+_The Organizer tab: clean up a note with a template, then pick from the suggested tags and folders._
 
 ![A YouTube link in a note turned into a structured summary](docs/screenshots/youtube-demo.gif)
 
