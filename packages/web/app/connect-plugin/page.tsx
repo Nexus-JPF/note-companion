@@ -52,7 +52,11 @@ export default async function ConnectPluginPage({
         Connect the Note Companion plugin to{" "}
         {email ? <strong>{email}</strong> : "your account"}.
       </p>
-      <Button asChild size="lg" className="w-full">
+      <Button
+        asChild
+        size="lg"
+        className="w-full bg-violet-600 hover:bg-violet-700 text-white"
+      >
         <a href={callbackUrl}>Open Obsidian</a>
       </Button>
       <div className="space-y-2 border-t border-stone-200 pt-4 text-sm text-stone-600">
