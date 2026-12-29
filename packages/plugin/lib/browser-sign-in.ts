@@ -86,14 +86,11 @@ export type ExchangeResult =
 
 type PostJson = (url: string, body: unknown) => Promise<{ status: number; json: () => Promise<unknown> }>;
 
-// `throw: false` matters: without it Obsidian throws on a refused code, and the
-// user is told to check their connection instead of the server's message.
 const postToServer: PostJson = (url, body) =>
   obsidianFetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    throw: false,
   });
 
 export async function exchangeCode(

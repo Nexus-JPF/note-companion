@@ -58,6 +58,9 @@ export function useCurrentFile({
 
       const content = await app.vault.cachedRead(file);
 
+      // The chat may have started while the note was being read
+      if (chatHasStartedRef.current) return;
+
       const fileContextItem: FileContextItem = {
         id: file.path,
         type: 'file',

@@ -63,7 +63,7 @@ What was wrong, per `memory/2026-09-28-ocr-pipeline-review.md` on that branch:
   was fluent, confident and invented rather than visibly broken.
 - `getModel(name)` ignored its argument, so the plugin path ran on `MODEL_NAME`
   (gpt-4.1-mini), not a vision model. The branch adds `getVisionModel()`,
-  defaulting to gpt-4o via `VISION_MODEL`.
+  set by `VISION_MODEL` (gpt-4o at the time; now defaults to `gpt-5.6-luna`).
 - Images were compressed to 1000px before upload; now 2048px.
 
 **OCR runs server-side.** The plugin POSTs to `${serverUrl}/api/vision`

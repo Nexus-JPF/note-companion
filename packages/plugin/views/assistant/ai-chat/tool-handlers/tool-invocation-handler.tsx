@@ -36,6 +36,7 @@ import { ExportToFormatHandler } from "./export-to-format-handler";
 import { ScreenpipeHandler } from "./screenpipe-handler";
 import { BrokenLinksHandler } from "./broken-links-handler";
 import { UrlFetchHandler } from "./url-fetch-handler";
+import { ServerToolStatus, isServerTool } from "./server-tool-status";
 import { capToolResultString } from "./truncate-tool-result";
 
 const processedToolCallIds = new Set<string>();
@@ -113,11 +114,17 @@ function ToolInvocationHandler({
       exportToFormat: "Exporting Files",
       searchScreenpipe: "Search ScreenPipe",
       findBrokenLinks: "Find Broken Links",
+      web_search_preview: "Web Search",
+      web_search: "Web Search",
     };
     return toolTitles[toolName as keyof typeof toolTitles] ?? toolName;
   };
 
   const renderContent = () => {
+    if (isServerTool(toolInvocation)) {
+      return <ServerToolStatus toolInvocation={toolInvocation} />;
+    }
+
     // Debug: Log tool name matching
     console.debug("[ToolInvocationHandler] Rendering tool:", {
       toolName: toolInvocation.toolName,
@@ -136,6 +143,7 @@ function ToolInvocationHandler({
         <YouTubeHandler
           toolInvocation={toolInvocation}
           handleAddResult={handleAddResult}
+          app={app}
         />
       ),
       fetchUrlContent: () => (
@@ -176,6 +184,7 @@ function ToolInvocationHandler({
         <AppendContentHandler
           toolInvocation={toolInvocation}
           handleAddResult={handleAddResult}
+          app={app}
         />
       ),
       createLink: () => (

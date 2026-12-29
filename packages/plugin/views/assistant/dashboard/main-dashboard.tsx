@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { usePlugin } from "../provider";
 import { OnboardingWizard } from "./onboarding-wizard";
+import { shouldResumeOwnNotes } from "../../../onboarding-gate";
 
 /**
  * Hosts the onboarding wizard. Once onboarding is done (or was already done),
@@ -10,7 +11,9 @@ export function MainDashboard() {
   const plugin = usePlugin();
 
   const [isOnboardingComplete, setIsOnboardingComplete] = useState<boolean>(
-    plugin.settings.hasRunOnboarding ?? false
+    () =>
+      (plugin.settings.hasRunOnboarding ?? false) &&
+      !shouldResumeOwnNotes(plugin.settings)
   );
 
   const [landingTab, setLandingTab] = useState<"inbox" | "organizer">("inbox");

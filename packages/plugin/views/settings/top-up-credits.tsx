@@ -4,7 +4,7 @@ import FileOrganizer from "../..";
 import { Notice } from "obsidian";
 import { validateApiKey } from "../../apiUtils";
 import { obsidianFetch } from "../../lib/obsidian-fetch";
-import { readResponseJson } from "../../lib/api-json";
+import { readApiErrorMessage, readResponseJson } from "../../lib/api-json";
 
 type TopUpCreditsResponse = {
   url?: string;
@@ -45,6 +45,14 @@ export function TopUpCredits({
         },
         body: JSON.stringify({ tier }),
       });
+
+      if (!response.ok) {
+        new Notice(
+          `Top-up failed: ${await readApiErrorMessage(response)}`,
+          6000
+        );
+        return;
+      }
 
       const data = await readResponseJson<TopUpCreditsResponse>(response);
       if (data.url) {

@@ -3,7 +3,7 @@ import { logger } from "../../services/logger";
 import FileOrganizer from "../../index";
 import { fetchTranscript } from "youtube-transcript-plus";
 import { obsidianFetch } from "../../lib/obsidian-fetch";
-import { readResponseJson } from "../../lib/api-json";
+import { readApiErrorMessage, readResponseJson } from "../../lib/api-json";
 import {
   extractYouTubeVideoId,
   formatTimedTranscript,
@@ -464,17 +464,14 @@ async function fetchYouTubeContentFromBackend(
     }
   );
 
+  if (!response.ok) {
+    throw new YouTubeError(await readApiErrorMessage(response));
+  }
+
   const data = await readResponseJson<{
     title?: string;
     transcript?: string;
-    error?: string;
   }>(response);
-
-  if (!response.ok) {
-    throw new YouTubeError(
-      data.error || `Server transcript fetch failed (${response.status})`
-    );
-  }
 
   if (!data.transcript || typeof data.transcript !== "string") {
     throw new YouTubeError("Server returned no transcript");
