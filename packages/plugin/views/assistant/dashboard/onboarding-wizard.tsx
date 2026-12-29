@@ -1,4 +1,4 @@
-import React, { useId, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import FileOrganizer from "../../../index";
 import { Notice, TFile, normalizePath } from "obsidian";
 import { StyledContainer } from "../../../components/ui/utils";
@@ -7,6 +7,9 @@ import { Inbox } from "../../../inbox";
 import { authErrorText, shouldOfferSignInWaysOut } from "../../../lib/auth-failure";
 import { requestAuth } from "../../../lib/auth-request";
 import { connectLicenseKey } from "../../../lib/connect-license-key";
+import { normalizeInboxPath } from "../../../inbox/inbox-path";
+import { shouldResumeOwnNotes } from "../../../onboarding-gate";
+import { OwnNotesStep } from "./own-notes-step";
 
 interface OnboardingWizardProps {
   plugin: FileOrganizer;
@@ -25,13 +28,15 @@ Next check-in: Friday 10am.
 Ideas: short welcome video, checklist on first launch, email after day 3.
 `;
 
-type Step = "welcome" | "account" | "sample" | "done";
+type Step = "welcome" | "account" | "sample" | "ownNotes" | "done";
 
 const inputClass =
   "w-full bg-[--background-modifier-form-field] border border-[--background-modifier-border] rounded px-2 py-1 text-[--text-normal]";
 
 export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) {
-  const [step, setStep] = useState<Step>("welcome");
+  const [step, setStep] = useState<Step>(() =>
+    shouldResumeOwnNotes(plugin.settings) ? "ownNotes" : "welcome"
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -42,6 +47,7 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
   const [showKeyForm, setShowKeyForm] = useState(false);
   const [licenseKey, setLicenseKey] = useState("");
   const [keyError, setKeyError] = useState("");
+  const [sampleNote, setSampleNote] = useState<TFile | null>(null);
   const fieldId = useId();
 
   const switchTab = (signup: boolean) => {
@@ -139,6 +145,29 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
     await plugin.saveSettings();
   };
 
+  const openOwnNotesStep = async () => {
+    plugin.settings.isOwnNotesStepPending = true;
+    await markComplete();
+    setStep("ownNotes");
+  };
+
+  const settleOwnNotesStep = () => {
+    plugin.settings.isOwnNotesStepPending = false;
+    // The "Run setup wizard" command clears the completed flag, also when it resumes here
+    void markComplete();
+  };
+
+  useEffect(() => {
+    if (step !== "ownNotes") return;
+    return () => {
+      if (!plugin.settings.isOwnNotesStepPending) return;
+      new Notice(
+        "To sort your own notes later, run the setup wizard again from the command palette.",
+        8000
+      );
+    };
+  }, [step, plugin]);
+
   const createSampleNote = async () => {
     setIsLoading(true);
     try {
@@ -148,20 +177,21 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
         `${plugin.settings.pathToWatch}/${SAMPLE_NOTE_NAME}`
       );
       const existing = plugin.app.vault.getAbstractFileByPath(path);
+      if (existing instanceof TFile) setSampleNote(existing);
       if (!existing) {
         const file = await plugin.app.vault.create(path, SAMPLE_NOTE_CONTENT);
+        // Obsidian updates this file's path when the inbox renames and moves it
+        setSampleNote(file);
         // The inbox watcher picks up new files when the inbox is on; otherwise queue it directly
         if (!plugin.settings.useInbox && file instanceof TFile) {
           Inbox.getInstance().enqueueFiles([file]);
         }
       }
-      await markComplete();
-      setStep("done");
+      await openOwnNotesStep();
     } catch (err) {
       console.error("Failed to create sample note:", err);
       new Notice("Could not create the sample note. You can still add notes to the inbox folder.", 6000);
-      await markComplete();
-      setStep("done");
+      await openOwnNotesStep();
     } finally {
       setIsLoading(false);
     }
@@ -186,8 +216,8 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
               Welcome to Note Companion
             </div>
             <p className={tw("m-0")}>
-              Drop notes in your Inbox and Note Companion files, tags and
-              formats them for you.
+              Drop notes in your Inbox and Note Companion renames, tags and
+              files them for you.
             </p>
             <ul className={tw("list-disc pl-5 space-y-1 m-0")}>
               <li>Moves each note into the right folder</li>
@@ -408,7 +438,8 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
                 processed
               </div>
               <div>
-                <strong>_NoteCompanion/Processed</strong>: organized notes
+                <strong>_NoteCompanion/Processed</strong>: original PDFs,
+                images and recordings
               </div>
               <div>
                 <strong>_NoteCompanion/References</strong>: reference material
@@ -426,6 +457,18 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
           </div>
         )}
 
+        {step === "ownNotes" && (
+          <OwnNotesStep
+            plugin={plugin}
+            sampleNote={sampleNote}
+            onMove={settleOwnNotesStep}
+            onDone={() => {
+              settleOwnNotesStep();
+              setStep("done");
+            }}
+          />
+        )}
+
         {step === "done" && (
           <div className={tw("space-y-3")}>
             <div
@@ -433,13 +476,18 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
                 "text-[--font-ui-smaller] font-semibold text-[--text-muted] uppercase"
               )}
             >
-              Your first note is being organized
+              You&apos;re set up
             </div>
             <p className={tw("m-0")}>
-              Open the Inbox tab to follow its progress. When it finishes,
-              you&apos;ll find the note in <strong>_NoteCompanion/Processed</strong>.
-              From now on, anything you drop in the Inbox folder is organized
-              the same way.
+              To keep going, drop notes into{" "}
+              <strong>{normalizeInboxPath(plugin.settings.pathToWatch)}</strong>.
+              Note Companion renames each one, tags it and moves it to a folder
+              that fits.
+            </p>
+            <p className={tw("m-0 text-[--text-muted]")}>
+              In the Inbox tab, click a note&apos;s arrow to see where it went,
+              or undo it.
+              {sampleNote && " Your sample note is there already."}
             </p>
             <button onClick={() => onComplete("inbox")} className="mod-cta w-full">
               Open Inbox

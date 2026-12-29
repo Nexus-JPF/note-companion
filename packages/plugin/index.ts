@@ -1418,6 +1418,16 @@ export default class FileOrganizer extends Plugin {
     // remove empty strings
     return ignoredFolders.filter(folder => folder !== "");
   }
+  /** Folders onboarding never takes a note from or sorts one into. */
+  getFoldersOffLimitsForSorting(): string[] {
+    return [
+      ...this.getAllIgnoredFolders(),
+      this.settings.referencePath,
+      this.settings.logFolderPath,
+      this.settings.bypassedFilePath,
+      this.settings.syncFolderPath,
+    ];
+  }
   // this is a list of all the folders that file organizer to use for organization
   getAllUserFolders(): string[] {
     if (this.userFoldersCache) {
@@ -1866,7 +1876,8 @@ export default class FileOrganizer extends Plugin {
         response,
         `HTTP error! status: ${response.status}`
       );
-      throw new Error(errorMessage);
+      // Onboarding reads the status to tell an account problem from a glitch
+      throw Object.assign(new Error(errorMessage), { status: response.status });
     }
 
     const data = await readResponseJson<FoldersResponse>(response);
