@@ -11,15 +11,13 @@ _A photo of a handwritten page becomes a titled, tagged note. Processing is sped
 ## Get your first note organized
 
 1. **Install the plugin.** In Obsidian, open **Settings → Community plugins → Browse**, search for **Note Companion**, then click **Install** and **Enable**. You can also [open it from the plugin directory](https://obsidian.md/plugins?id=fileorganizer2000).
-2. **Create your free account.** A setup panel opens in the right sidebar. Click **Get started** and sign up with an email and password.
+2. **Create your free account.** A setup panel opens in the right sidebar. Click **Get started**, then **Sign in with browser** to use Google or your email. When the page says **Connect Obsidian**, click **Open Obsidian**. You can also sign up with an email and password right in the panel.
 3. **Watch it work.** Click **Organize a sample note**, then **Open Inbox** to follow each step.
 4. **Try one of your own.** Drop a photo of a handwritten page, a PDF or a rough note into the `_NoteCompanion/Inbox` folder in your vault.
 
 Your note is moved to the folder that fits best. If you don't like the result, click **Undo** in the Inbox tab.
 
 Closed the setup panel? Open the command palette and run **Note Companion: Run setup wizard**.
-
-Signed up on the website with Google? In the setup panel, choose **Sign in → Use a license key** and paste the key from your [dashboard](https://app.notecompanion.ai/dashboard?utm_source=github&utm_medium=readme&utm_campaign=license-key&utm_content=quick-start).
 
 ### See it in under a minute
 
@@ -74,7 +72,7 @@ Read the full [privacy policy](https://www.notecompanion.ai/privacy?utm_source=g
 ## Help and feedback
 
 - **A file is stuck or failed?** Open the **Inbox** tab to see which step failed and why.
-- **Can't sign in?** If you signed up with Google, use a license key as described in [the first steps](#get-your-first-note-organized).
+- **Obsidian didn't open after you signed in?** On the **Connect Obsidian** page, click **Copy code**, then paste it into the plugin. If that fails, choose **Sign in → use a license key** in the setup panel and paste the key from your [dashboard](https://app.notecompanion.ai/dashboard?utm_source=github&utm_medium=readme&utm_campaign=license-key&utm_content=help).
 - **Voice memo not transcribed?** Audio needs the paid plan or its trial.
 - **YouTube import failed?** Check that the video is public.
 - **Nothing on your phone?** The plugin only runs on desktop. A separate mobile app is in this repository, but its development is paused.
