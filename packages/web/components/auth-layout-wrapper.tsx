@@ -1,4 +1,5 @@
-import { SignedIn, SignedOut, SignIn, UserButton } from '@clerk/nextjs';
+import { Suspense } from 'react';
+import { SignedIn, SignedOut, UserButton } from '@clerk/nextjs';
 import Logo from '@/components/ui/logo';
 import { Toaster } from 'react-hot-toast';
 import { NavigationBar } from '@/components/navigation-bar';
@@ -6,6 +7,7 @@ import { Link } from '@/components/ui/link';
 import ExtraUserSettings from '@/components/user-management';
 import { PHProvider } from '@/app/providers';
 import { CrispWidget } from '@/components/crisp-widget';
+import { SignInForm } from '@/components/sign-in-form';
 
 interface AuthLayoutWrapperProps {
   children: React.ReactNode;
@@ -45,7 +47,10 @@ export default function AuthLayoutWrapper({
         <Toaster />
         <main className="min-h-screen text-stone-900 font-sans">
           <div className="flex items-center justify-center h-screen">
-            <SignIn /> {/* Show sign-in component when signed out */}
+            {/* Show sign-in component when signed out */}
+            <Suspense>
+              <SignInForm />
+            </Suspense>
           </div>
         </main>
       </SignedOut>

@@ -7,7 +7,9 @@ import {
   sealConnectCode,
 } from "@/lib/plugin-connect";
 import { captureServerEvent } from "@/lib/server-analytics";
+import { switchAccountPath } from "@/lib/switch-account";
 import { CopyCodeButton } from "./copy-code-button";
+import { SwitchAccountButton } from "./switch-account-button";
 
 // Codes are sealed per request and expire; never cache this page
 export const dynamic = "force-dynamic";
@@ -50,7 +52,8 @@ export default async function ConnectPluginPage({
       <h1 className="text-xl font-semibold">Connect Obsidian</h1>
       <p className="text-stone-600">
         Connect the Note Companion plugin to{" "}
-        {email ? <strong>{email}</strong> : "your account"}.
+        {email ? <strong>{email}</strong> : "your account"}.{" "}
+        <SwitchAccountButton returnPath={switchAccountPath(challenge, state)} />
       </p>
       <Button
         asChild
