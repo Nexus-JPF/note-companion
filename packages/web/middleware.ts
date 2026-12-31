@@ -1,6 +1,12 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { jsonApiError } from '@/lib/api-error-response';
+import {
+  CONNECT_RETURN_COOKIE,
+  CONNECT_RETURN_MAX_AGE_SECONDS,
+  connectReturnPath,
+  connectReturnValue,
+} from '@/lib/plugin-connect-return';
 
 const isApiRoute = createRouteMatcher(['/api(.*)']);
 
@@ -146,8 +152,31 @@ const middleware = hasClerkConfig
             'redirect_url',
             req.nextUrl.pathname + req.nextUrl.search
           );
-          return NextResponse.redirect(signIn);
+          const response = NextResponse.redirect(signIn);
+          const returnValue = connectReturnValue(req.nextUrl.searchParams);
+          if (returnValue) {
+            response.cookies.set(CONNECT_RETURN_COOKIE, returnValue, {
+              httpOnly: true,
+              secure: req.nextUrl.protocol === 'https:',
+              sameSite: 'lax',
+              path: '/',
+              maxAge: CONNECT_RETURN_MAX_AGE_SECONDS,
+            });
+          }
+          return response;
         }
+        const response = NextResponse.next();
+        response.cookies.delete(CONNECT_RETURN_COOKIE);
+        return response;
+      }
+
+      // Clerk's hosted sign-up can lose the redirect_url and end on the home page
+      const connectReturn = connectReturnPath(
+        req.nextUrl.pathname,
+        req.cookies.get(CONNECT_RETURN_COOKIE)?.value
+      );
+      if (connectReturn) {
+        return NextResponse.redirect(new URL(connectReturn, req.url));
       }
 
       // Handle public routes - always allow through without auth
