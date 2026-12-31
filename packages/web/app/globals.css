@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* dark: follows the .dark class, not the system setting: the site is light only */
+@custom-variant dark (&:is(.dark *));
+
 @layer base {
   * {
     @apply border-[hsl(var(--border))];
@@ -9,22 +12,28 @@
   }
 }
 
-@theme {
+/*
+ * Raw HSL channels, so .dark can override them. The @theme block below turns
+ * them into Tailwind colours. A variable that is only listed here generates no
+ * class: bg-primary exists because of --color-primary, not --primary.
+ */
+:root {
   --border: 240 5.9% 90%;
   --input: 240 5.9% 90%;
-  --ring: 224 76.3% 48%;
+  /* Same violet as violet-600, which the pricing buttons use */
+  --ring: 265.4 99.1% 56.5%;
   --background: 0 0% 100%;
   --foreground: 224 71.4% 4.1%;
-  --primary: 224 76.3% 48%;
+  --primary: 265.4 99.1% 56.5%;
   --primary-foreground: 0 0% 100%;
   --secondary: 220 14.3% 95.9%;
-  --secondary-foreground: 220 8.9% 46.1%;
-  --destructive: 0 84.2% 60.2%;
+  --secondary-foreground: 224 71.4% 4.1%;
+  --destructive: 0 72.2% 50.6%;
   --destructive-foreground: 0 0% 98%;
   --muted: 220 14.3% 95.9%;
-  --muted-foreground: 220 8.9% 46.1%;
+  --muted-foreground: 220 8.9% 43%;
   --accent: 220 14.3% 95.9%;
-  --accent-foreground: 220 8.9% 46.1%;
+  --accent-foreground: 224 71.4% 4.1%;
   --popover: 0 0% 100%;
   --popover-foreground: 224 71.4% 4.1%;
   --card: 0 0% 100%;
@@ -52,4 +61,27 @@
   --border: 215 27.9% 16.9%;
   --input: 215 27.9% 16.9%;
   --ring: 224 76.3% 48%;
+}
+
+/* inline: each class reads the variable where it is used, so .dark applies */
+@theme inline {
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
 }

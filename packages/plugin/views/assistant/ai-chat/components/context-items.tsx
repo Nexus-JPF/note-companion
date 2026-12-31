@@ -12,23 +12,22 @@ export const ContextItems: React.FC = () => {
 
   const {
     currentFile,
-    includeCurrentFile,
     files,
     folders,
     youtubeVideos,
     tags,
     searchResults,
     removeByReference,
-    toggleCurrentFile,
+    dismissCurrentFile,
     textSelections,
-    clearAll,
+    clearByUser,
   } = useContextItems();
 
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   // Check if there are any context items to show clear button
   const hasContextItems =
-    (currentFile && includeCurrentFile) ||
+    !!currentFile ||
     Object.keys(files).length > 0 ||
     Object.keys(folders).length > 0 ||
     Object.keys(tags).length > 0 ||
@@ -38,7 +37,7 @@ export const ContextItems: React.FC = () => {
 
   const handleClearAll = () => {
     if (showClearConfirm) {
-      clearAll();
+      clearByUser();
       setShowClearConfirm(false);
       new Notice("Context cleared");
     } else {
@@ -173,8 +172,8 @@ export const ContextItems: React.FC = () => {
           </div>
         )}
 
-        {/* Current file section */}
-        {currentFile && includeCurrentFile && (
+        {/* Current file section: always shown, because the note is sent with every message */}
+        {currentFile && (
           <div className="flex space-x-2">
             <SelectedItem
               key="current-file"
@@ -182,7 +181,7 @@ export const ContextItems: React.FC = () => {
               onClick={() =>
                 handleItemClick("file", currentFile.id, currentFile.title)
               }
-              onRemove={toggleCurrentFile}
+              onRemove={dismissCurrentFile}
               prefix={`${prefixMap.file} `}
             />
           </div>

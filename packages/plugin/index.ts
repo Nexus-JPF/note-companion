@@ -60,6 +60,7 @@ import {
   VALID_MEDIA_EXTENSIONS,
 } from "./constants";
 import { initializeInboxQueue, Inbox } from "./inbox";
+import { RecordManager } from "./inbox/services/record-manager";
 import { migrateInboxNotificationLevel } from "./inbox/notification-level";
 import { migrateUseInbox } from "./inbox/use-inbox-migration";
 import { migrateImageOcrSettings } from "./inbox/migrate-image-instructions";
@@ -249,6 +250,10 @@ export default class FileOrganizer extends Plugin {
         Authorization: `Bearer ${this.settings.API_KEY}`,
       },
     });
+    // Throw, so a server error never overwrites the saved access with "no"
+    if (!premiumStatus.ok) {
+      throw new Error(await readApiErrorMessage(premiumStatus));
+    }
     const { hasCatalystAccess } =
       await readResponseJson<PremiumStatusResponse>(premiumStatus);
     return hasCatalystAccess;
@@ -288,13 +293,7 @@ export default class FileOrganizer extends Plugin {
       const result = await exchangeCode(
         this.getServerUrl(),
         code,
-        verifier,
-        (url, body) =>
-          obsidianFetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-          })
+        verifier
       );
       if (result.ok === false) return fail(result.error);
 
@@ -401,7 +400,9 @@ export default class FileOrganizer extends Plugin {
     Vault.recurseChildren(folder, file => {
       if (file instanceof TFile) files.push(file);
     });
-    return files;
+    // Undone notes are not waiting for a key; they stay put with one too
+    const recordManager = RecordManager.getInstance(this.app);
+    return files.filter(file => !recordManager.isHeldAfterUndo(file.path));
   }
 
   /** Call before a server request: without a key it notifies once and throws instead of sending. */
@@ -1041,7 +1042,7 @@ export default class FileOrganizer extends Plugin {
     if (!response.ok) {
       const errorMessage = await parseApiErrorMessage(
         response,
-        `Formatting failed: ${response.statusText}`
+        `Formatting failed: HTTP ${response.status}`
       );
       throw new Error(errorMessage);
     }
@@ -1484,6 +1485,16 @@ export default class FileOrganizer extends Plugin {
     // remove empty strings
     return ignoredFolders.filter(folder => folder !== "");
   }
+  /** Folders onboarding never takes a note from or sorts one into. */
+  getFoldersOffLimitsForSorting(): string[] {
+    return [
+      ...this.getAllIgnoredFolders(),
+      this.settings.referencePath,
+      this.settings.logFolderPath,
+      this.settings.bypassedFilePath,
+      this.settings.syncFolderPath,
+    ];
+  }
   // this is a list of all the folders that file organizer to use for organization
   getAllUserFolders(): string[] {
     if (this.userFoldersCache) {
@@ -1592,8 +1603,19 @@ export default class FileOrganizer extends Plugin {
     );
     return pendingFiles;
   }
-  async processBacklog() {
-    const pendingFiles = await this.getBacklog();
+  /**
+   * Queues every file in the inbox folder. Notes the user undid are left alone,
+   * unless they asked for the whole inbox to be processed (`includeUndone`).
+   */
+  async processBacklog({ includeUndone = false } = {}) {
+    const recordManager = RecordManager.getInstance(this.app);
+    // The records say which notes were undone, so wait for them at startup
+    await recordManager.loaded;
+    const backlog = await this.getBacklog();
+    if (includeUndone) {
+      backlog.forEach(file => recordManager.releaseUndoHold(file.path));
+    }
+    const pendingFiles = Inbox.getInstance().withoutUndone(backlog);
     if (pendingFiles.length > 0 && this.isApiKeyMissing()) {
       // enqueueFiles holds the files and shows the sign-in notice
       Inbox.getInstance().enqueueFiles(pendingFiles);
@@ -1921,7 +1943,8 @@ export default class FileOrganizer extends Plugin {
         response,
         `HTTP error! status: ${response.status}`
       );
-      throw new Error(errorMessage);
+      // Onboarding reads the status to tell an account problem from a glitch
+      throw Object.assign(new Error(errorMessage), { status: response.status });
     }
 
     const data = await readResponseJson<FoldersResponse>(response);
@@ -2058,7 +2081,7 @@ export default class FileOrganizer extends Plugin {
       id: "process-inbox-now",
       name: "Process inbox now",
       callback: async () => {
-        await this.processBacklog();
+        await this.processBacklog({ includeUndone: true });
       },
     });
 
@@ -2798,17 +2821,6 @@ export default class FileOrganizer extends Plugin {
                 e
               );
             }
-
-            // Fallback if public API also fails
-            return {
-              tokenUsage: 100000, // Some large number
-              maxTokenUsage: 100000,
-              audioTranscriptionMinutes: 0,
-              maxAudioTranscriptionMinutes: 0,
-              subscriptionStatus: "active",
-              currentPlan: "Subscription",
-              isActive: true,
-            };
           }
         }
 

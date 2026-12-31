@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from "react";
+import { Notice } from "obsidian";
 import { Button } from "./button";
 import { Loader2, MicIcon, StopCircle } from "lucide-react";
 import { logger } from "../../../services/logger";
@@ -6,12 +7,17 @@ import { usePlugin } from "../provider";
 import { cn } from "../../../lib/utils";
 import { obsidianFetch } from "../../../lib/obsidian-fetch";
 import {
+  readApiErrorMessage,
   readResponseJson,
-  getApiError,
-  type ApiErrorBody,
 } from "../../../lib/api-json";
 
 type TranscribeResponse = { text: string };
+
+function showRecordingError(prefix: string, error: unknown): void {
+  logger.error(prefix, error);
+  const reason = error instanceof Error ? error.message : "Unknown error";
+  new Notice(`${prefix}: ${reason}`, 6000);
+}
 
 interface AudioRecorderProps {
   onTranscriptionComplete: (text: string) => void;
@@ -31,12 +37,10 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
   >([]);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const startRecording = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-
+  const startRecording = async () => {
+    let stream: MediaStream | undefined;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       // Set specific options for better audio quality
       const mediaRecorder = new MediaRecorder(stream, {
         mimeType: "audio/webm;codecs=opus",
@@ -56,18 +60,18 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
       mediaRecorder.start(250);
       setIsRecording(true);
     } catch (error) {
-      logger.error("Error accessing microphone:", error);
+      stream?.getTracks().forEach(track => track.stop());
+      showRecordingError("Couldn't start recording", error);
     }
   };
 
-  const stopRecording = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-
+  const stopRecording = async () => {
     if (!mediaRecorderRef.current) return;
 
     try {
       mediaRecorderRef.current.stop();
+      // Otherwise the microphone stays in use after the recording ends
+      mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
       setIsRecording(false);
       setIsProcessing(true);
 
@@ -113,9 +117,8 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
             );
 
             if (!response.ok) {
-              const errorData = await readResponseJson<ApiErrorBody>(response);
               throw new Error(
-                getApiError(errorData) ?? "Transcription failed"
+                `Transcription failed: ${await readApiErrorMessage(response)}`
               );
             }
 
@@ -123,7 +126,6 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
             onTranscriptionComplete(data.text);
             resolve();
           } catch (error) {
-            logger.error("Error processing audio:", error);
             reject(
               error instanceof Error ? error : new Error(String(error))
             );
@@ -133,7 +135,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
         };
       });
     } catch (error) {
-      logger.error("Recording error:", error);
+      showRecordingError("Couldn't transcribe the recording", error);
       setIsProcessing(false);
     }
   };
@@ -150,6 +152,8 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
   return (
     <div className="flex flex-col gap-4">
       <Button
+        // Inside the message form, a button without a type would send the message
+        type="button"
         onClick={() => { void (isRecording ? stopRecording() : startRecording()); }}
         className={cn(
           // box shadow none

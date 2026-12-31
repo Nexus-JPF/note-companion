@@ -28,7 +28,8 @@ export type CustomerData = {
   paymentStatus: string;
   billingCycle?: "monthly" | "yearly" | "subscription" | "top-up" | "none";
   product: string;
-  plan: string;
+  /** Left out when unknown, so the saved plan is kept. */
+  plan?: string;
   lastPayment: Date;
   createdAt?: Date;
 };

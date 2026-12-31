@@ -81,8 +81,26 @@ export function createStudyNoteUi(app: App): StudyNoteUi {
       new Promise(resolve => new ExistingModal(app, label, existing, resolve).open()),
     notice: (message, durationMs) => void new Notice(message, durationMs),
     progress: message => {
+      // Most of the wait is the model reasoning before any text arrives, so the
+      // seconds show it is still working until there is something to count.
+      const started = Date.now();
+      let text = message;
       const notice = new Notice(message, 0);
-      return () => notice.hide();
+      const render = () => {
+        const seconds = Math.floor((Date.now() - started) / 1000);
+        notice.setMessage(seconds > 0 ? `${text} · ${seconds}s` : text);
+      };
+      const timer = window.setInterval(render, 1000);
+      return {
+        update: next => {
+          text = next;
+          render();
+        },
+        hide: () => {
+          window.clearInterval(timer);
+          notice.hide();
+        },
+      };
     },
     open: async file => {
       await app.workspace.getLeaf(false).openFile(file);

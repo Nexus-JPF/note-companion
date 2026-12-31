@@ -415,11 +415,10 @@ export async function POST(req: NextRequest) {
       : rawMessages;
 
     // STEP 3: Process with AI SDK v5 (server-side)
-    let chosenModelName = "gpt-4.1-mini";
     const contextString = newUnifiedContext;
 
     const result = streamText({
-      model: getModel(chosenModelName),
+      model: getModel(),
       system: getChatSystemPrompt(contextString, currentDatetime),
       messages: convertToModelMessages(messages),
       maxSteps: 3,

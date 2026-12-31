@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db, UserUsageTable } from '@/drizzle/schema';
 import { eq } from 'drizzle-orm';
+import { isActiveSubscriptionStatus } from '@/lib/payment-status';
 import {
   handleAuthorizationV2,
   AuthorizationError,
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
     // Lifetime licenses are always active
     const isActive =
       userUsage[0].billingCycle === 'lifetime' ||
-      userUsage[0].subscriptionStatus === 'active';
+      isActiveSubscriptionStatus(userUsage[0].subscriptionStatus);
 
     return NextResponse.json({
       tokenUsage: userUsage[0].tokenUsage || 0,

@@ -1,6 +1,6 @@
 import { appendBeforeBackupFooter, extractAudioSource, stripAudioSource } from "../lib/audio-source";
 import { resolveAudioDefaultTemplate } from "./audio-template";
-import { buildMindMap } from "../lib/mind-map";
+import { buildMindMap, mindMapBranchCount } from "../lib/mind-map";
 import { citableHeadings, linkQuizSources, stripSourceMarkers, type SourceLinkStats } from "./quiz-source-links";
 
 /**
@@ -232,17 +232,40 @@ export function finishStudyContent(
     : content;
 }
 
+/** The lines the model has finished: a line still being streamed may be cut mid-word or mid-marker. */
+const finishedLines = (partial: string) => partial.slice(0, partial.lastIndexOf("\n") + 1);
+
+/**
+ * What the streamed answer holds so far, for the progress notice: "3 branches"
+ * for a mind map, "5 cards" for flashcards, "4 questions" for a quiz. Empty
+ * until the first one is complete, and for a format with no count. Counts only
+ * finished lines, so a half-streamed line is never counted.
+ */
+export function studyNoteProgress(template: string, partial: string, title: string): string {
+  const progress = STUDY_FORMAT_SPECS[templateKey(template)]?.progress;
+  const text = finishedLines(partial);
+  if (!progress || !text) return "";
+  const count = progress.count(text, title);
+  if (count <= 0) return "";
+  return `${count} ${count === 1 ? progress.one : progress.many}`;
+}
+
+/** A flashcard as the flashcards template writes it: a callout whose title is the question. */
+const FLASHCARD = /^> \[!question\]/gm;
+
 /**
  * What each built-in study format is: its label and, where it has one, a
- * limit stated to the model and a tidy-up of the output. The one place a new
- * format is added; the label, the on-demand format list and the "stands alone
- * in a new file" rule all derive from it.
+ * limit stated to the model, what the progress notice counts while it streams
+ * and a tidy-up of the output. The one place a new format is added; the label,
+ * the on-demand format list and the "stands alone in a new file" rule all
+ * derive from it.
  */
 const STUDY_FORMAT_SPECS: Record<
   string,
   {
     label: string;
     limit?: (source: string) => string;
+    progress?: { count: (text: string, title: string) => number; one: string; many: string };
     finish?: (
       content: string,
       ctx: { random: () => number; title: string; quizSource?: QuizSourceContext }
@@ -251,6 +274,7 @@ const STUDY_FORMAT_SPECS: Record<
 > = {
   flash_cards: {
     label: "Flashcards",
+    progress: { count: text => (text.match(FLASHCARD) ?? []).length, one: "card", many: "cards" },
     limit: source =>
       `HARD LIMIT for this content: write at most ${maxFlashcards(
         source
@@ -258,6 +282,8 @@ const STUDY_FORMAT_SPECS: Record<
   },
   quiz: {
     label: "Quiz",
+    // A question counts once its answer has begun, in the same shape the shuffle reads.
+    progress: { count: text => [...text.matchAll(QUIZ_QUESTION)].length, one: "question", many: "questions" },
     limit: source =>
       `HARD LIMIT for this content: write at most ${maxQuizQuestions(
         source
@@ -266,7 +292,11 @@ const STUDY_FORMAT_SPECS: Record<
       linkQuizContent(shuffleQuizOptions(endAnswerCallouts(content), random), quizSource),
   },
   // Depth and node count are enforced by buildMindMap, so nothing is stated to the model.
-  mind_map: { label: "Mind map", finish: (content, { title }) => buildMindMap(content, title) },
+  mind_map: {
+    label: "Mind map",
+    progress: { count: mindMapBranchCount, one: "branch", many: "branches" },
+    finish: (content, { title }) => buildMindMap(content, title),
+  },
 };
 
 const FRONTMATTER_BLOCK = /^---\n([\s\S]*?)\n---(\n|$)/;
