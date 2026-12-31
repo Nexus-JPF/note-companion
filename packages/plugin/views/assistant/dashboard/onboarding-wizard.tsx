@@ -7,6 +7,7 @@ import { Inbox } from "../../../inbox";
 import { authErrorText, shouldOfferSignInWaysOut } from "../../../lib/auth-failure";
 import { requestAuth } from "../../../lib/auth-request";
 import { connectLicenseKey } from "../../../lib/connect-license-key";
+import { BrowserSignInSection } from "../../settings/browser-sign-in-section";
 import { normalizeInboxPath } from "../../../inbox/inbox-path";
 import { shouldResumeOwnNotes } from "../../../onboarding-gate";
 import { OwnNotesStep } from "./own-notes-step";
@@ -279,6 +280,15 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
               })}
             </div>
 
+            <BrowserSignInSection
+              plugin={plugin}
+              onConnected={() => setStep("sample")}
+            />
+
+            <div className={tw("text-xs text-[--text-muted] text-center")}>
+              or with email and password
+            </div>
+
             {error && (
               <div className={tw("text-[--text-error] text-sm")}>{error}</div>
             )}
@@ -353,13 +363,13 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
                   </div>
                 )}
                 <div>
-                  Signed up with Google?{" "}
+                  Signed up with Google? Sign in with browser above, or{" "}
                   <button
                     className="nc-link-button"
                     aria-expanded={showKeyForm}
                     onClick={() => setShowKeyForm(open => !open)}
                   >
-                    Use a license key
+                    use a license key
                   </button>
                 </div>
               </div>

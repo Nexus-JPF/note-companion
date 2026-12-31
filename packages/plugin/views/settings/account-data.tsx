@@ -14,6 +14,7 @@ import {
 } from "../../lib/api-json";
 import { authErrorText, shouldOfferSignInWaysOut } from "../../lib/auth-failure";
 import { requestAuth } from "../../lib/auth-request";
+import { BrowserSignInSection } from "./browser-sign-in-section";
 
 interface HealthResponse {
   environment?: string;
@@ -227,6 +228,14 @@ export const AccountData: React.FC<AccountDataProps> = ({
         </div>
 
         <div className="space-y-4 mb-6">
+          <BrowserSignInSection
+            plugin={plugin}
+            onConnected={() => onLicenseKeyChange(plugin.settings.API_KEY)}
+          />
+          <div className="text-xs text-[--text-muted] text-center">
+            or with email and password
+          </div>
+
           {error && (
             <div className="border border-[--text-error] text-[--text-error] p-3 rounded-md text-sm">
               {error}
@@ -321,7 +330,8 @@ export const AccountData: React.FC<AccountDataProps> = ({
                 </div>
               )}
               <div>
-                Signed up with Google? Copy your license key from the{" "}
+                Signed up with Google? Sign in with browser above, or copy your
+                license key from the{" "}
                 <a href="https://app.notecompanion.ai/dashboard" target="_blank" rel="noopener noreferrer">
                   dashboard
                 </a>{" "}
