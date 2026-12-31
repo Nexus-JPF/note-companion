@@ -21,5 +21,10 @@ export function signInRedirectUrl(req: NextRequest): URL | null {
   const path = req.nextUrl.pathname.replace(/^[/\\]+/, '/');
   const signIn = new URL('/sign-in', req.url);
   signIn.searchParams.set('redirect_url', path + req.nextUrl.search);
+  // Analytics reads campaign tags from the page's own URL, so repeat them here:
+  // someone who leaves at the sign-in form still counts towards the campaign
+  req.nextUrl.searchParams.forEach((value, key) => {
+    if (key.startsWith('utm_')) signIn.searchParams.append(key, value);
+  });
   return signIn;
 }

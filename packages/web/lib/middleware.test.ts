@@ -9,10 +9,10 @@ jest.mock('@clerk/nextjs/server', () => ({
     patterns.some(p => new RegExp(`^${p}$`).test(req.nextUrl.pathname)),
 }));
 
-const visit = async (path: string) => {
+const visit = async (path: string, accept = 'text/html') => {
   const { default: middleware } = await import('../middleware');
   const res: Response = await (middleware as any)(
-    new NextRequest(`https://app.test${path}`, { headers: { accept: 'text/html' } })
+    new NextRequest(`https://app.test${path}`, { headers: { accept } })
   );
   return res.headers.get('location');
 };
@@ -50,6 +50,14 @@ describe('middleware for page loads', () => {
       expect(await visit(path)).toBeNull();
     }
   );
+
+  it('sends "Use a different account" to /sign-in, which arrives as a data request', async () => {
+    const path = '/connect-plugin?challenge=c&state=s';
+    const location = new URL((await visit(path, '*/*'))!);
+    expect(location.pathname).toBe('/sign-in');
+    expect(location.searchParams.get('redirect_url')).toBe(path);
+    expect(await visit('/dashboard', '*/*')).toBeNull();
+  });
 
   it('does not redirect a signed-in user', async () => {
     mockUserId = 'user_1';

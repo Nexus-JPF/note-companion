@@ -139,6 +139,8 @@ const middleware = hasClerkConfig
       // /sign-in (a catch-all route, so Clerk's later steps and the Google
       // callback work) and back here after. The page cannot do this itself:
       // the root layout hides page output from signed-out visitors.
+      // Kept apart from signInRedirectUrl below, which lets Next's data requests
+      // through: "Use a different account" signs out and comes back here with one.
       if (req.nextUrl.pathname === '/connect-plugin') {
         const { userId } = await auth();
         if (!userId) {
