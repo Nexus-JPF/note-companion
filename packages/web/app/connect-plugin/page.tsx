@@ -7,7 +7,6 @@ import {
   sealConnectCode,
 } from "@/lib/plugin-connect";
 import { captureServerEvent } from "@/lib/server-analytics";
-import { switchAccountPath } from "@/lib/switch-account";
 import { CopyCodeButton } from "./copy-code-button";
 import { SwitchAccountButton } from "./switch-account-button";
 
@@ -53,7 +52,7 @@ export default async function ConnectPluginPage({
       <p className="text-stone-600">
         Connect the Note Companion plugin to{" "}
         {email ? <strong>{email}</strong> : "your account"}.{" "}
-        <SwitchAccountButton returnPath={switchAccountPath(challenge, state)} />
+        <SwitchAccountButton returnPath={`/connect-plugin?${new URLSearchParams({ challenge, state })}`} />
       </p>
       <Button
         asChild
