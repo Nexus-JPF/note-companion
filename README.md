@@ -53,7 +53,7 @@ _Ask questions about the note you have open._
 | | Free account | Subscription | Self-hosted |
 |---|---|---|---|
 | **Price** | $0, no card | $15 a month or $119 a year | Free, you pay your own AI provider |
-| **AI usage** | 100,000 tokens to try it | 5 million tokens a month (about 1,000 notes) | No Note Companion quota |
+| **AI usage** | 100,000 tokens to try it (about 20 notes) | 5 million tokens a month (about 1,000 notes) | No Note Companion quota |
 | **Voice memos and meetings** | Not included | 300 minutes a month | Yes, with a transcription provider |
 | **Setup** | Sign up in the plugin | Upgrade from the plugin | Run your own server |
 
