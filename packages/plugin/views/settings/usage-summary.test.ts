@@ -1,4 +1,4 @@
-import { nextResetDate, summarizeUsage } from "./usage-summary";
+import { isPlanActive, nextResetDate, summarizeUsage } from "./usage-summary";
 
 const FREE = 100000;
 const now = new Date(2026, 10, 8); // Nov 8, 2026
@@ -112,5 +112,17 @@ describe("summarizeUsage", () => {
       { now, freeTierTokenLimit: FREE }
     );
     expect(s.lines[0]).toBe("Plan: monthly (inactive)");
+  });
+});
+
+describe("isPlanActive", () => {
+  it("trusts the server's isActive for a paying subscriber", () => {
+    expect(isPlanActive({ subscriptionStatus: "paid", isActive: true })).toBe(true);
+    expect(isPlanActive({ subscriptionStatus: "active", isActive: false })).toBe(false);
+  });
+
+  it("falls back to the status when the server does not send isActive", () => {
+    expect(isPlanActive({ subscriptionStatus: "active" })).toBe(true);
+    expect(isPlanActive({ subscriptionStatus: "canceled" })).toBe(false);
   });
 });

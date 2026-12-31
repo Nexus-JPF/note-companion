@@ -24,7 +24,7 @@ jest.mock('obsidian', () => ({
   Notice: jest.fn(),
 }));
 
-import { makeApiRequest, checkLicenseKey } from './apiUtils';
+import { makeApiRequest, checkLicenseKey, verifyLicenseKey } from './apiUtils';
 import { requestUrl, Notice } from 'obsidian';
 import { logger } from './services/logger';
 
@@ -185,6 +185,26 @@ describe('apiUtils', () => {
           url: 'https://custom-server.com/api/check-key',
         })
       );
+    });
+  });
+
+  describe('verifyLicenseKey', () => {
+    // requestUrl throws on 4xx/5xx, with the status on the error
+    const httpError = (status: number) =>
+      Object.assign(new Error(`Request failed, status ${status}`), { status });
+
+    it('reports a key the server refuses as rejected', async () => {
+      (requestUrl as jest.Mock).mockRejectedValue(httpError(401));
+      await expect(verifyLicenseKey('https://x.test', 'k')).resolves.toBe('rejected');
+      (requestUrl as jest.Mock).mockResolvedValue({ status: 401 });
+      await expect(verifyLicenseKey('https://x.test', 'k')).resolves.toBe('rejected');
+    });
+
+    it('does not blame the key when the server gave no verdict', async () => {
+      for (const error of [new Error('net::ERR_INTERNET_DISCONNECTED'), httpError(502)]) {
+        (requestUrl as jest.Mock).mockRejectedValue(error);
+        await expect(verifyLicenseKey('https://x.test', 'k')).resolves.toBe('unreachable');
+      }
     });
   });
 });

@@ -401,8 +401,10 @@ Self-hosting does **not** require a paid Vercel plan. Docker and local setup are
   OPENAI_API_BASE=https://openrouter.ai/api/v1
   OPENAI_API_KEY=sk-or-v1-...
   MODEL_PROVIDER=openai
-  MODEL_NAME=openai/gpt-4o
-  VISION_MODEL=openai/gpt-4o
+  MODEL_NAME=openai/gpt-5.6-luna
+  VISION_MODEL=openai/gpt-5.6-luna
+  # Needed with the openai/ prefix; the server only sets this itself for plain gpt-5.x names
+  ORGANIZER_REASONING_EFFORT=none
   ```
 
 - **`MODEL_PROVIDER=anthropic` does not support OCR/vision** in Note Companion

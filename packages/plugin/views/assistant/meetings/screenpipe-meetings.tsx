@@ -26,7 +26,7 @@ import {
   type MeetingSession,
   type ScreenpipeItem,
 } from "./screenpipe-meetings-utils";
-import { getApiError, readResponseJson, type ApiErrorBody } from "../../../lib/api-json";
+import { readApiErrorMessage } from "../../../lib/api-json";
 import { obsidianFetch } from "../../../lib/obsidian-fetch";
 
 interface ScreenpipeMeetingsProps {
@@ -362,8 +362,7 @@ export const ScreenpipeMeetings: React.FC<ScreenpipeMeetingsProps> = ({
     );
 
     if (!response.ok) {
-      const errorData = await readResponseJson<ApiErrorBody>(response);
-      throw new Error(getApiError(errorData) ?? "Enhancement failed");
+      throw new Error(await readApiErrorMessage(response));
     }
 
     const reader = response.body?.getReader();

@@ -11,6 +11,7 @@ import {
   hasEnoughToStudy,
   isMindMapTemplate,
   studyNoteBasename,
+  studyNoteProgress,
   withSourceProperty,
   withStudyLimits,
 } from "../inbox/study-note";
@@ -27,7 +28,11 @@ export async function createStudyNote(
   plugin: FileOrganizer,
   sourceFile: TFile,
   template: string,
-  options: { replace?: TFile } = {}
+  options: {
+    replace?: TFile;
+    /** Called while the answer streams in, with what it holds so far ("3 branches"); empty before the first one. */
+    onProgress?: (detail: string) => void;
+  } = {}
 ): Promise<TFile | null> {
   const { app, settings } = plugin;
 
@@ -49,15 +54,30 @@ export async function createStudyNote(
     throw new Error(`the template "${template}" was not found`);
   }
 
-  const generate = (extra = "") =>
-    plugin.formatStream(
+  let lastProgress = "";
+  const reportProgress = (partial: string) => {
+    if (!options.onProgress) return;
+    try {
+      const detail = studyNoteProgress(template, partial, sourceFile.basename);
+      if (detail === lastProgress) return;
+      lastProgress = detail;
+      options.onProgress(detail);
+    } catch (error: unknown) {
+      // Progress is cosmetic: a failing count or notice must not fail the note.
+      logger.warn("Study note progress update failed", { file: sourceFile.path, error });
+    }
+  };
+  const generate = (extra = "") => {
+    reportProgress("");
+    return plugin.formatStream(
       source,
       withStudyLimits(instructions, template, source) + extra,
       plugin.getServerUrl(),
       settings.API_KEY,
-      () => {},
+      reportProgress,
       { purpose: "study-note" }
     );
+  };
   let generated = await generate();
   if (isMindMapTemplate(template)) {
     generated = await limitMindMapBranches({

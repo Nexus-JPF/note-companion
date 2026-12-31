@@ -1,6 +1,6 @@
 import { db, UserUsageTable } from "@/drizzle/schema";
 import { CustomerData } from "./types";
-import { keepLifetimeBillingCycle } from "./lifetime";
+import { keepLifetimeBillingCycle, keepLifetimeValue } from "./lifetime";
 
 
 export async function updateUserSubscriptionData(
@@ -12,8 +12,11 @@ export async function updateUserSubscriptionData(
     paymentStatus: data.paymentStatus,
     maxAudioTranscriptionMinutes: 300, // 300 minutes per month for paid subscriptions
     lastPayment: new Date(),
-    currentProduct: data.product,
-    currentPlan: data.plan,
+    currentProduct: keepLifetimeValue(
+      UserUsageTable.currentProduct,
+      data.product
+    ),
+    currentPlan: keepLifetimeValue(UserUsageTable.currentPlan, data.plan),
   };
 
   // Only set billingCycle if provided (to avoid null constraint violations)

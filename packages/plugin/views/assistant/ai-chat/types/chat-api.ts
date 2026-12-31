@@ -30,6 +30,8 @@ export interface ResolvedToolInvocation {
   args?: unknown;
   result?: unknown;
   state?: string;
+  /** The server ran this tool (web search): the plugin must not answer for it. */
+  providerExecuted?: boolean;
 }
 
 type LegacyToolInvocations = {
@@ -106,6 +108,7 @@ export function extractToolInvocationsFromMessage(
         args: "input" in part ? part.input : undefined,
         result: hasOut && "output" in part ? part.output : undefined,
         state: hasOut ? "result" : "call",
+        ...(part.providerExecuted ? { providerExecuted: true } : {}),
       });
       continue;
     }
@@ -201,6 +204,7 @@ export function toToolInvocation(
     args: (invocation.args && typeof invocation.args === "object"
       ? invocation.args
       : {}) as Record<string, unknown>,
+    ...(invocation.providerExecuted ? { providerExecuted: true } : {}),
   };
 
   if (invocation.result != null || invocation.state === "result") {

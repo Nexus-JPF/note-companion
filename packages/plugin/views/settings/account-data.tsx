@@ -12,13 +12,10 @@ import {
   getApiError,
   type ApiErrorBody,
 } from "../../lib/api-json";
+import { authErrorText, shouldOfferSignInWaysOut } from "../../lib/auth-failure";
+import { requestAuth } from "../../lib/auth-request";
+import { BrowserSignInSection } from "./browser-sign-in-section";
 import { withUtm } from "../../lib/utm";
-
-interface SignupResponse {
-  success: boolean;
-  licenseKey?: string;
-  error?: string;
-}
 
 interface HealthResponse {
   environment?: string;
@@ -39,6 +36,7 @@ export const AccountData: React.FC<AccountDataProps> = ({
   const [isSignup, setIsSignup] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [showWaysOut, setShowWaysOut] = useState(false);
   const [isDevMode, setIsDevMode] = useState(false);
   const [devTokens, setDevTokens] = useState("1000000");
   const [devMinutes, setDevMinutes] = useState("300");
@@ -58,6 +56,12 @@ export const AccountData: React.FC<AccountDataProps> = ({
     void checkDevMode();
   }, [plugin]);
 
+  const switchTab = (signup: boolean) => {
+    setIsSignup(signup);
+    setError("");
+    setShowWaysOut(false);
+  };
+
   const handleSignup = async () => {
     if (isSignup && password !== confirmPassword) {
       setError("Passwords do not match");
@@ -71,21 +75,19 @@ export const AccountData: React.FC<AccountDataProps> = ({
 
     setIsLoading(true);
     setError("");
+    setShowWaysOut(false);
 
     try {
-      const endpoint = isSignup ? "/api/sign-up" : "/api/sign-in";
-      const response = await obsidianFetch(`${plugin.getServerUrl()}${endpoint}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const data = await readResponseJson<SignupResponse>(response);
+      const { status, data } = await requestAuth(
+        plugin.getServerUrl(),
+        isSignup,
+        { email, password }
+      );
 
       if (!data.success || !data.licenseKey) {
-        setError(data.error || "Authentication failed");
+        setError(authErrorText(isSignup, status, data.error));
+        // The License Key field on this page covers social-login accounts
+        setShowWaysOut(shouldOfferSignInWaysOut(isSignup, status));
         return;
       }
 
@@ -210,7 +212,7 @@ export const AccountData: React.FC<AccountDataProps> = ({
                 ? "text-[--text-accent] border-b-2 border-[--text-accent]"
                 : "text-[--text-muted]"
             }`}
-            onClick={() => setIsSignup(true)}
+            onClick={() => switchTab(true)}
           >
             Sign Up
           </div>
@@ -220,13 +222,21 @@ export const AccountData: React.FC<AccountDataProps> = ({
                 ? "text-[--text-accent] border-b-2 border-[--text-accent]"
                 : "text-[--text-muted]"
             }`}
-            onClick={() => setIsSignup(false)}
+            onClick={() => switchTab(false)}
           >
             Sign In
           </div>
         </div>
 
         <div className="space-y-4 mb-6">
+          <BrowserSignInSection
+            plugin={plugin}
+            onConnected={() => onLicenseKeyChange(plugin.settings.API_KEY)}
+          />
+          <div className="text-xs text-[--text-muted] text-center">
+            or with email and password
+          </div>
+
           {error && (
             <div className="border border-[--text-error] text-[--text-error] p-3 rounded-md text-sm">
               {error}
@@ -274,16 +284,6 @@ export const AccountData: React.FC<AccountDataProps> = ({
             </div>
           )}
 
-          {!isSignup && (
-            <p className="text-xs text-[--text-muted]">
-              Signed up with Google or another social login? You have no password here.{" "}
-              <a href={withUtm("https://app.notecompanion.ai/dashboard", "license-key", "settings-signin")} target="_blank" rel="noopener noreferrer">
-                Open the dashboard
-              </a>{" "}
-              and copy your license key into the License Key field.
-            </p>
-          )}
-
           <button
             onClick={() => { void handleSignup(); }}
             disabled={isLoading}
@@ -319,6 +319,31 @@ export const AccountData: React.FC<AccountDataProps> = ({
               "Sign In"
             )}
           </button>
+
+          {!isSignup && (
+            <div className="space-y-2 text-sm text-[--text-muted]">
+              {showWaysOut && (
+                <div>
+                  New here?{" "}
+                  <button className="nc-link-button" onClick={() => switchTab(true)}>
+                    Create a free account
+                  </button>
+                </div>
+              )}
+              <div>
+                Signed up with Google? Sign in with browser above, or copy your
+                license key from the{" "}
+                <a
+                  href={withUtm("https://app.notecompanion.ai/dashboard", "license-key", "settings-signin")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  dashboard
+                </a>{" "}
+                into the License Key field.
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Create Account via Web */}
