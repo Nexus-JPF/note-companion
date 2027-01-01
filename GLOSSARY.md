@@ -72,7 +72,7 @@ The license key is accepted, but the account's subscription or trial has ended, 
 _Avoid_: Expired key, inactive license
 
 **Used-up quota**:
-The account's tokens for the month, including any top-ups, are spent, so the server does no work for it until the quota resets or the user tops up.
+The account's tokens, including any top-ups, are spent, so the server does no work for it until the user upgrades or tops up, or the monthly quota resets. Trial tokens never reset.
 _Avoid_: Rate limit (a short wait, not a used-up month), token limit error
 
 **Paused inbox**:

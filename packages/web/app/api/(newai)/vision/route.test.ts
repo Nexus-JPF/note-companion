@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { POST } from './route';
 import { incrementAndLogTokenUsage } from '@/lib/incrementAndLogTokenUsage';
 import { extractTextFromVisionImage } from '@/lib/ocr-extract';
+import { captureApiException } from '@/lib/capture-api-exception';
 
 jest.mock('@/lib/incrementAndLogTokenUsage', () => ({
   incrementAndLogTokenUsage: jest.fn(),
@@ -22,6 +23,10 @@ jest.mock('@/lib/handleAuthorization', () => ({
   },
 }));
 
+jest.mock('@/lib/capture-api-exception', () => ({
+  captureApiException: jest.fn(),
+}));
+
 const VALID_IMAGE = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
 describe('POST /api/(newai)/vision', () => {
@@ -34,6 +39,41 @@ describe('POST /api/(newai)/vision', () => {
     (incrementAndLogTokenUsage as jest.Mock).mockResolvedValue({
       remaining: 1000,
       usageError: false,
+    });
+  });
+
+  describe('Error tracking', () => {
+    const post = () =>
+      POST(
+        new NextRequest('http://localhost:3000/api/vision', {
+          method: 'POST',
+          body: JSON.stringify({ image: VALID_IMAGE }),
+        })
+      );
+
+    it('reports the provider error behind a failed OCR', async () => {
+      const cause = new Error('provider down');
+      (extractTextFromVisionImage as jest.Mock).mockResolvedValueOnce({
+        text: '',
+        tokensUsed: 0,
+        error: cause.message,
+        cause,
+      });
+
+      expect((await post()).status).toBe(500);
+      expect(captureApiException).toHaveBeenCalledWith(cause, expect.anything());
+    });
+
+    it('does not report a model refusal', async () => {
+      (extractTextFromVisionImage as jest.Mock).mockResolvedValueOnce({
+        text: '',
+        tokensUsed: 10,
+        error: 'could not read',
+        refused: true,
+      });
+
+      expect((await post()).status).toBe(500);
+      expect(captureApiException).not.toHaveBeenCalled();
     });
   });
 

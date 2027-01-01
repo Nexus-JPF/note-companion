@@ -4,9 +4,8 @@ import { logger } from "../../../../services/logger";
 import { usePlugin } from "../../provider";
 import { obsidianFetch } from "../../../../lib/obsidian-fetch";
 import {
+  readApiErrorMessage,
   readResponseJson,
-  getApiError,
-  type ApiErrorBody,
 } from "../../../../lib/api-json";
 import { ToolHandlerProps } from "./types";
 
@@ -88,10 +87,7 @@ export function ModifyTextHandler({
           );
 
           if (!response.ok) {
-            const errorData = await readResponseJson<ApiErrorBody>(response);
-            throw new Error(
-              getApiError(errorData) ?? "Failed to generate modification"
-            );
+            throw new Error(await readApiErrorMessage(response));
           }
 
           const data = await readResponseJson<ModifyResponse>(response);
@@ -298,7 +294,7 @@ export function ModifyTextHandler({
 
   if (modifySuccess) {
     return (
-      <div className="p-3 space-y-2 border-b border-[--background-modifier-border]">
+      <div className="p-3 space-y-2">
         <div className="flex items-center text-[--text-success] space-x-2">
           <span className="text-base">✓</span>
           <span className="text-sm font-medium">Changes Applied Successfully</span>
@@ -311,7 +307,7 @@ export function ModifyTextHandler({
   }
 
   return (
-    <div className="p-3 space-y-2 border-b border-[--background-modifier-border]">
+    <div className="p-3 space-y-2">
       <div className="flex items-center text-[--text-error] space-x-2">
         <span className="text-base">⚠</span>
         <span className="text-sm font-medium">Failed to Apply Changes</span>

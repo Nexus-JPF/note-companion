@@ -12,7 +12,7 @@ export type PauseReason =
 /** Reasons only the server can tell us, so they are saved across restarts. */
 export type SavedPauseReason = Exclude<PauseReason, "missing_key">;
 
-export type PauseAction = "add_key" | "manage_plan" | "top_up";
+export type PauseAction = "add_key" | "manage_plan" | "get_tokens";
 
 export type PauseText = {
   /** Banner text, and the toast for all but a missing key. */
@@ -30,8 +30,9 @@ function waitingSuffix(waiting: number): string {
 
 const REJECTED_KEY_MESSAGE = "Inbox paused: your license key was rejected.";
 const ENDED_PLAN_MESSAGE = "Inbox paused: your plan has ended.";
-const USED_UP_QUOTA_MESSAGE =
-  "Inbox paused: monthly limit reached. Resets on the 1st.";
+// No reset date: trial tokens never reset, and the refusal does not say which
+// kind of account this is
+const USED_UP_QUOTA_MESSAGE = "Inbox paused: your AI tokens are used up.";
 
 export const PAUSE_TEXT: Record<PauseReason, PauseText> = {
   missing_key: {
@@ -61,8 +62,8 @@ export const PAUSE_TEXT: Record<PauseReason, PauseText> = {
     message: USED_UP_QUOTA_MESSAGE,
     toast: USED_UP_QUOTA_MESSAGE,
     statusBar: waiting =>
-      `Note Companion: monthly limit reached${waitingSuffix(waiting)}`,
-    action: { kind: "top_up", label: "Top up" },
+      `Note Companion: AI tokens used up${waitingSuffix(waiting)}`,
+    action: { kind: "get_tokens", label: "Get more tokens" },
     canCheckAgain: true,
   },
 };

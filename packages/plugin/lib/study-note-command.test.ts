@@ -25,11 +25,12 @@ function setup(
   } = {}
 ) {
   const hide = jest.fn();
+  const update = jest.fn();
   const ui = {
     pickFormat: jest.fn(async () => (opts.template === undefined ? "flash_cards" : opts.template)),
     askExisting: jest.fn(async () => opts.choice ?? null),
     notice: jest.fn(),
-    progress: jest.fn(() => hide),
+    progress: jest.fn(() => ({ update, hide })),
     open: jest.fn(async () => {}),
   } satisfies StudyNoteUi;
   const others = opts.others ?? {};
@@ -41,7 +42,7 @@ function setup(
       },
     },
   } as never;
-  return { ui, plugin, hide };
+  return { ui, plugin, hide, update };
 }
 
 beforeEach(() => {
@@ -56,7 +57,7 @@ describe("runStudyNoteCommand", () => {
     const { ui, plugin, hide } = setup();
     await runStudyNoteCommand(plugin, file, ui);
 
-    expect(create).toHaveBeenCalledWith(plugin, file, "flash_cards", { replace: undefined });
+    expect(create).toHaveBeenCalledWith(plugin, file, "flash_cards", expect.objectContaining({ replace: undefined }));
     expect(ui.progress).toHaveBeenCalledWith("Creating flashcards for Immunity…");
     expect(hide).toHaveBeenCalledTimes(1);
     expect(ui.notice).toHaveBeenCalledWith("Created Immunity - Flashcards");
@@ -117,9 +118,25 @@ describe("runStudyNoteCommand", () => {
     const { ui, plugin } = setup({ choice: "regenerate" });
     await runStudyNoteCommand(plugin, file, ui);
 
-    expect(create).toHaveBeenCalledWith(plugin, file, "flash_cards", { replace: study });
+    expect(create).toHaveBeenCalledWith(plugin, file, "flash_cards", expect.objectContaining({ replace: study }));
     expect(ui.notice).toHaveBeenCalledWith("Regenerated Immunity - Flashcards");
     expect(ui.open).not.toHaveBeenCalled();
+  });
+
+  it("shows what has been generated so far in the progress notice", async () => {
+    create.mockImplementation(async (_p, _f, _t, options: { onProgress?: (detail: string) => void }) => {
+      options.onProgress?.("2 cards");
+      options.onProgress?.("");
+      return study;
+    });
+    const { ui, plugin, update, hide } = setup();
+    await runStudyNoteCommand(plugin, file, ui);
+
+    expect(update.mock.calls).toEqual([
+      ["Creating flashcards for Immunity… 2 cards"],
+      ["Creating flashcards for Immunity…"],
+    ]);
+    expect(hide).toHaveBeenCalledTimes(1);
   });
 
   it("cancelling the existing-note choice changes nothing", async () => {

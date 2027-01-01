@@ -21,6 +21,20 @@ export function getApiError(data: unknown): string | undefined {
 }
 
 /**
+ * The server's reason in a refused `requestUrl` answer. Reading `json` throws
+ * when the body is not JSON (a gateway page), so that gives undefined.
+ */
+export function readRequestUrlError(response: {
+  json: unknown;
+}): string | undefined {
+  try {
+    return getApiError(response.json);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Best-effort error text for a non-2xx response: the API's `error`/`details`,
  * else `HTTP <status>` (also when the body is not JSON, e.g. a gateway page).
  */

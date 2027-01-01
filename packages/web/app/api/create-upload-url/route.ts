@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { signedOrPublicR2Url } from '@/lib/r2-client';
-import { handleAuthorizationV2 } from '@/lib/handleAuthorization'; // Assuming this handles auth
+import {
+  AuthorizationError,
+  handleAuthorizationV2,
+} from '@/lib/handleAuthorization';
 import { v4 as uuidv4 } from 'uuid'; // For unique filenames
 
 const R2_BUCKET = process.env.R2_BUCKET;
@@ -142,6 +145,18 @@ export async function POST(request: NextRequest) {
           'message' in error ? String(error.message) : 'Unauthorized';
         return NextResponse.json({ error: message }, { status: 401 });
       }
+    }
+
+    // Ended plan (403) or used-up quota (429): the plugin pauses its inbox on
+    // these statuses, so they must not turn into a 500
+    if (
+      error instanceof AuthorizationError &&
+      (error.status === 403 || error.status === 429)
+    ) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status }
+      );
     }
 
     // Log full error details for debugging

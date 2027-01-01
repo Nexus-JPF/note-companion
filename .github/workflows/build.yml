@@ -49,8 +49,8 @@ jobs:
         working-directory: packages/web
         env:
           NODE_OPTIONS: "--max-old-space-size=4096"
-          # The layout only mounts <ClerkProvider> when user management is on and a
-          # Clerk key is present, and /onboarding cannot be prerendered without it.
+          # Builds the hosted configuration: user management on, with a Clerk key.
+          # The build-self-host job below covers the one without them.
           # These are placeholders, not secrets: nothing contacts Clerk during the build.
           ENABLE_USER_MANAGEMENT: "true"
           NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk
@@ -69,6 +69,10 @@ jobs:
         working-directory: packages/web
         run: pnpm exec jest lib/payment-status lib/handleAuthorization.refusals
 
+      - name: Test API error tracking (web)
+        working-directory: packages/web
+        run: pnpm exec jest lib/capture-api-exception lib/ocr- "api/\(newai\)/(pdf-ocr|vision|youtube-transcript|transcribe)/"
+
       - name: Test marketing email consent (web)
         working-directory: packages/web
         run: pnpm exec jest lib/services/loops app/api/marketing-consent
@@ -77,9 +81,37 @@ jobs:
         working-directory: packages/plugin
         run: pnpm exec jest views/settings/marketing-consent-row
 
+      - name: Test UTM tags on website links (plugin)
+        working-directory: packages/plugin
+        run: pnpm exec jest lib/utm
+
+      - name: Test UTM tags through the home page redirect (web)
+        working-directory: packages/web
+        run: pnpm exec jest lib/with-query
+
       - name: Test marketing email consent (landing)
         working-directory: packages/landing
         run: pnpm exec jest "app/\\(landing\\)/actions"
+
+      - name: Test plugin sign-in and sign-up routes (web)
+        working-directory: packages/web
+        run: pnpm exec jest app/api/sign-in app/api/sign-up
+
+      - name: Test sign-in and license key checks (plugin)
+        working-directory: packages/plugin
+        run: pnpm exec jest lib/obsidian-fetch lib/api-json views/assistant/ai-chat/lib/chat-refusal lib/auth-failure lib/auth-request lib/connect-license-key apiUtils
+
+      - name: Test sign in with browser (web)
+        working-directory: packages/web
+        run: pnpm exec jest app/api/plugin-connect lib/plugin-connect
+
+      - name: Test sign in with browser (plugin)
+        working-directory: packages/plugin
+        run: pnpm exec jest lib/browser-sign-in
+
+      - name: Test signed-out page redirects (web)
+        working-directory: packages/web
+        run: pnpm exec jest lib/middleware lib/sign-in-redirect
 
       - name: Build landing
         working-directory: packages/landing
@@ -90,3 +122,32 @@ jobs:
       - name: Build release-notes
         working-directory: packages/release-notes
         run: pnpm build
+
+  # The Docker image for self-hosting is only built on release. Without this job, a
+  # page that needs Clerk passes the build above and then breaks every image.
+  build-self-host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.8.1
+
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24.x"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build web for self-hosting (no Clerk, user management off)
+        working-directory: packages/web
+        env:
+          NODE_OPTIONS: "--max-old-space-size=4096"
+        run: pnpm build:self-host

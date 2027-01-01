@@ -60,9 +60,9 @@ describe("PAUSE_TEXT", () => {
     ],
     [
       "used_up_quota",
-      "Inbox paused: monthly limit reached. Resets on the 1st.",
-      "Note Companion: monthly limit reached (2 waiting)",
-      "Top up",
+      "Inbox paused: your AI tokens are used up.",
+      "Note Companion: AI tokens used up (2 waiting)",
+      "Get more tokens",
       true,
     ],
   ])(

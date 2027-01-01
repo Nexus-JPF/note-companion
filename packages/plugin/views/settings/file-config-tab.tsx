@@ -86,7 +86,7 @@ export const FileConfigTab: React.FC<FileConfigTabProps> = ({ plugin }) => {
           </p>
 
           {/* Tabs */}
-          <div className="flex border-b border-[--background-modifier-border]">
+          <div className="flex">
             <button
               onClick={() => setFilterType("all")}
               className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${

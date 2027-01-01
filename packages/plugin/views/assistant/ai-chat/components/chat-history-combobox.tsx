@@ -166,7 +166,7 @@ export function ChatHistoryCombobox({
         <div
           className={tw(
             "absolute top-full right-0 mt-1 w-[300px] max-h-[400px]",
-            "bg-[--background-primary] border border-[--background-modifier-border]",
+            "bg-[--background-primary] border border-solid border-[--background-modifier-border]",
             "rounded shadow-lg z-50 overflow-hidden"
           )}
           style={{

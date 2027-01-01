@@ -6,6 +6,7 @@ import AuthLayoutWrapper from '@/components/auth-layout-wrapper';
 import './globals.css';
 import { Link } from '@/components/ui/link';
 import ExtraUserSettings from '@/components/user-management';
+import { isUserManagementEnabled } from '@/lib/user-management';
 
 export const metadata: Metadata = {
   title: 'Note Companion - Dashboard',
@@ -17,10 +18,7 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const enableUserManagement = process.env.ENABLE_USER_MANAGEMENT === 'true';
-  const hasClerkKey = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
-
-  if (!enableUserManagement || !hasClerkKey) {
+  if (!isUserManagementEnabled()) {
     return (
       <html lang="en" className="light">
         <body className="light">{children}</body>

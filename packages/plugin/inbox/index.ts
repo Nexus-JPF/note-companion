@@ -39,6 +39,7 @@ import { resolveStudyTemplate, studyNoteLabel } from "./study-note";
 import { createStudyNote } from "../lib/create-study-note";
 import { isStaleContainer } from "./retry-source";
 import { sanitizeContent } from "../fileUtils";
+import { MIN_NOTE_BODY_CHARS, TEXT_NOTE_TIMEOUT_MS } from "../lib/text-note-limits";
 import { isAccountError } from "../lib/server-refusal";
 import { runAsInboxRequests } from "../lib/obsidian-fetch";
 import {
@@ -60,7 +61,7 @@ const MAX_CONCURRENT_TASKS = 5;
 const MAX_CONCURRENT_MEDIA_TASKS = 2;
 
 /** Text-only inbox files: classify, tag, move */
-const INBOX_QUEUE_TIMEOUT_MS = 30_000;
+const INBOX_QUEUE_TIMEOUT_MS = TEXT_NOTE_TIMEOUT_MS;
 /** Images/PDF: vision OCR plus full organize pipeline */
 const INBOX_MEDIA_QUEUE_TIMEOUT_MS = 3 * 60_000;
 /** Audio: transcription can run for several minutes */
@@ -202,13 +203,23 @@ export class Inbox {
     }
   }
 
+  /** Queue a file the user asked for by name, even one they undid. */
   public enqueueFile(file: TFile): void {
+    this.recordManager.releaseUndoHold(file.path);
     this.enqueueFiles([file]);
   }
 
-  public enqueueFiles(files: TFile[]): void {
+  /** Files the inbox may process on its own: all but the ones the user undid. */
+  public withoutUndone(files: TFile[]): TFile[] {
+    return files.filter(file => !this.recordManager.isHeldAfterUndo(file.path));
+  }
+
+  /** Queue files the inbox found. Undone notes stay where they are. */
+  public enqueueFiles(candidates: TFile[]): void {
+    const files = this.withoutUndone(candidates);
+    if (files.length === 0) return;
     const pauseReason = this.plugin.getPauseReason();
-    if (files.length > 0 && pauseReason) {
+    if (pauseReason) {
       // Every request would be refused. Leave the files in the inbox; they
       // are picked up again once the account works.
       logMessage(`Holding ${files.length} inbox files: ${pauseReason}`);
@@ -367,7 +378,7 @@ export class Inbox {
     };
     queueStats: QueueStatus;
   } {
-    const records = this.getActiveFiles();
+    const records = this.getActiveFiles().filter(record => !record.undone);
     const byStatus = records.reduce((acc, record) => {
       acc[record.status] = (acc[record.status] || 0) + 1;
       return acc;
@@ -881,8 +892,8 @@ async function cleanupStep(
     const contentWithoutFrontmatter = sanitizedContent
       .replace(/^---\n[\s\S]*?\n---\n/, "")
       .trim();
-    if (!extractionSkipped && contentWithoutFrontmatter.length < 5) {
-      await handleBypass(context, "Content too short (less than 5 characters)");
+    if (!extractionSkipped && contentWithoutFrontmatter.length < MIN_NOTE_BODY_CHARS) {
+      await handleBypass(context, `Content too short (less than ${MIN_NOTE_BODY_CHARS} characters)`);
     }
 
     context.content = sanitizedContent;

@@ -84,8 +84,12 @@ export type SavedContextItems = {
 };
 
 interface ContextItemsState extends ContextCollections {
+  // The open note. It is sent with every message, so its chip must always be shown (see ContextItems).
   currentFile: FileContextItem | null;
-  includeCurrentFile: boolean;
+  // False after "Clear context": the open note stays out of this chat
+  followsOpenNote: boolean;
+  // The open note whose chip was removed: not attached again in this chat
+  dismissedNotePath: string | null;
   // Paths added with "Chat about this note": never also shown as the current file (text would be sent twice)
   chatNotePaths: string[];
   isLightweightMode: boolean;
@@ -102,8 +106,9 @@ interface ContextItemsState extends ContextCollections {
   // Generic actions
   removeItem: (type: ContextItemType, id: string) => void;
   setCurrentFile: (file: FileContextItem | null) => void;
-  toggleCurrentFile: () => void;
+  dismissCurrentFile: () => void;
   clearAll: () => void;
+  clearByUser: () => void; // Like clearAll, and keeps the open note out of this chat
   clearEphemeral: () => void; // Clear all ephemeral context items
   toggleLightweightMode: () => void;
 
@@ -135,7 +140,8 @@ export const useContextItems = create<ContextItemsState>((set, get) => ({
   searchResults: {},
   textSelections: {},
   currentFile: null,
-  includeCurrentFile: true,
+  followsOpenNote: true,
+  dismissedNotePath: null,
   chatNotePaths: [],
   isLightweightMode: false,
 
@@ -265,13 +271,17 @@ export const useContextItems = create<ContextItemsState>((set, get) => ({
   setCurrentFile: file =>
     set(state => ({
       currentFile:
-        file && !isChatNoteInContext(state, file.path)
+        file &&
+        state.followsOpenNote &&
+        state.dismissedNotePath !== file.path &&
+        !isChatNoteInContext(state, file.path)
           ? { ...file, reference: "Current File", type: "file" }
           : null,
     })),
 
-  toggleCurrentFile: () =>
+  dismissCurrentFile: () =>
     set(state => ({
+      dismissedNotePath: state.currentFile?.path ?? state.dismissedNotePath,
       currentFile: null,
     })),
 
@@ -283,10 +293,16 @@ export const useContextItems = create<ContextItemsState>((set, get) => ({
       tags: {},
       searchResults: {},
       textSelections: {},
-      includeCurrentFile: false,
+      followsOpenNote: true,
+      dismissedNotePath: null,
       currentFile: null,
       chatNotePaths: [],
     }),
+
+  clearByUser: () => {
+    get().clearAll();
+    set({ followsOpenNote: false });
+  },
 
   // Clear only ephemeral context items
   clearEphemeral: () =>
@@ -448,6 +464,99 @@ export const consumePendingChatNotes = () => {
   const notes = pendingChatNotes;
   pendingChatNotes = [];
   notes.forEach(addNoteToChatContext);
+};
+
+/** Keep attached notes pointing at the right file when one is renamed or moved. */
+export const renameNoteInContext = (
+  oldPath: string,
+  file: { path: string; basename: string }
+) => {
+  useContextItems.setState(state => {
+    const renamed = (item: FileContextItem): FileContextItem => ({
+      ...item,
+      id: item.id === oldPath ? file.path : item.id,
+      path: file.path,
+      title: file.basename,
+      reference:
+        item.reference === `File: ${oldPath}`
+          ? `File: ${file.path}`
+          : item.reference,
+    });
+    const isAttached =
+      state.currentFile?.path === oldPath ||
+      Object.values(state.files).some(f => f.path === oldPath);
+    if (!isAttached && state.dismissedNotePath !== oldPath) return state;
+
+    return {
+      currentFile:
+        state.currentFile?.path === oldPath
+          ? renamed(state.currentFile)
+          : state.currentFile,
+      files: Object.fromEntries(
+        Object.entries(state.files).map(([id, item]) => {
+          if (item.path !== oldPath) return [id, item];
+          const next = renamed(item);
+          return [next.id, next];
+        })
+      ),
+      chatNotePaths: state.chatNotePaths.map(p =>
+        p === oldPath ? file.path : p
+      ),
+      dismissedNotePath:
+        state.dismissedNotePath === oldPath
+          ? file.path
+          : state.dismissedNotePath,
+    };
+  });
+};
+
+/**
+ * Re-read attached notes from the vault, so a message is sent with their current text.
+ * Search references (ephemeral) hold a preview on purpose and are left alone. A note that
+ * can no longer be read keeps the text it had.
+ */
+export const refreshNotesInContext = async (app: App) => {
+  const { currentFile, files, isLightweightMode } = useContextItems.getState();
+  if (isLightweightMode) return; // only metadata is sent
+
+  const paths = new Set(
+    [currentFile, ...Object.values(files)]
+      .filter((f): f is FileContextItem => !!f && !f.ephemeral)
+      .map(f => f.path)
+  );
+  const latest = new Map<string, string>();
+  await Promise.all(
+    Array.from(paths).map(async path => {
+      const file = app.vault.getAbstractFileByPath(path);
+      if (!(file instanceof TFile) || file.extension !== "md") return;
+      try {
+        latest.set(path, await app.vault.cachedRead(file));
+      } catch (error) {
+        console.warn("[Chat] Could not re-read attached note:", path, error);
+      }
+    })
+  );
+
+  useContextItems.setState(state => {
+    const isStale = (item: FileContextItem) =>
+      !item.ephemeral &&
+      latest.has(item.path) &&
+      latest.get(item.path) !== item.content;
+    const refreshed = (item: FileContextItem) =>
+      isStale(item) ? { ...item, content: latest.get(item.path) ?? "" } : item;
+    const filesChanged = Object.values(state.files).some(isStale);
+    const currentChanged = !!state.currentFile && isStale(state.currentFile);
+    if (!filesChanged && !currentChanged) return state;
+
+    return {
+      currentFile: state.currentFile && refreshed(state.currentFile),
+      files: filesChanged
+        ? Object.fromEntries(
+            Object.entries(state.files).map(([id, f]) => [id, refreshed(f)])
+          )
+        : state.files,
+    };
+  });
 };
 
 // New helper: Add file reference WITHOUT full content (metadata-only, ephemeral)

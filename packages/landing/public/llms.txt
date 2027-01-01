@@ -31,7 +31,7 @@ Do **not** use Note Companion as a general web scraper or non-Obsidian note stor
 ## Articles
 
 - [Blog](https://www.notecompanion.ai/blog) - Read the latest updates, tips, and insights about Note Companion
-- [Best AI Note-Taking Plugin for Obsidian: What to Look For](https://www.notecompanion.ai/blog/key-features-to-consider-in-an-ai-note-taking-plugin-for-obsidian) - Discover essential features to evaluate when choosing an AI note-taking plugin for Obsidian to enhance your workflow and knowledge management.
+- [What to Look For in an Obsidian AI Plugin](https://www.notecompanion.ai/blog/key-features-to-consider-in-an-ai-note-taking-plugin-for-obsidian) - A checklist for choosing an Obsidian AI plugin: the job you need, where the AI runs, how much control you keep, and what it changes without asking.
 - [Why Vault-Native AI Outperforms Generic Chatbots for Note-Taking](https://www.notecompanion.ai/blog/why-vault-native-ai-outperforms-generic-chatbots-for-note-taking) - Discover why AI integrated directly into your vault offers smarter, more secure, and context-rich assistance than generic chatbots for managing notes.
 - [Why Supporting Multiple AI Providers Matters for Obsidian Users](https://www.notecompanion.ai/blog/why-supporting-multiple-ai-providers-matters-for-obsidian-users) - Discover the benefits of supporting multiple AI providers in Obsidian, from flexibility and reliability to cost control and personalized workflows.
 - [Obsidian Second Brain: Build & Automate One with AI](https://www.notecompanion.ai/blog/how-to-automate-your-second-brain) - Build a second brain in Obsidian with AI — capture, organize, link, and automate your notes so your knowledge compounds. A complete, practical guide.

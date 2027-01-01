@@ -173,7 +173,7 @@ export function CreateFilesHandler({
   const isComplete = "result" in toolInvocation;
 
   return (
-    <div className="text-sm border-b border-[--background-modifier-border] pb-2">
+    <div className="text-sm pb-2">
       <div className="text-[--text-muted] mb-1">{message}</div>
       {!isComplete ? (
         <div className="text-[--text-muted] text-xs">

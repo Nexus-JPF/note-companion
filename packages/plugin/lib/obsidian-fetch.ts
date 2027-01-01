@@ -5,7 +5,10 @@ export type ObsidianFetchInit = {
   headers?: Record<string, string> | Headers;
   body?: string | ArrayBuffer | FormData | Blob | null;
   signal?: AbortSignal;
-  /** Pass false to receive 4xx/5xx as a normal Response (requestUrl throws by default). */
+  /**
+   * Pass true to throw on 4xx/5xx. By default a refusal comes back as a normal
+   * Response, like fetch, so callers must check `ok` before using the body.
+   */
   throw?: boolean;
 };
 
@@ -167,6 +170,7 @@ function resolveUrl(input: string | URL | Request): string {
 /**
  * Wraps Obsidian's requestUrl to match the fetch API signature.
  * Use instead of global fetch in the Obsidian Electron environment.
+ * Like fetch, it only throws when no answer arrives, never for a 4xx or 5xx.
  */
 export async function obsidianFetch(
   input: string | URL | Request,
@@ -196,7 +200,8 @@ export async function obsidianFetch(
     headers: requestHeaders,
     body,
     contentType,
-    throw: init?.throw,
+    // requestUrl throws on 4xx/5xx unless told not to, which hides the server's message
+    throw: init?.throw ?? false,
   }).then(response => {
     const responseText = response.text;
 

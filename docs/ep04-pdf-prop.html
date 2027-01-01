@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Week-one churn by vault size</title>
+<style>
+  @page { size: Letter; margin: 22mm 20mm; }
+  body { font: 10.5pt/1.5 Georgia, "Times New Roman", serif; color: #1a1a1a; margin: 0; }
+  header { border-bottom: 1px solid #999; padding-bottom: 8pt; margin-bottom: 14pt; }
+  .kicker { font: 8.5pt/1 Helvetica, Arial, sans-serif; letter-spacing: .04em; color: #666; }
+  h1 { font-size: 19pt; line-height: 1.2; margin: 6pt 0 4pt; }
+  .meta { font: 9pt/1.4 Helvetica, Arial, sans-serif; color: #555; }
+  h2 { font: bold 11pt/1.3 Helvetica, Arial, sans-serif; margin: 16pt 0 4pt; }
+  p { margin: 0 0 8pt; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0 4pt; font: 9.5pt/1.4 Helvetica, Arial, sans-serif; }
+  th, td { text-align: right; padding: 4pt 6pt; border-bottom: 1px solid #ddd; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { border-bottom: 1.5px solid #333; }
+  .note { font-size: 8.5pt; color: #666; }
+  .break { break-before: page; }
+  ol, ul { margin: 0 0 8pt; padding-left: 16pt; }
+  li { margin-bottom: 3pt; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">ONBOARDING REDESIGN · TELEMETRY READOUT</div>
+  <h1>Week-one churn by vault size</h1>
+  <div class="meta">Opt-in usage reporting, installs from 12 Jan to 23 Feb 2026 · Prepared by Jo · Draft 3</div>
+</header>
+
+<h2>Summary</h2>
+<p>New installs that open an empty vault churn in week one at nearly three times the
+rate of installs that open a vault with more than a hundred notes. The
+empty-vault framing in the redesign holds. This is not mainly a
+value-communication problem.</p>
+<p>The effect is concentrated in the first session. Most empty-vault churners
+never reach a processed note: 71% leave during the four setup screens.</p>
+
+<h2>Week-one churn by vault size at install</h2>
+<table>
+  <thead>
+    <tr><th>Notes in vault</th><th>Installs</th><th>Churned in week one</th><th>Churn rate</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>0 (empty)</td><td>412</td><td>239</td><td>58%</td></tr>
+    <tr><td>1 to 100</td><td>366</td><td>150</td><td>41%</td></tr>
+    <tr><td>101 to 1,000</td><td>301</td><td>66</td><td>22%</td></tr>
+    <tr><td>More than 1,000</td><td>161</td><td>31</td><td>19%</td></tr>
+    <tr><td><strong>All</strong></td><td><strong>1,240</strong></td><td><strong>486</strong></td><td><strong>39%</strong></td></tr>
+  </tbody>
+</table>
+<p class="note">Churned: no plugin activity on days 2 to 7. Vault size is the
+markdown file count when the plugin first loads.</p>
+
+<h2>Where empty-vault installs stop</h2>
+<ol>
+  <li>Welcome screen: 9% leave here</li>
+  <li>Connect account: 14%</li>
+  <li>Choose an inbox folder: 31%</li>
+  <li>Choose an output folder: 17%</li>
+  <li>Reach a processed note: 29% of empty-vault installs ever do</li>
+</ol>
+
+<div class="break"></div>
+
+<h2>What this answers</h2>
+<p>The open question was whether week-one churn correlates with vault size. It
+does, and strongly. Users with full vaults are not the ones leaving, so the
+redesign's premise (show a result before any configuration) is aimed at the
+right group.</p>
+
+<h2>What it does not answer</h2>
+<ul>
+  <li>Causation. Empty-vault users may simply be less committed. The one-question
+  branch is the experiment that separates the two.</li>
+  <li>The precision bar for suggestions. Nothing in this data speaks to it.</li>
+  <li>Users who decline opt-in reporting, about 38% of installs. They skew
+  toward larger vaults, so the true gap is probably wider than shown.</li>
+</ul>
+
+<h2>Recommendations</h2>
+<ol>
+  <li>Ship the one-question branch behind a flag to new installs only.</li>
+  <li>Cut "Choose an output folder" from first run. Default it, and move the
+  choice to settings.</li>
+  <li>Re-run this readout four weeks after the flag goes out, with the same
+  churn definition so the two are comparable.</li>
+</ol>
+
+<h2>Method</h2>
+<p>1,240 installs opted in to usage reporting during the window. Counts are
+installs, not people; reinstalls within the window were merged by license
+key. Six installs with corrupted reports were dropped.</p>
+</body>
+</html>

@@ -60,6 +60,7 @@ import {
   VALID_MEDIA_EXTENSIONS,
 } from "./constants";
 import { initializeInboxQueue, Inbox } from "./inbox";
+import { RecordManager } from "./inbox/services/record-manager";
 import { migrateInboxNotificationLevel } from "./inbox/notification-level";
 import { migrateUseInbox } from "./inbox/use-inbox-migration";
 import { migrateImageOcrSettings } from "./inbox/migrate-image-instructions";
@@ -69,6 +70,11 @@ import { logger } from "./services/logger";
 import { backupFooter, inlineTagAppendix } from "./lib/note-footer";
 import { layoutPdfTextItems } from "./lib/pdf-text-layout";
 import { obsidianFetch, setServerRequestContext } from "./lib/obsidian-fetch";
+import {
+  BROWSER_SIGN_IN_ACTION,
+  BrowserSignIn,
+  exchangeCode,
+} from "./lib/browser-sign-in";
 import {
   readResponseJson,
   getApiError,
@@ -109,6 +115,7 @@ import {
   isAccountError,
   type RefusalScope,
 } from "./lib/server-refusal";
+import { withUtm, type UtmPlacement } from "./lib/utm";
 
 type TagCounts = {
   [key: string]: number;
@@ -212,6 +219,8 @@ export default class FileOrganizer extends Plugin {
   private userFoldersCache: string[] | null = null;
   private userFoldersCacheListenerRegistered = false;
   private inboxPause: InboxPause;
+  private browserSignIn = new BrowserSignIn();
+  private accountConnectedListeners = new Set<() => void>();
 
   async loadSettings() {
     const loaded = (await this.loadData()) as
@@ -255,9 +264,73 @@ export default class FileOrganizer extends Plugin {
         Authorization: `Bearer ${this.settings.API_KEY}`,
       },
     });
+    // Throw, so a server error never overwrites the saved access with "no"
+    if (!premiumStatus.ok) {
+      throw new Error(await readApiErrorMessage(premiumStatus));
+    }
     const { hasCatalystAccess } =
       await readResponseJson<PremiumStatusResponse>(premiumStatus);
     return hasCatalystAccess;
+  }
+
+  /** Opens the website so the user can sign in with any method, Google included. */
+  async startBrowserSignIn(): Promise<void> {
+    const url = await this.browserSignIn.start(this.getServerUrl());
+    window.open(url);
+  }
+
+  isWaitingForBrowserSignIn(): boolean {
+    return this.browserSignIn.isWaiting();
+  }
+
+  /**
+   * Finishes a browser sign-in. `state` is null only for a code the user
+   * pasted from the page; links must carry the state from startBrowserSignIn.
+   */
+  async completeBrowserSignIn(
+    code: string | undefined,
+    state: string | null
+  ): Promise<{ ok: true } | { ok: false; error: string }> {
+    const fail = (error: string) => {
+      new Notice(`Note Companion: ${error}`, 8000);
+      return { ok: false as const, error };
+    };
+
+    const verifier = this.browserSignIn.verifierFor(state);
+    if (!code || !verifier) {
+      return fail(
+        "This sign-in link does not match a sign-in started from this vault. Choose Sign in with browser again."
+      );
+    }
+
+    try {
+      const result = await exchangeCode(
+        this.getServerUrl(),
+        code,
+        verifier
+      );
+      if (result.ok === false) return fail(result.error);
+
+      this.browserSignIn.finish();
+      const isValid = await this.isLicenseKeyValid(result.licenseKey);
+      if (!isValid) {
+        return fail(
+          "Your account is connected, but we could not verify your license yet. Check your connection and try again."
+        );
+      }
+      new Notice("Your account is now connected.", 5000);
+      this.accountConnectedListeners.forEach(listener => listener());
+      return { ok: true };
+    } catch (error) {
+      logger.error("Browser sign-in failed:", error);
+      return fail("Sign-in failed. Check your connection and try again.");
+    }
+  }
+
+  /** Lets open forms move on when a browser sign-in completes. Returns an unsubscribe. */
+  onAccountConnected(listener: () => void): () => void {
+    this.accountConnectedListeners.add(listener);
+    return () => this.accountConnectedListeners.delete(listener);
   }
 
   async isLicenseKeyValid(key: string): Promise<boolean> {
@@ -400,7 +473,9 @@ export default class FileOrganizer extends Plugin {
     Vault.recurseChildren(folder, file => {
       if (file instanceof TFile) files.push(file);
     });
-    return files;
+    // Undone notes are not waiting for a key; they stay put with one too
+    const recordManager = RecordManager.getInstance(this.app);
+    return files.filter(file => !recordManager.isHeldAfterUndo(file.path));
   }
 
   /**
@@ -1476,6 +1551,16 @@ export default class FileOrganizer extends Plugin {
     // remove empty strings
     return ignoredFolders.filter(folder => folder !== "");
   }
+  /** Folders onboarding never takes a note from or sorts one into. */
+  getFoldersOffLimitsForSorting(): string[] {
+    return [
+      ...this.getAllIgnoredFolders(),
+      this.settings.referencePath,
+      this.settings.logFolderPath,
+      this.settings.bypassedFilePath,
+      this.settings.syncFolderPath,
+    ];
+  }
   // this is a list of all the folders that file organizer to use for organization
   getAllUserFolders(): string[] {
     if (this.userFoldersCache) {
@@ -1595,8 +1680,19 @@ export default class FileOrganizer extends Plugin {
     await this.processBacklog();
   }
 
-  async processBacklog() {
-    const pendingFiles = await this.getBacklog();
+  /**
+   * Queues every file in the inbox folder. Notes the user undid are left alone,
+   * unless they asked for the whole inbox to be processed (`includeUndone`).
+   */
+  async processBacklog({ includeUndone = false } = {}) {
+    const recordManager = RecordManager.getInstance(this.app);
+    // The records say which notes were undone, so wait for them at startup
+    await recordManager.loaded;
+    const backlog = await this.getBacklog();
+    if (includeUndone) {
+      backlog.forEach(file => recordManager.releaseUndoHold(file.path));
+    }
+    const pendingFiles = Inbox.getInstance().withoutUndone(backlog);
     if (pendingFiles.length > 0 && this.getPauseReason()) {
       // enqueueFiles holds the files and says why
       Inbox.getInstance().enqueueFiles(pendingFiles);
@@ -2001,6 +2097,12 @@ export default class FileOrganizer extends Plugin {
 
     registerMindMapViewer(this);
 
+    // "Sign in with browser" comes back here: obsidian://note-companion-connect?code&state
+    this.registerObsidianProtocolHandler(BROWSER_SIGN_IN_ACTION, params => {
+      // A link must carry the state this plugin made; a missing one never matches
+      void this.completeBrowserSignIn(params.code, params.state ?? "");
+    });
+
     this.addCommand({
       id: "open-organizer-tab",
       name: "Open organizer tab",
@@ -2023,7 +2125,7 @@ export default class FileOrganizer extends Plugin {
       id: "process-inbox-now",
       name: "Process inbox now",
       callback: async () => {
-        await this.processBacklog();
+        await this.processBacklog({ includeUndone: true });
       },
     });
 
@@ -2758,17 +2860,6 @@ export default class FileOrganizer extends Plugin {
                 e
               );
             }
-
-            // Fallback if public API also fails
-            return {
-              tokenUsage: 100000, // Some large number
-              maxTokenUsage: 100000,
-              audioTranscriptionMinutes: 0,
-              maxAudioTranscriptionMinutes: 0,
-              subscriptionStatus: "active",
-              currentPlan: "Subscription",
-              isActive: true,
-            };
           }
         }
 
@@ -2785,10 +2876,17 @@ export default class FileOrganizer extends Plugin {
 
   /** The website page with the link to the user's billing portal. */
   openBillingPage(): void {
-    window.open(`${this.getServerUrl()}/dashboard/settings`, "_blank");
+    window.open(
+      withUtm(
+        `${this.getServerUrl()}/dashboard/settings`,
+        "dashboard",
+        "inbox-paused"
+      ),
+      "_blank"
+    );
   }
 
-  openUpgradePlanModal() {
+  openUpgradePlanModal(placement?: UtmPlacement) {
     // Get the server domain from settings
     const serverUrl = this.getServerUrl();
 
@@ -2797,7 +2895,7 @@ export default class FileOrganizer extends Plugin {
     const serverDomain = serverUrl.replace(/\/api\/?$/, "");
 
     // Use the server domain for the upgrade URL
-    const upgradeUrl = `${serverDomain}/onboarding`;
+    const upgradeUrl = withUtm(`${serverDomain}/onboarding`, "upgrade", placement);
 
     // Log the URL being opened (helpful for debugging)
     logger.debug(`Opening upgrade plan URL: ${upgradeUrl}`);

@@ -181,7 +181,7 @@ export function BulkFindReplaceHandler({
 
   if (isComplete || isDone) {
     return (
-      <div className="text-sm border-b border-[--background-modifier-border] pb-2">
+      <div className="text-sm pb-2">
         <div className="text-[--text-success] text-xs">
           {isDone && !isConfirmed
             ? "✗ Find/Replace cancelled"
@@ -193,7 +193,7 @@ export function BulkFindReplaceHandler({
 
   if (validFiles.length === 0) {
     return (
-      <div className="text-sm border-b border-[--background-modifier-border] pb-2">
+      <div className="text-sm pb-2">
         <div className="text-[--text-error] text-xs">
           ✗ No valid files to search.
         </div>
@@ -203,7 +203,7 @@ export function BulkFindReplaceHandler({
 
   if (totalMatches === 0) {
     return (
-      <div className="text-sm border-b border-[--background-modifier-border] pb-2">
+      <div className="text-sm pb-2">
         <div className="text-[--text-muted] text-xs">
           No matches found in {validFiles.length} file(s)
         </div>

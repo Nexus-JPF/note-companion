@@ -1,11 +1,16 @@
 import { redirect } from 'next/navigation';
 import { auth } from '@clerk/nextjs/server';
 import { getUserBillingCycleForUser } from '@/lib/account-server';
+import { withQuery } from '@/lib/with-query';
 
 // Force dynamic rendering to avoid static generation issues with Clerk
 export const dynamic = 'force-dynamic';
 
-export default async function MainPage() {
+export default async function MainPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   if (process.env.ENABLE_USER_MANAGEMENT !== 'true') {
     redirect('/dashboard/self-hosted');
   }
@@ -34,6 +39,10 @@ export default async function MainPage() {
     throw error;
   }
 
+  // The plugin's sign-up link carries UTM tags, which the pageview on the next
+  // page reads
+  const params = await searchParams;
+
   const billingCycle = await getUserBillingCycleForUser(userId);
   console.log('Billing cycle:', billingCycle);
 
@@ -54,9 +63,9 @@ export default async function MainPage() {
 
   if (hasSubscription) {
     // If user has any kind of subscription, redirect to dashboard
-    redirect('/dashboard');
+    redirect(withQuery('/dashboard', params));
   } else {
     // If user doesn't have a subscription, redirect to the new onboarding page
-    redirect('/onboarding');
+    redirect(withQuery('/onboarding', params));
   }
 }

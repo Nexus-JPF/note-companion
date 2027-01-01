@@ -4,30 +4,23 @@ import { createLicenseKeyFromUserId } from "@/lib/account-server";
 import { createEmptyUserUsage } from "@/drizzle/schema";
 import { isRateLimited } from "@/lib/auth-rate-limit";
 import { captureServerEvent } from "@/lib/server-analytics";
-
-const DASHBOARD_URL = "https://app.notecompanion.ai/dashboard";
-
-// One generic message for every credential failure (unknown email, wrong
-// password, passwordless/social account) so account existence is not leaked.
-const INVALID_CREDENTIALS_ERROR = `Signed up with Google or another social login? There is no password to enter: sign in at ${DASHBOARD_URL} and copy your license key from there. Otherwise, check your email and password.`;
+import { SIGN_IN_FAILED_ERROR } from "@/lib/sign-in-errors";
 
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS_PER_IP = 20;
 const MAX_ATTEMPTS_PER_EMAIL = 5;
 
-function invalidCredentials() {
-  return NextResponse.json(
-    { success: false, error: INVALID_CREDENTIALS_ERROR },
-    { status: 400 }
-  );
-}
+type SignInFailureReason = "no_account" | "social_account" | "wrong_password";
 
 // Failures are counted anonymously (no email, no person profile) with an
-// internal-only reason, so social-login attempts show up without being
-// revealed to the caller.
-async function failedSignIn(reason: string) {
+// internal-only reason. The caller always gets the same response, so the
+// reason is never revealed to them.
+async function failedSignIn(reason: SignInFailureReason) {
   await captureServerEvent("plugin_signin_failed", { reason });
-  return invalidCredentials();
+  return NextResponse.json(
+    { success: false, error: SIGN_IN_FAILED_ERROR },
+    { status: 400 }
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -94,7 +87,7 @@ export async function POST(req: NextRequest) {
     const user = users[0];
 
     // Passwordless (social-login) users cannot be verified here and get the
-    // same generic error; they are pointed at the web dashboard instead.
+    // same generic error; it points them at the web dashboard instead.
     if (!user) {
       return failedSignIn("no_account");
     }

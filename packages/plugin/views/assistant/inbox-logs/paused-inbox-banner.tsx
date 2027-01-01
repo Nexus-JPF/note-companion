@@ -20,7 +20,7 @@ const MAX_WAITING_ROWS = 20;
 const ACTION_ICONS: Record<PauseAction, LucideIcon> = {
   add_key: KeyRound,
   manage_plan: CreditCard,
-  top_up: Gauge,
+  get_tokens: Gauge,
 };
 
 /** Said under the message after a check that did not resume the inbox. */
@@ -41,9 +41,16 @@ function runPauseAction(
     case "manage_plan":
       plugin.openBillingPage();
       return;
-    case "top_up": {
+    case "get_tokens": {
       const menu = new Menu();
+      menu.addItem(item =>
+        item
+          .setTitle("Upgrade plan")
+          .onClick(() => plugin.openUpgradePlanModal("inbox-paused")),
+      );
       for (const option of TOP_UP_OPTIONS) {
+        // Audio minutes are a separate allowance and would not end the pause
+        if (option.kind === "minutes") continue;
         menu.addItem(item =>
           item
             .setTitle(option.label)

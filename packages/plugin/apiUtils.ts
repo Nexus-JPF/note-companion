@@ -64,10 +64,14 @@ export async function makeApiRequest<T = unknown>(
   throw new Error("Unknown error");
 }
 
-export async function checkLicenseKey(
+/** "unreachable": the server gave no verdict (offline, timeout, 5xx), so retrying may work. */
+export type LicenseKeyCheck = "valid" | "rejected" | "unreachable";
+
+export async function verifyLicenseKey(
   serverUrl: string,
   key: string
-): Promise<boolean> {
+): Promise<LicenseKeyCheck> {
+  let status: number | undefined;
   try {
     const response: RequestUrlResponse = await requestUrl({
       url: `${serverUrl}/api/check-key`,
@@ -77,9 +81,21 @@ export async function checkLicenseKey(
         Authorization: `Bearer ${key}`,
       },
     });
-    return response.status === 200;
+    status = response.status;
   } catch (error) {
     logger.error("Error checking API key:", error);
-    return false;
+    // requestUrl throws on 4xx and 5xx, with the status on the error
+    status = (error as { status?: number } | null)?.status;
   }
+  if (status === 200) return "valid";
+  return status === 400 || status === 401 || status === 403
+    ? "rejected"
+    : "unreachable";
+}
+
+export async function checkLicenseKey(
+  serverUrl: string,
+  key: string
+): Promise<boolean> {
+  return (await verifyLicenseKey(serverUrl, key)) === "valid";
 }

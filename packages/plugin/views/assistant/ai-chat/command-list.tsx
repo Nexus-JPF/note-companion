@@ -104,7 +104,7 @@ export const CommandList = forwardRef<
   const categories = ["format", "action", "ai"] as const;
 
   return props.items.length ? (
-    <div className="max-h-[400px] overflow-y-auto bg-[--background-secondary] border border-[--background-modifier-border] rounded-md shadow-lg w-80">
+    <div className="max-h-[400px] overflow-y-auto bg-[--background-secondary] border border-solid border-[--background-modifier-border] rounded-md shadow-lg w-80">
       {categories.map(category => {
         const items = groupedItems[category] || [];
         if (items.length === 0) return null;
@@ -145,7 +145,7 @@ export const CommandList = forwardRef<
       })}
     </div>
   ) : (
-    <div className="px-4 py-3 text-sm text-[--text-muted] text-center bg-[--background-secondary] border border-[--background-modifier-border] rounded-md">
+    <div className="px-4 py-3 text-sm text-[--text-muted] text-center bg-[--background-secondary] border border-solid border-[--background-modifier-border] rounded-md">
       No matching commands found
     </div>
   );
