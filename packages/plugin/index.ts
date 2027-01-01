@@ -107,6 +107,7 @@ import {
   createPauseNotifier,
   isApiKeyMissing,
 } from "./lib/missing-api-key";
+import { withUtm, type UtmPlacement } from "./lib/utm";
 
 type TagCounts = {
   [key: string]: number;
@@ -2835,7 +2836,7 @@ export default class FileOrganizer extends Plugin {
     }
   }
 
-  openUpgradePlanModal() {
+  openUpgradePlanModal(placement?: UtmPlacement) {
     // Get the server domain from settings
     const serverUrl = this.getServerUrl();
 
@@ -2844,7 +2845,7 @@ export default class FileOrganizer extends Plugin {
     const serverDomain = serverUrl.replace(/\/api\/?$/, "");
 
     // Use the server domain for the upgrade URL
-    const upgradeUrl = `${serverDomain}/onboarding`;
+    const upgradeUrl = withUtm(`${serverDomain}/onboarding`, "upgrade", placement);
 
     // Log the URL being opened (helpful for debugging)
     logger.debug(`Opening upgrade plan URL: ${upgradeUrl}`);

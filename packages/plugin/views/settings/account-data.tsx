@@ -15,6 +15,7 @@ import {
 import { authErrorText, shouldOfferSignInWaysOut } from "../../lib/auth-failure";
 import { requestAuth } from "../../lib/auth-request";
 import { BrowserSignInSection } from "./browser-sign-in-section";
+import { withUtm } from "../../lib/utm";
 
 interface HealthResponse {
   environment?: string;
@@ -332,7 +333,11 @@ export const AccountData: React.FC<AccountDataProps> = ({
               <div>
                 Signed up with Google? Sign in with browser above, or copy your
                 license key from the{" "}
-                <a href="https://app.notecompanion.ai/dashboard" target="_blank" rel="noopener noreferrer">
+                <a
+                  href={withUtm("https://app.notecompanion.ai/dashboard", "license-key", "settings-signin")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   dashboard
                 </a>{" "}
                 into the License Key field.
@@ -350,7 +355,14 @@ export const AccountData: React.FC<AccountDataProps> = ({
               experience.
             </p>
             <div
-              onClick={() => window.open(plugin.getServerUrl(), "_blank")}
+              // The app root picks the right page for each visitor (and for
+              // self-hosted servers) and keeps the UTM tags when it redirects
+              onClick={() =>
+                window.open(
+                  withUtm(plugin.getServerUrl(), "signup", "settings-account"),
+                  "_blank"
+                )
+              }
               className="cursor-pointer bg-[--interactive-accent] text-[--text-on-accent] px-4 py-2 rounded hover:bg-[--interactive-accent-hover] transition-colors text-center font-medium"
             >
               Open Dashboard

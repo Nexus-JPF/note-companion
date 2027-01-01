@@ -327,7 +327,7 @@ export function OwnNotesStep({ plugin, sampleNote, onMove, onDone }: OwnNotesSte
         )}
         <div className={tw("flex gap-2")}>
           {(problem === "used_up_quota" || problem === "ended_plan") && (
-            <button onClick={() => plugin.openUpgradePlanModal()}>Upgrade plan</button>
+            <button onClick={() => plugin.openUpgradePlanModal("onboarding-wizard")}>Upgrade plan</button>
           )}
           {anyFailed && !problem && (
             <button

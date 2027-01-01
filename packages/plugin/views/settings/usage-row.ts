@@ -3,6 +3,7 @@ import type FileOrganizer from "../../index";
 import { FREE_TIER_TOKEN_LIMIT } from "../../constants";
 import { summarizeUsage } from "./usage-summary";
 import { TOP_UP_OPTIONS, startTopUp } from "./top-up";
+import { withUtm } from "../../lib/utm";
 
 /**
  * Renders the "Usage and plan" row of the declarative settings tab.
@@ -60,7 +61,7 @@ export function renderUsageRow(
           button
             .setButtonText("Upgrade plan")
             .setCta()
-            .onClick(() => plugin.openUpgradePlanModal())
+            .onClick(() => plugin.openUpgradePlanModal("settings-usage"))
         );
       }
     } catch {
@@ -75,7 +76,10 @@ export function renderUsageRow(
   );
   setting.addButton(button =>
     button.setButtonText("Open dashboard").onClick(() => {
-      window.open(`${plugin.getServerUrl()}/dashboard`, "_blank");
+      window.open(
+        withUtm(`${plugin.getServerUrl()}/dashboard`, "dashboard", "settings-usage"),
+        "_blank"
+      );
     })
   );
 

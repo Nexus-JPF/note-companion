@@ -11,6 +11,7 @@ import { BrowserSignInSection } from "../../settings/browser-sign-in-section";
 import { normalizeInboxPath } from "../../../inbox/inbox-path";
 import { shouldResumeOwnNotes } from "../../../onboarding-gate";
 import { OwnNotesStep } from "./own-notes-step";
+import { withUtm } from "../../../lib/utm";
 
 interface OnboardingWizardProps {
   plugin: FileOrganizer;
@@ -386,7 +387,11 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
                 <label htmlFor={`${fieldId}-license-key`} className={tw("block text-sm text-[--text-muted]")}>
                   Copy your license key from the{" "}
                   <a
-                    href="https://app.notecompanion.ai/dashboard"
+                    href={withUtm(
+                      "https://app.notecompanion.ai/dashboard",
+                      "license-key",
+                      "onboarding-wizard"
+                    )}
                     target="_blank"
                     rel="noopener noreferrer"
                   >

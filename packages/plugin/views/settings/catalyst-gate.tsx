@@ -1,5 +1,6 @@
 import FileOrganizer from "../../index";
 import React, { useState, useEffect } from "react";
+import { withUtm } from "../../lib/utm";
 
 interface CatalystGateProps {
   plugin: FileOrganizer;
@@ -61,7 +62,7 @@ export const CatalystGate: React.FC<CatalystGateProps> = ({
           </ul>
           <div className="flex flex-col gap-3">
             <a
-              href="https://notecompanion.ai"
+              href={withUtm("https://notecompanion.ai", "catalyst-upgrade", "settings-catalyst")}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-block px-4 py-2 bg-[--interactive-accent] text-[--text-on-accent] rounded-lg hover:bg-[--interactive-accent-hover] transition-colors"
