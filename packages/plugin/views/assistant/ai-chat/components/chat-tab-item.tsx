@@ -28,10 +28,9 @@ export function ChatTabItem({
     <div
       className={tw(
         "group flex items-center gap-1.5 px-2 py-1 rounded-t cursor-pointer transition-colors",
-        "border-b-2",
         isActive
-          ? "border-[--interactive-accent] bg-[--background-modifier-active-hover]"
-          : "border-transparent hover:bg-[--background-modifier-hover]"
+          ? "bg-[--background-modifier-active-hover]"
+          : "hover:bg-[--background-modifier-hover]"
       )}
       onClick={onSelect}
       title={`${session.title} - ${relativeTime}`}

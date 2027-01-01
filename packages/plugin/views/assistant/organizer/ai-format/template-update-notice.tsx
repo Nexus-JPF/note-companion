@@ -56,7 +56,7 @@ export const TemplateUpdateNotice: React.FC<{ plugin: FileOrganizer }> = ({ plug
           <div
             key={name}
             className={tw(
-              "flex flex-col gap-1 py-2 border-b border-[--background-modifier-border]"
+              "flex flex-col gap-1 py-2 border-b border-[--background-modifier-border] last:border-b-0"
             )}
           >
             <div className={tw("text-[--text-normal]")}>

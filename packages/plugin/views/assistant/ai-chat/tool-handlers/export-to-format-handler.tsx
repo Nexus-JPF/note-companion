@@ -184,7 +184,7 @@ ${content.replace(/\n/g, "<br>\n")}
 
   if (isComplete || isDone) {
     return (
-      <div className="text-sm border-b border-[--background-modifier-border] pb-2">
+      <div className="text-sm pb-2">
         <div className="text-[--text-success] text-xs">
           {isDone && !isConfirmed ? "✗ Export cancelled" : "✓ Export complete"}
         </div>
@@ -194,7 +194,7 @@ ${content.replace(/\n/g, "<br>\n")}
 
   if (validFiles.length === 0) {
     return (
-      <div className="text-sm border-b border-[--background-modifier-border] pb-2">
+      <div className="text-sm pb-2">
         <div className="text-[--text-error] text-xs">
           ✗ No valid files to export.
         </div>

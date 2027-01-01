@@ -244,7 +244,7 @@ export function MergeFilesHandler({
 
   if (isComplete || isDone) {
     return (
-      <div className="text-sm border-b border-[--background-modifier-border] pb-2">
+      <div className="text-sm pb-2">
         <div className="text-[--text-success] text-xs">
           {isDone && !isConfirmed ? "✗ Merge cancelled" : "✓ Files merged"}
         </div>
@@ -254,7 +254,7 @@ export function MergeFilesHandler({
 
   if (validFiles.length === 0 && invalidPaths.length > 0) {
     return (
-      <div className="text-sm border-b border-[--background-modifier-border] pb-2">
+      <div className="text-sm pb-2">
         <div className="text-[--text-error] text-xs">
           ✗ No valid files to merge. All paths were invalid.
         </div>
@@ -264,7 +264,7 @@ export function MergeFilesHandler({
 
   if (validFiles.length < 2) {
     return (
-      <div className="text-sm border-b border-[--background-modifier-border] pb-2">
+      <div className="text-sm pb-2">
         <div className="text-[--text-error] text-xs">
           ✗ Need at least 2 files to merge.
         </div>

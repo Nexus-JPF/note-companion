@@ -104,7 +104,7 @@ const IssueCard: React.FC<{
   };
 
   return (
-    <div className="border-b border-[--background-modifier-border] px-3 py-2 hover:bg-[--background-modifier-hover]">
+    <div className="border-b border-[--background-modifier-border] last:border-b-0 px-3 py-2 hover:bg-[--background-modifier-hover]">
       <div className="flex items-center justify-between gap-2">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">

@@ -472,7 +472,7 @@ export function SyncTab({
       )}
 
       {loading ? (
-        <div className={tw("border-t border-[--background-modifier-border]")}>
+        <div>
           {[1, 2, 3].map(i => (
             <div key={i} className={tw("flex items-center px-3 py-2 border-b border-[--background-modifier-border] animate-pulse")}>
               <div className={tw("w-6 h-6 mr-3 bg-[--background-modifier-border]")}></div>
@@ -494,7 +494,7 @@ export function SyncTab({
               </p>
             </div>
           ) : (
-            <div className={tw("border-t border-[--background-modifier-border]")}>
+            <div>
               {files.map(file => (
                 <div
                   key={file.id}

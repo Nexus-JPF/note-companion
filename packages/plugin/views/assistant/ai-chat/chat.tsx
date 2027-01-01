@@ -1863,7 +1863,7 @@ export const ChatComponent: React.FC<ChatComponentProps> = ({
                     ref={exportDropdownRef}
                     role="menu"
                     className={tw(
-                      "min-w-[200px] py-1 rounded-md border border-[--background-modifier-border]",
+                      "min-w-[200px] py-1 rounded-md border border-solid border-[--background-modifier-border]",
                       "bg-[--background-secondary]"
                     )}
                     style={{
@@ -2007,7 +2007,7 @@ export const ChatComponent: React.FC<ChatComponentProps> = ({
 
           {/* Error message - renders as normal message in chat flow */}
           {errorMessage && (
-            <div className="flex items-start gap-2 py-1.5 border-b border-[--background-modifier-border] pb-2">
+            <div className="flex items-start gap-2 py-1.5 pb-2">
               <div className="w-4 text-xs text-[--text-error]">⚠</div>
               <div className="flex-1 space-y-1">
                 <div className="flex items-center justify-between">

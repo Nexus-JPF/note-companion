@@ -75,7 +75,7 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
           )}
         </div>
         {isModelSelectorOpen && plugin.settings.showLocalLLMInChat && (
-          <div className="absolute bottom-full right-0 mb-1 bg-[--background-primary] border border-[--background-modifier-border]">
+          <div className="absolute bottom-full right-0 mb-1 bg-[--background-primary] border border-solid border-[--background-modifier-border]">
             <div className="py-1">
               <div
                 onClick={() => { void handleModelSelect("gpt-4o-mini"); }}

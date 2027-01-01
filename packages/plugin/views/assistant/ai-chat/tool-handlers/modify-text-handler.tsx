@@ -294,7 +294,7 @@ export function ModifyTextHandler({
 
   if (modifySuccess) {
     return (
-      <div className="p-3 space-y-2 border-b border-[--background-modifier-border]">
+      <div className="p-3 space-y-2">
         <div className="flex items-center text-[--text-success] space-x-2">
           <span className="text-base">✓</span>
           <span className="text-sm font-medium">Changes Applied Successfully</span>
@@ -307,7 +307,7 @@ export function ModifyTextHandler({
   }
 
   return (
-    <div className="p-3 space-y-2 border-b border-[--background-modifier-border]">
+    <div className="p-3 space-y-2">
       <div className="flex items-center text-[--text-error] space-x-2">
         <span className="text-base">⚠</span>
         <span className="text-sm font-medium">Failed to Apply Changes</span>
