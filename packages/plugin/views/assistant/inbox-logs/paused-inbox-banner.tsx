@@ -132,7 +132,8 @@ export const PausedInboxBanner: React.FC<{ plugin: FileOrganizer }> = ({
   const hidden = state.waiting.length - shown.length;
 
   return (
-    <StyledContainer>
+    // h-auto: the default full height pushed the file list out of the tab
+    <StyledContainer className={tw("h-auto shrink-0")}>
       <div
         role="status"
         className={tw("border-b border-[--background-modifier-border]")}
@@ -177,7 +178,7 @@ export const PausedInboxBanner: React.FC<{ plugin: FileOrganizer }> = ({
           </div>
         )}
         {shown.length > 0 && (
-          <ul className={tw("list-none m-0 p-0")}>
+          <ul className={tw("list-none m-0 p-0 max-h-56 overflow-y-auto")}>
             {shown.map(file => {
               const openFile = () => {
                 void plugin.app.workspace.openLinkText(file.path, "", false);

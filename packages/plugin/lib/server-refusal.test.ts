@@ -1,5 +1,6 @@
 import { MissingApiKeyError } from "./missing-api-key";
 import {
+  REFUSAL_MESSAGE,
   ServerResponseError,
   classifyRefusal,
   isAccountError,
@@ -32,6 +33,15 @@ describe("classifyRefusal", () => {
     expect(classifyRefusal(401, KEY, "key-only")).toBe("rejected_key");
     expect(classifyRefusal(403, KEY, "key-only")).toBeNull();
     expect(classifyRefusal(429, KEY, "key-only")).toBeNull();
+  });
+});
+
+describe("REFUSAL_MESSAGE", () => {
+  it("says what is wrong with the account in the user's words", () => {
+    expect(REFUSAL_MESSAGE.ended_plan).toBe("Your plan has ended.");
+    for (const text of Object.values(REFUSAL_MESSAGE)) {
+      expect(text).not.toMatch(/presigned|subscription inactive|unauthorized/i);
+    }
   });
 });
 

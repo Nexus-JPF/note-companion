@@ -1,4 +1,4 @@
-import { isMissingApiKeyError } from "./missing-api-key";
+import { MISSING_API_KEY_MESSAGE, isMissingApiKeyError } from "./missing-api-key";
 import type { PauseReason } from "./inbox-pause";
 
 /**
@@ -27,6 +27,17 @@ export function classifyRefusal(
   if (status === 429) return "used_up_quota";
   return null;
 }
+
+/**
+ * Shown next to a failed file or suggestion. The server's own words for these
+ * ("Subscription inactive", "Unauthorized") are not written for users.
+ */
+export const REFUSAL_MESSAGE: Record<PauseReason, string> = {
+  missing_key: MISSING_API_KEY_MESSAGE,
+  rejected_key: "Your license key was rejected.",
+  ended_plan: "Your plan has ended.",
+  used_up_quota: "Your AI tokens are used up.",
+};
 
 /** A non-2xx answer from the Note Companion server. */
 export class ServerResponseError extends Error {

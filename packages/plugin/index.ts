@@ -112,6 +112,7 @@ import {
 import {
   ServerResponseError,
   classifyRefusal,
+  REFUSAL_MESSAGE,
   isAccountError,
   type RefusalScope,
 } from "./lib/server-refusal";
@@ -414,12 +415,10 @@ export default class FileOrganizer extends Plugin {
       ? null
       : classifyRefusal(response.status, apiKey, options.scope);
     if (refusal) this.inboxPause.report(refusal, apiKey);
-    const message = await readApiErrorMessage(response);
-    return new ServerResponseError(
-      `${options.prefix ?? ""}${message}`,
-      response.status,
-      refusal
-    );
+    const message = refusal
+      ? REFUSAL_MESSAGE[refusal]
+      : `${options.prefix ?? ""}${await readApiErrorMessage(response)}`;
+    return new ServerResponseError(message, response.status, refusal);
   }
 
   /**
@@ -1222,7 +1221,7 @@ export default class FileOrganizer extends Plugin {
       const uploadUrlError = await this.toServerError(
         presignedUrlResponse,
         apiKey,
-        { prefix: "Failed to get presigned URL: " }
+        { prefix: "Could not upload the recording: " }
       );
       const errorMessage = uploadUrlError.message;
 
