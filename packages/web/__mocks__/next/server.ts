@@ -36,6 +36,10 @@ export class NextRequest extends Request {
 }
 
 export class NextResponse extends Response {
+  static next() {
+    return new NextResponse(null, { status: 200 });
+  }
+
   static json(data: any, init?: { status?: number; statusText?: string }) {
     return new Response(JSON.stringify(data), {
       headers: { 'content-type': 'application/json' },
