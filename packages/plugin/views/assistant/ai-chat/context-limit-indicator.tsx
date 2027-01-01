@@ -68,7 +68,7 @@ export function ContextLimitIndicator({
 
         {/* Enhanced menu-style tooltip - renders above, stays open on hover */}
         <div
-          className={`absolute left-0 bottom-full mb-1 w-72 bg-[--background-secondary] border border-[--background-modifier-border] rounded-md shadow-lg transition-opacity z-20 ${
+          className={`absolute left-0 bottom-full mb-1 w-72 bg-[--background-secondary] border border-solid border-[--background-modifier-border] rounded-md shadow-lg transition-opacity z-20 ${
             isTooltipOpen
               ? "opacity-100 pointer-events-auto"
               : "opacity-0 pointer-events-none"
@@ -86,7 +86,7 @@ export function ContextLimitIndicator({
               }`}
           >
             <div
-              className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors
+              className={`w-5 h-5 rounded border-2 border-solid flex items-center justify-center flex-shrink-0 transition-colors
               ${
                 isLightweightMode
                   ? "border-[--interactive-accent] bg-[--interactive-accent]"

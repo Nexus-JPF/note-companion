@@ -103,7 +103,7 @@ export function CreateTemplateHandler({
 
   if (isComplete || isDone) {
     return (
-      <div className="text-sm border-b border-[--background-modifier-border] pb-2">
+      <div className="text-sm pb-2">
         <div className="text-[--text-success] text-xs">
           {isDone && !isConfirmed
             ? "✗ Template creation cancelled"

@@ -134,7 +134,7 @@ export const ClassificationContainer: React.FC<ClassificationBoxProps> = ({
     <div>
       <div className="font-semibold my-3">🗳️ AI Templates</div>
       <TemplateUpdateNotice plugin={plugin} />
-      <div className="bg-[--background-primary-alt] text-[--text-normal] p-4 space-y-4 border-b border-[--background-modifier-border]">
+      <div className="bg-[--background-primary-alt] text-[--text-normal] p-4 space-y-4">
         <div className="flex items-center space-x-2">
           <label htmlFor="formatBehavior" className="font-medium">
             Format Behavior:

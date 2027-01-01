@@ -359,9 +359,7 @@ export const AccountData: React.FC<AccountDataProps> = ({
         </div>
 
         <div className="flex items-center justify-center mb-6">
-          <div className="flex-grow border-t border-[--background-modifier-border]"></div>
           <span className="mx-4 text-[--text-muted] text-sm">or</span>
-          <div className="flex-grow border-t border-[--background-modifier-border]"></div>
         </div>
 
         {/* Quick Top-up Section */}

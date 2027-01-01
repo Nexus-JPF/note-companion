@@ -247,7 +247,7 @@ export function OnboardingWizard({ plugin, onComplete }: OnboardingWizardProps) 
             </div>
             <div
               role="tablist"
-              className={tw("flex border-b border-[--background-modifier-border]")}
+              className={tw("flex")}
             >
               {([true, false] as const).map(signupTab => {
                 const active = isSignup === signupTab;

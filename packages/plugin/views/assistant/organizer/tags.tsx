@@ -243,7 +243,7 @@ export const SimilarTags: React.FC<SimilarTagsProps> = ({
   };
 
   return (
-    <div className="bg-[--background-primary-alt] text-[--text-normal] p-4 border-b border-[--background-modifier-border]">
+    <div className="bg-[--background-primary-alt] text-[--text-normal] p-4">
       {renderContent()}
     </div>
   );

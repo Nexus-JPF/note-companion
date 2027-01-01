@@ -713,7 +713,7 @@ export const InboxLogs: React.FC = () => {
 
       {/* Date indicator - minimal */}
       {dateRange && (
-        <div className="text-xs text-[--text-muted] px-3 py-1 border-b border-[--background-modifier-border]">
+        <div className="text-xs text-[--text-muted] px-3 py-1">
           {dateFilter.range === "custom" ? (
             <>{window.moment(dateRange.startDate).format("MMM D, YYYY")}</>
           ) : (
