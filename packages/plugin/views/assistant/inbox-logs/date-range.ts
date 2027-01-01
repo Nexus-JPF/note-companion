@@ -16,6 +16,12 @@ export interface DateFilter {
   customDate?: string;
 }
 
+/** First and last YYYY-MM-DD day, both included. */
+export interface DayRange {
+  startDate: string;
+  endDate: string;
+}
+
 const DAY_FORMAT = "YYYY-MM-DD";
 
 export function getToday(): string {
@@ -23,13 +29,13 @@ export function getToday(): string {
 }
 
 /**
- * First and last day covered by the filter, both included, or null for all time.
+ * The days covered by the filter, or null for all time.
  * `today` is a YYYY-MM-DD day in local time.
  */
 export function resolveDateRange(
   { range, customDate }: DateFilter,
   today: string
-): { startDate: string; endDate: string } | null {
+): DayRange | null {
   const daysAgo = (days: number) =>
     window.moment(today).subtract(days, "days").format(DAY_FORMAT);
 

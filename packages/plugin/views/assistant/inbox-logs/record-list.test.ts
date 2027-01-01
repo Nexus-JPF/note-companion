@@ -124,7 +124,7 @@ describe("filterRecords", () => {
       r => r.id
     );
 
-  it("dates a waiting file by when it was queued", () => {
+  it("dates a file that has not started by when it was queued", () => {
     manager.startTracking("a", "a");
     jest.setSystemTime(new Date("2026-12-26T10:00:00"));
     expect(shown({ dateRange: on("2026-12-26") })).toEqual([]);
@@ -145,7 +145,7 @@ describe("filterRecords", () => {
     expect(shown({ dateRange: null })).toEqual(["a"]);
   });
 
-  it("finds a waiting file by name", () => {
+  it("finds a file that has not started by name", () => {
     manager.startTracking("a", "Biology lecture");
     manager.startTracking("b", "Shopping");
     expect(shown({ searchQuery: "lect bio" })).toEqual(["a"]);

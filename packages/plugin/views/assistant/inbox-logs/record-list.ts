@@ -2,12 +2,13 @@ import type {
   FileRecord,
   FileStatus,
 } from "../../../inbox/services/record-manager";
+import type { DayRange } from "./date-range";
 
 export interface RecordFilter {
   searchQuery: string;
   status: FileStatus | "";
-  /** First and last YYYY-MM-DD day, both included, or null for all time. */
-  dateRange: { startDate: string; endDate: string } | null;
+  /** Null for all time. */
+  dateRange: DayRange | null;
 }
 
 /**
@@ -30,7 +31,7 @@ export function createRecordsWatcher(): (records: FileRecord[]) => boolean {
 
 function matchesSearch(record: FileRecord, searchQuery: string): boolean {
   const searchable = [
-    // A waiting file has no `file` yet, only the name it was queued with
+    // A file that has not started has no `file`, only the name it was queued with
     record.originalName,
     record.newName,
     record.file?.basename,
