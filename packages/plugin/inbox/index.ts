@@ -40,7 +40,7 @@ import { createStudyNote } from "../lib/create-study-note";
 import { isStaleContainer } from "./retry-source";
 import { sanitizeContent } from "../fileUtils";
 import { MIN_NOTE_BODY_CHARS, TEXT_NOTE_TIMEOUT_MS } from "../lib/text-note-limits";
-import { isMissingApiKeyError } from "../lib/missing-api-key";
+import { isAccountError } from "../lib/server-refusal";
 import { runAsInboxRequests } from "../lib/obsidian-fetch";
 import {
   extractYouTubeVideoId,
@@ -218,11 +218,12 @@ export class Inbox {
   public enqueueFiles(candidates: TFile[]): void {
     const files = this.withoutUndone(candidates);
     if (files.length === 0) return;
-    if (this.plugin.isApiKeyMissing()) {
-      // Every request would fail as unauthorized. Leave the files in the
-      // inbox; they are picked up again once a valid key is saved.
-      logMessage(`Holding ${files.length} inbox files: no license key`);
-      this.plugin.notifyMissingApiKey();
+    const pauseReason = this.plugin.getPauseReason();
+    if (pauseReason) {
+      // Every request would be refused. Leave the files in the inbox; they
+      // are picked up again once the account works.
+      logMessage(`Holding ${files.length} inbox files: ${pauseReason}`);
+      this.plugin.notifyInboxPaused();
       return;
     }
     logMessage(`Enqueuing ${files.length} files`);
@@ -399,17 +400,17 @@ export class Inbox {
     if (!hash) {
       throw new Error("Hash is required for processing");
     }
-    if (this.plugin.isApiKeyMissing()) {
-      // The key was removed after this file was queued. Stop before any step
-      // moves it, so it stays in the inbox and resumes with a valid key.
+    if (this.plugin.getPauseReason()) {
+      // The inbox paused after this file was queued. Stop before any step
+      // moves it, so it stays in the inbox and resumes with the others.
       // Drop its "queued" record: the Inbox tab lists it as a waiting file
       // until then, and re-queuing it creates a fresh record.
       this.recordManager.forgetQueuedRecord(hash);
-      this.plugin.notifyMissingApiKey();
-      // If a key was saved while this file was still marked as processing,
+      this.plugin.notifyInboxPaused();
+      // If the pause ended while this file was still marked as processing,
       // the resume rescan skipped it. Check again once the queue has let go.
       window.setTimeout(() => {
-        if (!this.plugin.isApiKeyMissing()) this.plugin.resumeInbox();
+        if (!this.plugin.getPauseReason()) this.plugin.resumeInbox();
       }, 0);
       return;
     }
@@ -1124,6 +1125,7 @@ async function formatContentStep(
       file: context.containerFile,
       content: formatContent,
       formattingInstruction: instructions,
+      fromInbox: true,
     });
     // The model rewrites the whole note; put back the audio embed and transcript if dropped
     await restoreAudioSourceInFile(
@@ -1288,9 +1290,9 @@ async function handleError(
 
   await settleMediaFailure(context);
 
-  if (isMissingApiKeyError(error)) {
-    // The key went missing mid-batch: one sign-in notice, not one per file
-    context.plugin.notifyMissingApiKey();
+  if (isAccountError(error) && context.plugin.getPauseReason()) {
+    // The account stopped working mid-batch: one notice, not one per file
+    context.plugin.notifyInboxPaused();
     return;
   }
 

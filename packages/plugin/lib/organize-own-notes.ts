@@ -1,7 +1,8 @@
 import type { App, TFile } from "obsidian";
 import { ensureFolderExists, sanitizeContent } from "../fileUtils";
 import { getErrorMessage } from "./api-json";
-import { isMissingApiKeyError, type PauseReason } from "./missing-api-key";
+import type { PauseReason } from "./inbox-pause";
+import { isMissingApiKeyError } from "./missing-api-key";
 import { MIN_NOTE_BODY_CHARS, TEXT_NOTE_TIMEOUT_MS } from "./text-note-limits";
 
 /**

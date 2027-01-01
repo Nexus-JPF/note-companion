@@ -17,6 +17,7 @@ export type UtmCampaign =
 
 /** The button or link that was clicked. A fixed list, so a typo cannot split the numbers. */
 export type UtmPlacement =
+  | "inbox-paused"
   | "upgrade-button"
   | "onboarding-wizard"
   | "settings-account"

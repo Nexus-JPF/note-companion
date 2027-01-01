@@ -12,6 +12,7 @@ When the server will do no work for the account (a missing key, a rejected key, 
 - The inbox folder is the list of waiting files. There is no separate record of held files to keep in sync, so a resume always scans the whole folder, and the queue must skip a file already waiting or running.
 - A file already being processed when the pause begins still goes to Errors, because its attachment has moved and its note exists; Retry handles it.
 - The plugin tells the four causes apart by HTTP status (401 with a key sent, 403, 429), so server calls must read the status instead of letting Obsidian's request function throw. The server is unchanged and older plugin versions keep working.
+- The transcribe endpoint checks only the key, so only its 401 pauses the inbox. Its 429 means the separate allowance of audio minutes is spent: other files can still be processed, and Check again cannot see it, so pausing on it would resume and pause again without end.
 - The plugin finds out the account works again by calling the existing usage endpoint (Check again), which runs the same key, subscription and quota checks as the AI routes.
 - A self-hosted server never pauses the inbox: it may run without accounts or keys.
 - A network failure or a server error (5xx) is never a cause for a pause.

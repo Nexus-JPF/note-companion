@@ -7,10 +7,11 @@ import { FolderSuggestion } from "../../../../index";
 import { logMessage } from "../../../../someUtils";
 import { ExistingFolderButton, NewFolderButton } from "../components/suggestion-buttons";
 import { logger } from "../../../../services/logger";
+import { getErrorMessage } from "../../../../lib/api-json";
 import {
-  getErrorMessage,
+  getTokenLimitErrorMessage,
   isTokenLimitError,
-} from "../../../../lib/api-json";
+} from "../../../../lib/token-limit-error";
 import { useOrganizerFetch } from "../../../../lib/use-debounced-fetch";
 import {
   buildSuggestionCacheKey,
@@ -134,9 +135,7 @@ export const SimilarFolderBox: React.FC<SimilarFolderBoxProps> = ({
         logger.error("Error fetching folders:", err);
 
         if (isTokenLimitError(err)) {
-          const errorMessage =
-            err.message ||
-            "Token limit exceeded. Please upgrade your plan for more tokens.";
+          const errorMessage = getTokenLimitErrorMessage(err);
           setError(new Error(errorMessage));
           onTokenLimitError?.(errorMessage);
           return;

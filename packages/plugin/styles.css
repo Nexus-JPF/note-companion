@@ -19,6 +19,7 @@
  * Prefer Obsidian CSS variables so the UI follows the active theme.
  */
 .fo-container {
+  /* No height here: StyledContainer sets h-full, which h-auto must be able to replace */
   display: flex;
   flex-direction: column;
   font-family: var(--font-interface);
@@ -26,7 +27,6 @@
   line-height: 1.5;
   color: var(--text-normal);
   background: var(--background-primary);
-  height: 100%;
   width: 100%;
 }
 

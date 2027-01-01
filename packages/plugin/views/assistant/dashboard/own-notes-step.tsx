@@ -3,7 +3,7 @@ import { FuzzySuggestModal, Notice, type App, type TFile } from "obsidian";
 import FileOrganizer from "../../../index";
 import { tw } from "../../../lib/utils";
 import { getErrorMessage } from "../../../lib/api-json";
-import type { PauseReason } from "../../../lib/missing-api-key";
+import type { PauseReason } from "../../../lib/inbox-pause";
 import {
   MAX_OWN_NOTES,
   MAX_SUGGESTED_NOTES,

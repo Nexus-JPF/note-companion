@@ -70,7 +70,7 @@ function makeWorld(stored: Record<string, string> = {}) {
       inboxNotificationLevel: "error",
     },
     registerEvent: () => undefined,
-    isApiKeyMissing: () => false,
+    getPauseReason: () => null,
     shouldCreateMarkdownContainer: () => false,
   };
 
