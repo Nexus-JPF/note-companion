@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
-import { getToken, handleAuthorizationV2 } from '@/lib/handleAuthorization';
-import { createAnonymousUser } from '../anon';
-import { createLicenseKeyFromUserId } from '@/lib/account-server';
-import { createEmptyUserUsage, db, UserUsageTable } from '@/drizzle/schema';
+import { resolveTopUpAccount, topUpErrorResponse } from '@/lib/top-up-account';
+import { db, UserUsageTable } from '@/drizzle/schema';
 import { config, PRICES } from '@/srm.config';
 import { getUrl } from '@/lib/getUrl';
 import { sql } from 'drizzle-orm';
@@ -11,83 +9,6 @@ import { sql } from 'drizzle-orm';
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: '2024-06-20',
 });
-
-async function createFallbackUser() {
-  try {
-    const user = await createAnonymousUser();
-    await createEmptyUserUsage(user.id);
-    const licenseKeyResult = await createLicenseKeyFromUserId(user.id);
-
-    if ('error' in licenseKeyResult) {
-      throw new Error(licenseKeyResult.error);
-    }
-
-    return { userId: user.id, licenseKey: licenseKeyResult.key.key };
-  } catch (error) {
-    console.error('Failed to create fallback user:', error);
-    throw new Error('Unable to create or authorize user');
-  }
-}
-
-async function ensureAuthorizedUser(req: NextRequest) {
-  const initialLicenseKey = getToken(req);
-
-  // Check if key is obviously invalid before attempting auth
-  if (initialLicenseKey && initialLicenseKey.trim().length < 10) {
-    console.warn('Invalid API key format detected - too short', {
-      keyLength: initialLicenseKey.trim().length,
-    });
-    // Still create fallback user for top-up flow, but log the issue
-    // Frontend validation should prevent this, but handle gracefully on server
-  }
-
-  try {
-    const { userId } = await handleAuthorizationV2(req);
-    return {
-      userId,
-      licenseKey: initialLicenseKey,
-      wasAnonymousUserCreated: false,
-      hadInvalidKey: false,
-    };
-  } catch (error) {
-    // Log detailed information about the auth failure
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    const errorStatus =
-      error instanceof Error && 'status' in error
-        ? (error as { status: number }).status
-        : 'unknown';
-
-    console.log('Authorization failed, creating anonymous user:', {
-      error: errorMessage,
-      status: errorStatus,
-      hadLicenseKey: !!initialLicenseKey,
-      keyLength: initialLicenseKey?.trim().length || 0,
-      path: req.nextUrl.pathname,
-    });
-
-    // If a license key was provided but auth failed, log a warning
-    if (initialLicenseKey) {
-      const isInvalidFormat = initialLicenseKey.trim().length < 10;
-      console.warn(
-        'License key provided but authentication failed - creating anonymous user as fallback',
-        {
-          keyLength: initialLicenseKey.trim().length,
-          isInvalidFormat,
-          error: errorMessage,
-        }
-      );
-    }
-
-    const fallbackResult = await createFallbackUser();
-
-    // Return result with a flag indicating if anonymous user was created due to invalid key
-    return {
-      ...fallbackResult,
-      wasAnonymousUserCreated: true,
-      hadInvalidKey: !!initialLicenseKey && initialLicenseKey.trim().length < 10,
-    };
-  }
-}
 
 // Development-only function to add minutes directly to a user account
 async function devTopUpMinutes(userId: string, minutes: number) {
@@ -132,15 +53,12 @@ async function devTopUpMinutes(userId: string, minutes: number) {
 }
 
 export async function POST(req: NextRequest) {
-  let userId, licenseKey, wasAnonymousUserCreated, hadInvalidKey;
+  let userId, licenseKey, newAccount;
 
   try {
-    ({ userId, licenseKey, wasAnonymousUserCreated, hadInvalidKey } = await ensureAuthorizedUser(req));
+    ({ userId, licenseKey, newAccount } = await resolveTopUpAccount(req));
   } catch (error) {
-    return NextResponse.json(
-      { error: 'Authentication failed' },
-      { status: 401 }
-    );
+    return topUpErrorResponse(error);
   }
 
   const baseUrl = getUrl();
@@ -185,10 +103,10 @@ export async function POST(req: NextRequest) {
     url: session.url,
     licenseKey,
     // Include metadata about anonymous user creation for client awareness
-    ...(wasAnonymousUserCreated && {
+    ...(newAccount && {
       anonymousUserCreated: true,
-      ...(hadInvalidKey && { invalidKeyDetected: true })
-    })
+      ...(newAccount === 'rejected-key' && { invalidKeyDetected: true }),
+    }),
   });
 }
 
@@ -216,12 +134,9 @@ async function handleDevTopUp(req: NextRequest) {
   let userId, licenseKey;
 
   try {
-    ({ userId, licenseKey } = await ensureAuthorizedUser(req));
+    ({ userId, licenseKey } = await resolveTopUpAccount(req));
   } catch (error) {
-    return NextResponse.json(
-      { error: 'Authentication failed' },
-      { status: 401 }
-    );
+    return topUpErrorResponse(error);
   }
 
   try {
