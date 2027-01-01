@@ -19,6 +19,7 @@ import {
   getToday,
   resolveDateRange,
 } from "./inbox-logs/date-range";
+import { createRecordsWatcher, filterRecords } from "./inbox-logs/record-list";
 import { getMediaKind, getStepDoneAt } from "./inbox-logs/record-steps";
 import { tw } from "../../lib/utils";
 
@@ -568,9 +569,6 @@ const SearchBar: React.FC<SearchBarProps> = ({
 export const InboxLogs: React.FC = () => {
   const plugin = usePlugin();
   const [records, setRecords] = React.useState<FileRecord[]>([]);
-  const [filteredRecords, setFilteredRecords] = React.useState<FileRecord[]>(
-    []
-  );
   const [analytics, setAnalytics] =
     React.useState<ReturnType<typeof Inbox.prototype.getAnalytics>>();
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -585,93 +583,38 @@ export const InboxLogs: React.FC = () => {
     [dateFilter, today]
   );
 
-  // Memoize filterRecords to prevent recreation on every render
-  const filterRecords = React.useCallback(
-    (records: FileRecord[]) => {
-      return records.filter(record => {
-        const matchesSearch = searchQuery
-          .toLowerCase()
-          .split(" ")
-          .every(
-            term =>
-              record.file?.basename.toLowerCase().includes(term) ||
-              record?.tags.some(tag => tag.toLowerCase().includes(term)) ||
-              Object.keys(record.logs).some(action =>
-                action.toLowerCase().includes(term)
-              ) ||
-              record.classification?.toLowerCase().includes(term)
-          );
-
-        // Undone runs are not counted as completed, so do not list them as such
-        const matchesStatus =
-          !statusFilter || (record.status === statusFilter && !record.undone);
-
-        const matchesDate =
-          !dateRange ||
-          Object.values(record.logs).some(log => {
-            const logDate = window.moment(log.timestamp);
-            return logDate.isBetween(
-              window.moment(dateRange.startDate).startOf("day"),
-              window.moment(dateRange.endDate).endOf("day"),
-              "day",
-              "[]"
-            );
-          });
-
-        return matchesSearch && matchesStatus && matchesDate;
-      });
-    },
-    [searchQuery, statusFilter, dateRange]
+  const filteredRecords = React.useMemo(
+    () =>
+      filterRecords(records, { searchQuery, status: statusFilter, dateRange }),
+    [records, searchQuery, statusFilter, dateRange]
   );
-
-  // Add a function to check if records have changed
-  const haveRecordsChanged = (
-    oldRecords: FileRecord[],
-    newRecords: FileRecord[]
-  ) => {
-    if (oldRecords.length !== newRecords.length) return true;
-
-    return newRecords.some((newRecord, index) => {
-      const oldRecord = oldRecords[index];
-      return (
-        newRecord.status !== oldRecord.status ||
-        newRecord.tags.length !== oldRecord.tags.length ||
-        Object.keys(newRecord.logs).length !==
-          Object.keys(oldRecord.logs).length ||
-        newRecord.newName !== oldRecord.newName ||
-        newRecord.newPath !== oldRecord.newPath
-      );
-    });
-  };
-
-  // Update filtered records when filters change
-  React.useEffect(() => {
-    setFilteredRecords(filterRecords(records));
-  }, [filterRecords, records]);
 
   // Fetch data periodically
   React.useEffect(() => {
+    const haveRecordsChanged = createRecordsWatcher();
+
     const fetchData = () => {
       setToday(getToday());
 
+      // Only update if something has changed. The array is new on every call,
+      // so setting it re-renders even though the records are the same objects.
       const newFiles = plugin.inbox.getAllFiles();
-      const newAnalytics = plugin.inbox.getAnalytics();
-
-      // Only update if something has changed
-      if (haveRecordsChanged(records, newFiles)) {
+      if (haveRecordsChanged(newFiles)) {
         setRecords(newFiles);
       }
 
-      // Update analytics only if they've changed
-      if (JSON.stringify(analytics) !== JSON.stringify(newAnalytics)) {
-        setAnalytics(newAnalytics);
-      }
+      const newAnalytics = plugin.inbox.getAnalytics();
+      setAnalytics(previous =>
+        JSON.stringify(previous) === JSON.stringify(newAnalytics)
+          ? previous
+          : newAnalytics
+      );
     };
 
     fetchData();
     const intervalId = window.setInterval(fetchData, 1000);
     return () => window.clearInterval(intervalId);
-  }, [plugin.inbox, records, analytics]);
+  }, [plugin.inbox]);
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);

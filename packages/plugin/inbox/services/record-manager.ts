@@ -84,6 +84,11 @@ export interface FileRecord {
   originalName: string;
   logs: Record<Action, LogEntry>;
   status: FileStatus;
+  /**
+   * When the file was last queued (epoch ms). A file has no logs until its
+   * turn comes, so this is the only date it has while it waits.
+   */
+  queuedAt?: number;
   file: TFile | null;
   /**
    * Vault path of the media file (audio, image, PDF) this record processes.
@@ -207,6 +212,7 @@ export class RecordManager {
             originalName: record.originalName,
             logs: record.logs,
             status: record.status,
+            queuedAt: record.queuedAt,
             attachmentPath: record.attachmentPath,
             folder: record.folder,
             dismissed: record.dismissed,
@@ -255,11 +261,13 @@ export class RecordManager {
         formatted: false,
         logs: {} as Record<Action, LogEntry>,
         status: "queued",
+        queuedAt: Date.now(),
         originalName,
       });
     } else {
       // Processing the file again is a fresh attempt: if it fails again the
       // user needs to see it, so a dismissal or undo does not carry over.
+      existing.queuedAt = Date.now();
       existing.dismissed = false;
       existing.undone = false;
       existing.undonePath = undefined;
