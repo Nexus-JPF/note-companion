@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
-import { getToken, handleAuthorizationV2 } from '@/lib/handleAuthorization';
-import { createAnonymousUser } from '../anon';
-import { createLicenseKeyFromUserId } from '@/lib/account-server';
-import { createEmptyUserUsage, db, UserUsageTable } from '@/drizzle/schema';
+import {
+  KeyCheckUnavailableError,
+  resolveTopUpAccount,
+} from '@/lib/top-up-account';
+import { db, UserUsageTable } from '@/drizzle/schema';
 import { config, PRICES } from '@/srm.config';
 import { getUrl } from '@/lib/getUrl';
 import { sql } from 'drizzle-orm';
@@ -54,58 +55,6 @@ async function parseTopUpTier(req: NextRequest): Promise<TopUpTier> {
   }
 }
 
-async function createFallbackUser() {
-  try {
-    const user = await createAnonymousUser();
-    await createEmptyUserUsage(user.id);
-    const licenseKeyResult = await createLicenseKeyFromUserId(user.id);
-
-    if ('error' in licenseKeyResult) {
-      throw new Error(licenseKeyResult.error);
-    }
-
-    return { userId: user.id, licenseKey: licenseKeyResult.key.key };
-  } catch (error) {
-    console.error('Failed to create fallback user:', error);
-    throw new Error('Unable to create or authorize user');
-  }
-}
-
-async function ensureAuthorizedUser(req: NextRequest) {
-  const initialLicenseKey = getToken(req);
-
-  try {
-    const { userId } = await handleAuthorizationV2(req);
-    return { userId, licenseKey: initialLicenseKey };
-  } catch (error) {
-    // Log detailed information about the auth failure
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    const errorStatus =
-      error instanceof Error && 'status' in error
-        ? (error as { status: number }).status
-        : 'unknown';
-
-    console.log('Authorization failed, creating anonymous user:', {
-      error: errorMessage,
-      status: errorStatus,
-      hadLicenseKey: !!initialLicenseKey,
-      path: req.nextUrl.pathname,
-    });
-
-    // If a license key was provided but auth failed, log a warning
-    if (initialLicenseKey) {
-      console.warn(
-        'License key provided but authentication failed - creating anonymous user as fallback',
-        {
-          error: errorMessage,
-        }
-      );
-    }
-
-    return createFallbackUser();
-  }
-}
-
 // Development-only function to add tokens directly to a user account
 async function devTopUpTokens(userId: string, tokens: number) {
   if (process.env.NODE_ENV !== 'development') {
@@ -152,8 +101,12 @@ export async function POST(req: NextRequest) {
   let userId, licenseKey;
 
   try {
-    ({ userId, licenseKey } = await ensureAuthorizedUser(req));
+    ({ userId, licenseKey } = await resolveTopUpAccount(req));
   } catch (error) {
+    if (error instanceof KeyCheckUnavailableError) {
+      return NextResponse.json({ error: error.message }, { status: 503 });
+    }
+    console.error('Top-up could not identify the account:', error);
     return NextResponse.json(
       { error: 'Authentication failed' },
       { status: 401 }
@@ -228,7 +181,7 @@ async function handleDevTopUp(req: NextRequest) {
   let userId, licenseKey;
 
   try {
-    ({ userId, licenseKey } = await ensureAuthorizedUser(req));
+    ({ userId, licenseKey } = await resolveTopUpAccount(req));
   } catch (error) {
     return NextResponse.json(
       { error: 'Authentication failed' },
