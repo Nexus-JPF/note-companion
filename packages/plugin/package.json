@@ -1,6 +1,6 @@
 {
   "name": "@file-organizer/plugin",
-  "version": "3.6.61",
+  "version": "3.6.62",
   "description": "Note Companion",
   "main": "main.js",
   "scripts": {
