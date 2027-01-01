@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
-import {
-  KeyCheckUnavailableError,
-  resolveTopUpAccount,
-} from '@/lib/top-up-account';
+import { resolveTopUpAccount, topUpErrorResponse } from '@/lib/top-up-account';
 import { db, UserUsageTable } from '@/drizzle/schema';
 import { config, PRICES } from '@/srm.config';
 import { getUrl } from '@/lib/getUrl';
@@ -56,19 +53,12 @@ async function devTopUpMinutes(userId: string, minutes: number) {
 }
 
 export async function POST(req: NextRequest) {
-  let userId, licenseKey, isNewAccount;
+  let userId, licenseKey, newAccount;
 
   try {
-    ({ userId, licenseKey, isNewAccount } = await resolveTopUpAccount(req));
+    ({ userId, licenseKey, newAccount } = await resolveTopUpAccount(req));
   } catch (error) {
-    if (error instanceof KeyCheckUnavailableError) {
-      return NextResponse.json({ error: error.message }, { status: 503 });
-    }
-    console.error('Top-up could not identify the account:', error);
-    return NextResponse.json(
-      { error: 'Authentication failed' },
-      { status: 401 }
-    );
+    return topUpErrorResponse(error);
   }
 
   const baseUrl = getUrl();
@@ -113,10 +103,9 @@ export async function POST(req: NextRequest) {
     url: session.url,
     licenseKey,
     // Include metadata about anonymous user creation for client awareness
-    ...(isNewAccount && {
+    ...(newAccount && {
       anonymousUserCreated: true,
-      // Every new account with a key sent means that key was not valid
-      ...(req.headers.get('authorization') && { invalidKeyDetected: true }),
+      ...(newAccount === 'rejected-key' && { invalidKeyDetected: true }),
     }),
   });
 }
@@ -147,10 +136,7 @@ async function handleDevTopUp(req: NextRequest) {
   try {
     ({ userId, licenseKey } = await resolveTopUpAccount(req));
   } catch (error) {
-    return NextResponse.json(
-      { error: 'Authentication failed' },
-      { status: 401 }
-    );
+    return topUpErrorResponse(error);
   }
 
   try {

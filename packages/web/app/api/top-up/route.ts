@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
-import {
-  KeyCheckUnavailableError,
-  resolveTopUpAccount,
-} from '@/lib/top-up-account';
+import { resolveTopUpAccount, topUpErrorResponse } from '@/lib/top-up-account';
 import { db, UserUsageTable } from '@/drizzle/schema';
 import { config, PRICES } from '@/srm.config';
 import { getUrl } from '@/lib/getUrl';
@@ -103,14 +100,7 @@ export async function POST(req: NextRequest) {
   try {
     ({ userId, licenseKey } = await resolveTopUpAccount(req));
   } catch (error) {
-    if (error instanceof KeyCheckUnavailableError) {
-      return NextResponse.json({ error: error.message }, { status: 503 });
-    }
-    console.error('Top-up could not identify the account:', error);
-    return NextResponse.json(
-      { error: 'Authentication failed' },
-      { status: 401 }
-    );
+    return topUpErrorResponse(error);
   }
 
   const tier = await parseTopUpTier(req);
@@ -183,10 +173,7 @@ async function handleDevTopUp(req: NextRequest) {
   try {
     ({ userId, licenseKey } = await resolveTopUpAccount(req));
   } catch (error) {
-    return NextResponse.json(
-      { error: 'Authentication failed' },
-      { status: 401 }
-    );
+    return topUpErrorResponse(error);
   }
 
   try {

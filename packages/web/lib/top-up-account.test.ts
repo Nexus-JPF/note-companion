@@ -96,6 +96,8 @@ describe.each([
   it.each([
     ['gives no answer', { result: null, error: null }],
     ['answers with an error', { result: { valid: false }, error: { message: 'down' } }],
+    ['gives no reason', { result: { valid: false }, error: null }],
+    ['is limiting requests', { result: { valid: false, code: 'RATE_LIMITED' }, error: null }],
   ])('sells nothing when the key service %s', async (_case, answer) => {
     mockVerify.mockResolvedValue(answer);
     const res = await POST(req('my-key'));
@@ -105,9 +107,44 @@ describe.each([
     expect(mockSession).not.toHaveBeenCalled();
   });
 
+  it.each(['DISABLED', 'EXPIRED', 'USAGE_EXCEEDED', 'FORBIDDEN'])(
+    'sells nothing for a key that exists but is %s',
+    async code => {
+      mockVerify.mockResolvedValue({
+        result: { valid: false, code },
+        error: null,
+      });
+      const res = await POST(req('my-key'));
+      expect(res.status).toBe(403);
+      expect((await res.json()).error).toMatch(/sign in again/i);
+      expect(mockCreateUser).not.toHaveBeenCalled();
+      expect(mockSession).not.toHaveBeenCalled();
+    }
+  );
+
+  it('does not blame the key when the database is down', async () => {
+    mockVerify.mockResolvedValue({
+      result: { valid: true, identity: { externalId: 'user_1' } },
+      error: null,
+    });
+    mockEnsureUsage.mockRejectedValueOnce(new Error('connection refused'));
+    const res = await POST(req('my-key'));
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatch(/try again/i);
+    expect(mockSession).not.toHaveBeenCalled();
+  });
+
+  it('needs no database for the shared self-hosted user', async () => {
+    delete process.env.ENABLE_USER_MANAGEMENT;
+    const res = await POST(req('any-key'));
+    expect(res.status).toBe(200);
+    expect(mockSession.mock.calls[0][0].metadata.userId).toBe('user');
+    expect(mockEnsureUsage).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['without a key', undefined],
-    ['with a key that is not valid', 'wrong-key'],
+    ['with a key that does not exist', 'wrong-key'],
   ])('still makes a new account %s', async (_case, key) => {
     mockVerify.mockResolvedValue({
       result: { valid: false, code: 'NOT_FOUND' },
@@ -115,7 +152,13 @@ describe.each([
     });
     const res = await POST(req(key));
     expect(res.status).toBe(200);
-    expect((await res.json()).licenseKey).toBe('new-key');
+    const body = await res.json();
+    expect(body.licenseKey).toBe('new-key');
+    // Only the minutes route has ever told the plugin about the new account
+    if (POST === topUpMinutes) {
+      expect(body.anonymousUserCreated).toBe(true);
+      expect(body.invalidKeyDetected).toBe(key ? true : undefined);
+    }
     expect(mockSession.mock.calls[0][0].metadata.userId).toBe('user_new');
     expect(mockEnsureUsage).toHaveBeenCalledWith('user_new');
   });
