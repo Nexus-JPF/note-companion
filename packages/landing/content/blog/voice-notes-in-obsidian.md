@@ -61,7 +61,7 @@ That is enough if you rarely need to find anything inside the recording. If you 
 Say the context at the start. In a made-up example, a recording that begins with "Idea for the garden, January 8, 2027" makes more sense weeks later than one that starts mid-sentence.
 
 - **Name the topic first.** Say which project, person or idea the recording is about.
-- **Use full dates.** the made-up date "Friday, January 15, 2027" is clearer than "next Friday" when you read the note later.
+- **Use full dates.** For example, "Friday, January 15, 2027" is clearer than "next Friday" when you read the note later.
 - **Say unusual names slowly.** Still check every name against the audio afterwards.
 - **Record one main topic at a time when you can.** A single-topic memo is easier to file.
 - **Ask before recording other people.** Get permission from anyone whose voice will be in the recording.
@@ -132,13 +132,19 @@ Connecting Ollama for local text features does not by itself make transcription 
 
 Start with the **Inbox** tab, which shows which step failed and why. Then check these points:
 
-- The file is in the folder set under **Inbox folder**.
+- You added the file to the folder set under **Inbox folder**.
 - **Use inbox**, **Process attachments through inbox** and **Automatically transcribe audio files** are on.
 - The file format is supported.
 - On the cloud service, your account has the paid plan or an active free trial. Audio transcription is not included in the free account.
 - Obsidian is open on your desktop computer.
 
-If the file is sitting in the inbox and nothing happens, run **Process inbox now** from the command palette.
+What to do next depends on where the file is now:
+
+- **Still in the inbox:** run **Process inbox now** from the command palette. This command only checks the inbox folder.
+- **In `_NoteCompanion/Errors`:** a step such as transcription failed, and the recording was moved there. Fix the cause shown in the Inbox tab, then click **Retry** next to the file.
+- **In `_NoteCompanion/Bypassed`:** the file was skipped. If its format is not supported, convert it and add the new file to the inbox. For any other reason, fix the cause shown in the Inbox tab and click **Retry**.
+
+These are the default folders.
 
 Start with one short memo that contains nothing sensitive. Listen to it, read the transcript, and see where the note ends up. Once that works the way you want, use the same folder for the rest of your recordings. [Try Note Companion](https://www.notecompanion.ai) if you want your desktop vault to turn those recordings into notes.
 
