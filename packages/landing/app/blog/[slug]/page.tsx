@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ArrowLeft, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { BlogEndCta } from "../components/blog-cta";
 import { BlogContent } from "../components/blog-content";
 import { BlogFaq } from "../components/blog-faq";
 import { BlogFaqSchema } from "../components/blog-faq-schema";
@@ -12,6 +13,7 @@ import { BlogPostingSchema } from "../components/blog-posting-schema";
 import { BreadcrumbSchema } from "@/components/breadcrumb-schema";
 import { RelatedPosts } from "../components/related-posts";
 import { getPostBySlug, getAllPosts, getRelatedPosts } from "@/lib/blog";
+import { getBlogCta } from "@/lib/blog-cta";
 import { getSiteBaseUrl } from "@/lib/site-url";
 
 interface BlogPostPageProps {
@@ -161,6 +163,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         <BlogContent post={post} />
 
         {post.faq && post.faq.length > 0 && <BlogFaq faq={post.faq} />}
+
+        <BlogEndCta cta={getBlogCta(post)} />
 
         <RelatedPosts posts={relatedPosts} />
 
