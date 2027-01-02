@@ -5,6 +5,7 @@ import { NavigationBar } from '@/components/navigation-bar';
 import { Link } from '@/components/ui/link';
 import ExtraUserSettings from '@/components/user-management';
 import { PHProvider } from '@/app/providers';
+import { AccountAnalytics } from '@/components/account-analytics';
 import { CrispWidget } from '@/components/crisp-widget';
 
 interface AuthLayoutWrapperProps {
@@ -16,6 +17,7 @@ export default function AuthLayoutWrapper({
 }: AuthLayoutWrapperProps) {
   return (
     <PHProvider>
+      <AccountAnalytics />
       <SignedIn>
         {/* SignedIn renders its children only when the user is signed in */}
         {/* The body tag is rendered by the root layout, we only render the content here */}

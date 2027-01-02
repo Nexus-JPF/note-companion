@@ -47,6 +47,10 @@ describe('POST /api/sign-up', () => {
     const res = await POST(req({ email: 'new@b.com', password: 'longenough' }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ success: true, licenseKey: 'lic_123', userId: 'user_new' });
+    // Keeps plugin accounts out of web_account_created
+    expect(mockCreateUser).toHaveBeenCalledWith(
+      expect.objectContaining({ privateMetadata: { createdVia: 'plugin' } })
+    );
   });
 
   it('does not reveal whether an existing account uses a social login', async () => {
