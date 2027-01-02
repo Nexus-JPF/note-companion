@@ -1,163 +1,201 @@
 ---
-title: 'Zettelkasten vs Folders in Obsidian: Best System for Your Thesis'
+title: 'Zettelkasten vs Folders for a Thesis'
+headline: 'Zettelkasten vs Folders in Obsidian: How to Organize Your Thesis'
 slug: 'zettelkasten-vs-folders-thesis-obsidian'
 date: '2026-10-10'
+updated: '2027-01-02'
 category: 'Guides'
 tags: ['obsidian', 'zettelkasten', 'organization', 'pkm', 'research']
-excerpt: 'Zettelkasten or folders for your thesis in Obsidian? Compare both for grad students, see a real vault setup, and pick a hybrid that fits how you write.'
+excerpt: 'Zettelkasten or folders for your thesis in Obsidian? Compare both, copy a hybrid folder structure, and see how to turn research notes into chapters.'
 image: '/blog/images/zettelkasten-vs-folders-thesis-obsidian.webp'
 faq:
   - question: Should I use Zettelkasten or folders for my thesis in Obsidian?
     answer: >-
-      Use folders if you think chapter-by-chapter and need clean exports for your advisor. Use Zettelkasten if your thesis depends on connecting many sources. Most grad students do best with a hybrid: folders for chapters, drafts and data, plus atomic linked notes and a Map of Content for the literature.
+      Use folders if your chapter outline is settled and you want to file notes by chapter. Use a Zettelkasten if you are still working out your argument from many sources. A hybrid works well for most theses: folders group notes by type, such as sources, ideas and drafts, and links connect ideas across them.
+  - question: What folders should I create for a thesis in Obsidian?
+    answer: >-
+      Start with Sources, Ideas, Drafts, Data and Supervisor notes. Add an Inbox for new material if you need one, and an Archive for notes you no longer use. You can add chapter subfolders inside Drafts later, once your outline stops changing.
   - question: Can I combine Zettelkasten and folders in Obsidian?
     answer: >-
-      Yes. Keep a few broad folders (Inbox, Drafts, Data, References) and write atomic, linked notes inside them. Tags and Maps of Content tie ideas together across folders.
+      Yes. Every note in Obsidian is saved in some folder, including notes written in Zettelkasten style. Keep a few broad folders and write short, linked notes inside them. Tags and Maps of Content tie ideas together across folders.
   - question: What is a Map of Content (MOC) in Obsidian?
     answer: >-
-      An MOC is an index note that links to all notes on one topic, such as a Literature Review MOC. It gives a Zettelkasten vault the navigation folders would otherwise provide.
-  - question: How often should I process my thesis inbox?
+      An MOC is an index note that links to other notes on one topic. For a thesis, you can make one MOC per chapter or per theme, and arrange the links in the order you plan to discuss the ideas.
+  - question: How do I switch from chapter folders to a hybrid system?
     answer: >-
-      Weekly. Move or split inbox notes, add links and tags, and archive what you no longer need.
+      Move only the notes that belong to more than one chapter, starting with the chapter you are writing now. Rename and move files inside Obsidian, and check that Automatically update internal links is enabled under Settings, Files and links. Make a backup of the vault before moving many files.
 ---
 
-## Which Obsidian System Works Best for a Thesis?
+A thesis vault fills up with different kinds of material: notes on papers, interview or experiment data, feedback from your supervisor, and drafts that change shape as the argument develops. The way you store it affects how easily you can find a source when you need it and how easily you can rearrange your chapters.
 
-**Short answer:** Use folders if you think chapter-by-chapter and need clean exports for your advisor. Use Zettelkasten if your thesis depends on connecting ideas across many sources. Most grad students do best with a hybrid: folders for chapters, drafts and data, plus atomic linked notes and a Map of Content for the literature review.
+In Obsidian, two common approaches are to organize notes into **folders** or to write linked idea notes in the style of a **Zettelkasten**. Zettelkasten is German for "slip box" and is associated with Niklas Luhmann's system of linked notes.
 
-| | Folders | Zettelkasten | Hybrid |
+**Short answer:** Use chapter folders if your thesis outline is already settled. Use a Zettelkasten if you are exploring many sources and your argument is still changing. For most theses, combine them: keep broad folders for sources, ideas, data and drafts, write each important idea in its own note, and use a Map of Content to link those notes into each chapter.
+
+| | Chapter folders | Zettelkasten | Hybrid |
 | --- | --- | --- | --- |
-| Setup effort | Low—mirror your chapter outline | Medium—learn linking and note granularity | Medium—folders plus linking habits |
-| Finding notes | Browse by chapter or folder | Search, tags, and MOCs | Folders for drafts; MOCs and search for ideas |
-| Spotting connections | Easy to miss cross-chapter links | Built into linked atomic notes | Links and MOCs surface patterns across folders |
-| Exporting chapters | Straightforward—notes live in chapter folders | Harder—you assemble from the graph | Drafts stay in folders; literature pulls from linked notes |
-| Best for | Linear, chapter-first writers | Synthesis-heavy literature reviews | Most thesis workflows |
+| Organization | One folder per chapter or section | Short notes connected by links | A few folders by type of note, plus links |
+| Setup effort | Low | Higher at first | Low to moderate |
+| Finding notes | Browse by chapter | Search, links, tags and index notes | Browse by type or follow links |
+| When the outline changes | Notes may need to move | Move links between index notes | Drafts change; idea notes stay put |
+| Best for | Linear projects with a fixed plan | Literature-heavy and exploratory projects | Theses that need both order and flexibility |
 
-When you’re deep into graduate research, information piles up fast: journal articles, data dumps, meeting notes, and evolving drafts. In Obsidian, your organization system is the backbone that either helps you find connections or leaves you hunting for lost notes. Two common approaches for thesis work are the **folder-based system** and the **Zettelkasten** method—German for “slip box,” Niklas Luhmann’s approach to linked notes. Understanding the strengths (and pitfalls) of each can help you build a workflow you’ll actually stick with. For a broader comparison of networked notes versus project folders, see our [Zettelkasten vs PARA in Obsidian](/blog/zettelkasten-vs-para-obsidian-workflow) guide.
+## When do folders work best for a thesis?
 
-## Folder-Based Organization: Familiar, Visual, and Direct
+Folders work best when you know which section each piece of material belongs to. You can open a folder and see everything related to that chapter, which helps when you are preparing one section for your supervisor.
 
-Folders in Obsidian mirror the traditional way we organize files on our computers. This approach is reassuringly concrete: you know where everything “lives.” For a thesis vault, you might set up something like:
+A chapter-based thesis folder structure might look like this:
 
-- `01_Literature_Review`
-- `02_Methodology`
-- `03_Results`
-- `04_Discussion`
-- `Drafts`
-- `Inbox`
+```text
+Thesis/
+  01 Introduction/
+  02 Literature Review/
+  03 Methodology/
+  04 Results/
+  05 Discussion/
+  Data/
+  Inbox/
+```
 
-**Why it works:**
+Numbered prefixes keep folders in the order you want. The downside appears when the same idea supports several chapters, or when your methodology changes halfway through. You then have to decide where the note lives, copy it, or reorganize folders.
 
-- **Easy navigation:** You can jump straight to a folder and see all relevant notes or documents.
-- **Clear project phases:** Folders reinforce your thesis structure, making it simple to focus on one chapter at a time.
-- **Straightforward exporting:** Need to send your advisor a draft? It’s easy to locate and export specific sections.
+## When does a Zettelkasten work best for a thesis?
 
-**Where it falls short:**
+A Zettelkasten works best when you need to connect ideas from many sources and do not yet know the final structure. Instead of storing a reading note under one chapter, you write separate notes for the ideas you want to reuse and link them to each other.
 
-- **Siloed knowledge:** Notes can get trapped in their folders, making cross-topic connections harder to spot.
-- **Navigation drag:** As your vault grows, it’s easy to bury ideas in deep folder trees.
-- **Duplication risk:** The same insight might end up in several places, leading to version confusion.
+A simple Obsidian version has three kinds of notes:
 
-**Make folders work for you:**
+- **Source notes:** what one paper, book or interview says, with the citation and page numbers.
+- **Idea notes:** one concept, finding or argument in your own words, linked to the sources behind it.
+- **Maps of Content:** index notes that collect and order links for a theme or chapter.
 
-- Prefix folders with numbers for order (e.g., `01_`, `02_`).
-- Keep an `Inbox` folder for quick note capture—don’t interrupt your writing flow to file things perfectly. See [taming your Obsidian inbox](/blog/tame-obsidian-inbox-across-devices-ai-organization) for a repeatable weekly rhythm.
-- Use tags (like `#research-theme`) alongside folders to surface connections across your vault.
-- Archive old notes in a `00_Archive` to keep your working folders uncluttered.
+The cost is maintenance. Splitting every reading into small notes takes time, and a large collection of notes is hard to navigate without index notes. You do not need to split every sentence into its own file. See [atomic or whole notes](/blog/atomic-or-whole-notes-perfect-granularity-obsidian) for help deciding how small to go.
 
-## Zettelkasten: Building a Web of Atomic, Connected Notes
+For a comparison with a system built around projects and areas of responsibility, read [Zettelkasten vs PARA in Obsidian](/blog/zettelkasten-vs-para-obsidian-workflow).
 
-The [Zettelkasten method](/blog/zettelkasten-vs-para-obsidian-workflow) is all about writing notes that focus on a single idea and linking them together. In Obsidian, this translates to:
+## How do you set up a hybrid thesis vault?
 
-- Breaking down readings into [atomic notes](/blog/atomic-or-whole-notes-perfect-granularity-obsidian) (one per concept, argument, or finding).
-- Connecting notes liberally using `[[wikilinks]]` and #tags ([Obsidian’s guide to internal links](https://help.obsidian.md/links) covers the syntax).
-- Organizing less by folders and more by relationships.
+Create a few folders based on the type of material, and use links to show which chapters each note supports. That way, changing your chapter outline does not require moving all your reading notes.
 
-**Why it works:**
+```text
+Thesis/
+  Sources/
+  Ideas/
+  Drafts/
+  Data/
+  Supervisor notes/
+  Archive/
+```
 
-- **Reveals hidden connections:** Linking notes means you’ll spot patterns and ideas across disciplines or sources.
-- **Flexible, future-proof:** As your research evolves, the network of notes adapts without restructuring folders.
-- **Supports synthesis:** When writing your literature review or discussion, you can pull together linked insights from across your vault.
+| Folder | What goes in it | Example |
+| --- | --- | --- |
+| `Sources` | One note per paper, book or interview | `Lee 2027 evening cycling study.md` |
+| `Ideas` | Concepts, findings and your own arguments | `Street lighting and cycling.md` |
+| `Drafts` | Chapter drafts and chapter Maps of Content | `Chapter 2 Literature Review.md` |
+| `Data` | Descriptions of datasets, code notes and analysis logs | `Survey data description.md` |
+| `Supervisor notes` | Meeting notes and feedback | `2027-01-14 supervisor meeting.md` |
+| `Archive` | Old drafts and material you decided not to use | `First proposal draft.md` |
 
-**Where it gets tricky:**
+Use your Note Companion inbox or a simple `Inbox` folder for quick capture if you want one. If you prefer to write directly into the right folder, skip the extra inbox.
 
-- **Overwhelm risk:** If you’re not diligent about processing notes, your vault can get messy fast.
-- **Requires new habits:** You need to embrace atomic notes and regular linking, which may feel unnatural at first.
-- **Finding things:** Without a clear structure, you might rely more on search or [Maps of Content (MOCs)](/blog/tagging-vs-maps-of-content-small-habit-shifts-research-obsidian).
+### A made-up example from reading to draft
 
-**Zettelkasten best practices in Obsidian:**
+Imagine a student, Maria, writing a thesis on cycling and street lighting. This example and its sources are fictional.
 
-- Always start with an `Inbox` for fleeting ideas and references—[process it on a schedule](/blog/tame-obsidian-inbox-across-devices-ai-organization) so it stays manageable.
-- Turn each key point from readings into its own note—e.g., `Social_Comparison_Theory.md`, `Instagram_Study_2022.md`.
-- Link related notes as you process them. If you read a new paper that references an old theory, connect those notes.
-- Use tags like `#theory`, `#study-finding`, or `#needs-followup` for easy filtering.
-- Build [MOCs (Map of Content notes)](/blog/tagging-vs-maps-of-content-small-habit-shifts-research-obsidian) to help navigate clusters of related ideas.
+On January 11, 2027, Maria reads a paper and creates `Thesis/Sources/Lee 2027 evening cycling study.md`:
 
-## Maria’s Challenge: Connecting Ideas Across Her Thesis Vault
+```markdown
+---
+tags:
+  - thesis/source
+---
 
-Consider a composite example: Maria, a sociology grad student, began her research on social media and mental health with a tidy folder structure:
+## Citation
 
-- `Literature`
-- `Data`
-- `Drafts`
-- `Meeting_Notes`
+Lee, A. (2027). Evening cycling and perceived safety.
 
-But as her reading list grew, she kept copying snippets between folders and struggled to reference the same theory across different studies. The result? Duplicate notes, lost threads, and stress during literature review writing.
+## Main points
 
-She switched to a Zettelkasten-inspired approach:
+- Riders avoided poorly lit routes after dark.
+- See page 12 for the interview method.
 
-- Captured every new idea in an `Inbox`.
-- Broke down readings into single-concept notes: `Social_Comparison_Theory.md`, `Anxiety_Scales_Overview.md`, `Facebook_Study_2022.md`.
-- Used `[[wikilinks]]` to connect related ideas—linking studies that cited the same theory or used comparable methods.
-- Tagged notes for easy filtering (`#theory`, `#2022-study`, `#open-question`).
-- Created a `Literature_Review_MOC.md` as a launchpad, linking out to all her synthesized insights.
+## Ideas to develop
 
-Maria also leveraged [Note Companion](https://www.notecompanion.ai)’s **Organizer suggestions** during her weekly inbox review. The tool recommended tags and folders for new notes, cutting down manual sorting and helping her stay focused on writing.
+- [[Street lighting and cycling]]
+```
 
-## Where AI and Note Companion Can Accelerate Your Workflow
+She then writes the idea in her own words in `Thesis/Ideas/Street lighting and cycling.md`:
 
-AI in Obsidian isn’t about replacing your brain—it’s about reducing friction.
+```markdown
+---
+tags:
+  - thesis/idea
+---
 
-- **Folder-based vaults:** [Note Companion](https://www.notecompanion.ai)’s Organizer suggestions ensure folders and note titles stay consistent, reducing chaos as drafts multiply.
-- **Zettelkasten vaults:** AI can propose relevant tags, spot potential links, and surface related notes you might overlook—helping grow your web of ideas.
-- **Vault chat:** When you hit a research wall, use Note Companion’s chat to ask, “What are the main findings on anxiety in my notes?” or “Which studies reference Social_Comparison_Theory?”
-- **YouTube to notes:** If your research involves conference talks or lectures, Note Companion can turn a YouTube talk’s captions into a structured note (captions required)—see [YouTube to Obsidian notes](/blog/youtube-to-obsidian-notes) for the full workflow.
+Better street lighting may affect which routes people choose,
+not only whether they cycle at all.
 
-## A Step-by-Step Guide to Setting Up Your Thesis Research Vault
+## Supports or challenges
 
-1. **Decide your style:** Are you a structure-first thinker (folders) or connection-seeker (Zettelkasten)?
-2. **Create your vault skeleton:**
-   - **Folder system:** Set up main folders for thesis sections, plus an `Inbox` and `Archive`.
-   - **Zettelkasten:** Start with an `Inbox` and create atomic notes as you process.
-3. **Set up capture workflows:** Use Obsidian’s Daily Notes or a quick-capture template to ensure no idea slips through.
-4. **Process regularly:**
-   - **Folders:** Move notes from `Inbox` into the right project folders weekly.
-   - **Zettelkasten:** Break inbox notes into atomic notes, adding links and tags as you go.
-5. **Connect with tags and links:** Regardless of approach, maintain consistent tags for themes, statuses, or deadlines.
-6. **Review and tidy:** Schedule a weekly “vault review” session—using Note Companion’s Organizer to catch messy tags or misplaced notes.
-7. **Build navigation aids:** Construct a Map of Content or index note for your current thesis chapter or literature review focus.
+- [[Lee 2027 evening cycling study]], p. 12
+```
 
-## Checklist: Thesis Organization in Obsidian
+Finally, she adds the idea to the Map of Content at the top of her literature review draft:
 
-- [ ] Decide on your core system: folder-based, Zettelkasten, or hybrid
-- [ ] Create an `Inbox` for fast note capture
-- [ ] Define a note naming convention that works for you
-- [ ] Set up tags for research themes, sources, and statuses
-- [ ] Block time weekly to process your `Inbox`
-- [ ] Start a Map of Content or index note for navigation
-- [ ] Use Note Companion’s AI suggestions for tags, folders, and links
-- [ ] Prune and archive outdated notes regularly
+```markdown
+# Chapter 2 Literature Review
 
-## Hybrid Approach: Folders + Zettelkasten for Your Thesis
+## Route choice
 
-You don’t have to pick sides. Many successful thesis vaults blend the clarity of folders with the insight-generating power of Zettelkasten:
+- [[Street lighting and cycling]]
+- [[Bike lanes and perceived safety]]
 
-- Use folders for broad content types (`Drafts`, `Data`, `References`).
-- Within each folder, write atomic, interlinked notes to capture your thinking and connect ideas.
-- Rely on tags and MOCs to tie everything together.
+## Open questions
 
-As your research evolves, you might start with folders for structure, then gradually introduce more Zettelkasten-style connections. The real magic comes from regular review and intentional linking—whether you prefer clear boundaries or a flexible network.
+- Do riders describe the same concerns in winter?
+```
 
-Obsidian gives you the tools, and AI helpers like [Note Companion](https://www.notecompanion.ai) can nudge you toward better habits. Ultimately, the best system is the one that helps you synthesize, not just store, your research.
+If the lighting discussion later moves to the discussion chapter, Maria adds the link to that chapter's Map of Content. The idea note itself stays in `Ideas`. The properties in these examples are optional [Obsidian properties](https://obsidian.md/help/properties); you can use inline tags instead. See the [Obsidian frontmatter and YAML guide](/blog/consistent-metadata-foundation-yaml-front-matter-obsidian) for more property examples.
 
-Try [Note Companion’s Organizer](https://www.notecompanion.ai) on your thesis inbox this week—let it suggest folders, tags, and titles while you focus on writing.
+## How do you turn thesis notes into chapters?
+
+Start each writing session from the chapter's Map of Content. Put the linked ideas in the order of your argument, open each one, and write the paragraph from the idea note and its source. Check quotations and citations against the original source before including them.
+
+When a chapter outline changes, rearrange the Map of Content first. When you rename or move a file, do it inside Obsidian. Obsidian can automatically update [internal links](https://obsidian.md/help/links) when you rename a file; the setting is **Automatically update internal links** under **Settings**, **Files and links**.
+
+## How often should you review thesis notes?
+
+Review new thesis notes weekly, or before each supervisor meeting if that fits your schedule better. A short review can cover:
+
+- Move or process anything left in your capture folder.
+- Check that each source note has enough citation detail to find the original.
+- Turn ideas that appear in several sources into their own idea notes.
+- Add useful ideas to the Map of Content for the chapter where they fit.
+- Record questions for your next supervisor meeting.
+
+For a routine that covers the rest of your vault too, see [the Obsidian weekly review](/blog/from-inbox-chaos-to-vault-clarity-weekly-review-obsidian-rituals).
+
+## What can Note Companion do for a thesis vault?
+
+[Note Companion](https://www.notecompanion.ai) is a desktop-only Obsidian plugin that can help with filing and transcription. You still write the argument and decide which ideas connect.
+
+- **Organizer:** suggests tags and a folder for the open note. It applies nothing until you click. Title suggestions are off by default.
+- **Inbox:** tags, renames and files notes dropped into `_NoteCompanion/Inbox` while Inbox similar tags, Inbox auto-renaming and Automatically move files to recommended folders are on. All three are on by default. You can change the folder under **Inbox folder**. The inbox also transcribes audio while **Automatically transcribe audio files** is on, which is the default.
+- **Tags:** **Use similar tags in frontmatter** is off by default. Turn it on if you want the plugin to put tags in the tags property.
+- **Vault chat:** lets you ask questions about your notes. Use @ to mention files, folders or tags. If you ask chat to set or remove properties, its frontmatter tool makes that change without a confirm click, so check the result.
+- **Meetings:** the Meetings tab has recording and **Enhance Note**, which can help with a recorded lecture or a supervisor meeting if everyone involved has agreed to the recording.
+
+Note Companion does not suggest links automatically, so add the links between your source notes, idea notes and chapters yourself. Also compare [tags and Maps of Content](/blog/tagging-vs-maps-of-content-small-habit-shifts-research-obsidian).
+
+Before processing interview recordings or other confidential research data, check your university's and your ethics approval's rules. By default, Note Companion transcription goes through Note Companion's API and OpenAI unless self-hosting is on. Self-hosting sends requests to your own server, where the provider you configure handles the processing.
+
+## Thesis organization checklist
+
+- [ ] Choose chapter folders, a Zettelkasten or a hybrid
+- [ ] Create a small set of folders and a place for quick capture
+- [ ] Pick a naming convention for source notes and idea notes
+- [ ] Keep citations with every source note
+- [ ] Create a Map of Content for each chapter or main theme
+- [ ] Review new notes weekly and back up the vault
+
+Begin with the next paper you read. Write one source note and one idea note, then link the idea to the chapter where you think it belongs. Add folders only when you need them. If you also want help filing new notes, [try Note Companion](https://www.notecompanion.ai).
