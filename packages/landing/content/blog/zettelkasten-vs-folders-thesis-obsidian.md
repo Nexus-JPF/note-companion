@@ -187,7 +187,7 @@ For a routine that covers the rest of your vault too, see [the Obsidian weekly r
 
 Note Companion does not suggest links automatically, so add the links between your source notes, idea notes and chapters yourself. Also compare [tags and Maps of Content](/blog/tagging-vs-maps-of-content-small-habit-shifts-research-obsidian).
 
-Before processing interview recordings or other confidential research data, check your university's and your ethics approval's rules. By default, Note Companion transcription goes through Note Companion's API and OpenAI unless self-hosting is on. Self-hosting sends requests to your own server, where the provider you configure handles the processing.
+Before processing interview recordings or other confidential research data, check your university's and your ethics approval's rules. By default, Note Companion sends more than audio. Recordings go through its API to OpenAI for transcription, and the Organizer, inbox and vault chat send note text through the same API for AI processing. That includes typed interview notes and transcripts. With self-hosting on, these requests go to your own server instead, where the provider you configure handles the processing.
 
 ## Thesis organization checklist
 
