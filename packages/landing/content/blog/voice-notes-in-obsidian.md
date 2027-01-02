@@ -22,7 +22,7 @@ faq:
       Not with Note Companion's default setup. Transcription goes through Note Companion's API and OpenAI unless self-hosting is on. With self-hosting, transcription depends on the provider you configure on your own server.
   - question: 'Is voice note transcription free in Note Companion?'
     answer: >-
-      On Note Companion's cloud service, voice memos need the paid plan or its free trial. If you self-host, you supply a transcription provider and pay that provider for any usage.
+      On Note Companion's cloud service, voice memos need the paid plan or its free trial, which include 300 minutes of transcription per month. If you self-host, you supply a transcription provider and pay that provider for any usage.
 ---
 
 Some ideas arrive while you are walking, commuting or talking something through with a colleague. Recording a short voice memo is easier than typing in those moments, but a folder of recordings is hard to search later. The recording becomes useful once it is text that lives next to the rest of your notes.
@@ -42,7 +42,7 @@ The best method depends on where you record and whether you want to keep the ori
 | Note Companion Meetings tab | A recording made on your computer | Longer thoughts recorded at your desk |
 | Paste a transcript | Plain text in a Markdown note | Audio already transcribed by another tool |
 
-Obsidian's [Quick capture](https://obsidian.md/help/quick-capture) includes Voice Capture. According to Obsidian's changelog, Voice Capture arrived on iOS in version 1.15 and requires iOS 26. On Android, the help page says live transcription requires Android 13 or later. If you only need a quick transcript on your phone, try that first.
+Obsidian's [Quick capture](https://obsidian.md/help/quick-capture) includes Voice Capture. According to Obsidian's changelog, Voice Capture arrived on iOS in version 1.15 and requires iOS 26. On Android, the help page says Quick capture needs Obsidian 1.16 or later, and live transcription requires Android 13 or later. If you only need a quick transcript on your phone, try that first.
 
 Other community plugins take different approaches. For example, [Voice Append](https://github.com/wko/obsidian-voice-notes) records a thought, transcribes it and appends the result to the active note, on iPhone or desktop. That suits people who collect everything in one running note. Note Companion is a fit when you want each recording to become its own note and be filed into a folder.
 
@@ -76,7 +76,7 @@ The Note Companion plugin is desktop only, so this transfer step is needed for a
 
 For Note Companion, the destination is the inbox folder. By default that is `_NoteCompanion/Inbox`, and you can change it under the **Inbox folder** setting. Supported audio and video formats are mp3, m4a, wav, mp4, mpeg, mpga and webm. If your recorder saves another format, export or convert the file first.
 
-On the cloud service, recordings can be up to 250 MB and 3 hours long. If a file is larger, compress it or split it before adding it.
+On the cloud service, recordings can be up to 250 MB and 3 hours long. Length is estimated from file size, so a high-bitrate file can be refused sooner: above roughly 128 MB for m4a, 107 MB for webm, and 180 MB for mp3 or mp4. If a file is too large, compress it or split it before adding it.
 
 ## What does Note Companion do with a voice note in the inbox?
 
@@ -136,6 +136,7 @@ Start with the **Inbox** tab, which shows which step failed and why. Then check 
 - **Use inbox**, **Process attachments through inbox** and **Automatically transcribe audio files** are on.
 - The file format is supported.
 - On the cloud service, your account has the paid plan or an active free trial. Audio transcription is not included in the free account.
+- You have transcription minutes left. The paid plan and trial include 300 minutes per month.
 - Obsidian is open on your desktop computer.
 
 What to do next depends on where the file is now:
