@@ -10,7 +10,7 @@ import {
 } from 'remotion';
 import { color, FOCUS, motion, type } from '../tokens';
 import type { Layout } from '../layout';
-import type { FocusCue } from '../types';
+import type { FocusCue, RedactCue } from '../types';
 
 /**
  * Wraps the hand-captured screen recording.
@@ -40,7 +40,8 @@ export const Screen: React.FC<{
   layout: Layout;
   /** A fixed position, or a track to pan along. 0 = left edge, 1 = right. */
   focus?: number | FocusCue[];
-}> = ({ src, layout, focus = FOCUS.panel }) => {
+  redact?: RedactCue[];
+}> = ({ src, layout, focus = FOCUS.panel, redact = [] }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -68,19 +69,42 @@ export const Screen: React.FC<{
 
   return (
     <AbsoluteFill style={{ backgroundColor: color.ink, overflow: 'hidden' }}>
-      <OffthreadVideo
-        src={src.startsWith('http') ? src : staticFile(src)}
+      {/*
+        The footage and its redaction boxes move together, so a box placed
+        in capture coordinates stays on its target under any crop.
+      */}
+      <div
         style={{
           position: 'absolute',
           height: '100%',
-          width: 'auto',
+          aspectRatio: '16 / 9',
           minWidth: '100%',
           left: '50%',
           top: 0,
           // Slide the over-wide footage so `focusX` of it sits at frame centre.
           transform: `translateX(${-focusX * 100}%)`,
         }}
-      />
+      >
+        <OffthreadVideo
+          src={src.startsWith('http') ? src : staticFile(src)}
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+        />
+        {redact
+          .filter((box) => frame / fps >= box.from && frame / fps < box.to)
+          .map((box, i) => (
+            <div
+              key={i}
+              style={{
+                position: 'absolute',
+                left: `${box.x * 100}%`,
+                top: `${box.y * 100}%`,
+                width: `${box.width * 100}%`,
+                height: `${box.height * 100}%`,
+                background: box.fill,
+              }}
+            />
+          ))}
+      </div>
     </AbsoluteFill>
   );
 };

@@ -9,6 +9,7 @@ import { ep02 } from './episodes/ep02-handwriting-to-notes';
 import { ep03 } from './episodes/ep03-voice-memo-to-notes';
 import { ep04 } from './episodes/ep04-pdf-to-notes';
 import { ep05 } from './episodes/ep05-mind-map';
+import { ep06 } from './episodes/ep06-first-minute';
 import type { EpisodeProps } from './types';
 
 /**
@@ -22,6 +23,7 @@ export const RemotionRoot: React.FC = () => {
   const duration3 = episodeDurationInFrames(ep03.footageDurationInSeconds, FPS);
   const duration4 = episodeDurationInFrames(ep04.footageDurationInSeconds, FPS);
   const duration5 = episodeDurationInFrames(ep05.footageDurationInSeconds, FPS);
+  const duration6 = episodeDurationInFrames(ep06.footageDurationInSeconds, FPS);
 
   return (
     <>
@@ -313,6 +315,72 @@ export const RemotionRoot: React.FC = () => {
         width={FORMATS.clip.width}
         height={FORMATS.clip.height}
         defaultProps={{ ...ep05, format: 'clip' } satisfies EpisodeProps}
+      />
+      <Composition
+        id="Ep6ThumbA"
+        component={Thumbnail}
+        durationInFrames={1}
+        fps={1}
+        width={1280}
+        height={720}
+        defaultProps={{
+          headline: 'Installed.\nNow what?',
+          kicker: 'Note Companion for Obsidian',
+          shot: 'shot-review6.png',
+          // The review screen: three notes, each "Vault root -> folder", in
+          // the right sidebar, clear of the headline on the left.
+          shotFocusX: 0.82,
+          shotFocusY: 0.12,
+        } satisfies ThumbnailProps}
+      />
+      <Composition
+        id="Ep6ThumbB"
+        component={Thumbnail}
+        durationInFrames={1}
+        fps={1}
+        width={1280}
+        height={720}
+        defaultProps={{
+          headline: 'Install\n\u2192 Sorted',
+          kicker: 'Your own notes, on day one',
+          shot: 'shot-notes6.png',
+          shotFocusX: 0.82,
+          shotFocusY: 0.2,
+        } satisfies ThumbnailProps}
+      />
+      <Composition
+        id="Ep6ThumbC"
+        component={Thumbnail}
+        durationInFrames={1}
+        fps={1}
+        width={1280}
+        height={720}
+        defaultProps={{
+          headline: 'Sorted before\nyou start.',
+          kicker: 'Obsidian + AI',
+          shot: 'shot-review6.png',
+          shotFocusX: 0.82,
+          shotFocusY: 0.12,
+          dark: true,
+        } satisfies ThumbnailProps}
+      />
+      <Composition
+        id="Episode6"
+        component={Episode}
+        durationInFrames={duration6}
+        fps={FPS}
+        width={FORMATS.episode.width}
+        height={FORMATS.episode.height}
+        defaultProps={{ ...ep06, format: 'episode' } satisfies EpisodeProps}
+      />
+      <Composition
+        id="Clip6"
+        component={Episode}
+        durationInFrames={duration6}
+        fps={FPS}
+        width={FORMATS.clip.width}
+        height={FORMATS.clip.height}
+        defaultProps={{ ...ep06, format: 'clip' } satisfies EpisodeProps}
       />
     </>
   );
