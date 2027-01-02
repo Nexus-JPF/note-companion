@@ -38,7 +38,7 @@ export default function PrivacyPolicyPage() {
           <strong>Error Reports:</strong> When a request to our servers fails, our servers may send an error report to PostHog so we can fix the problem. A report contains the request route, the HTTP status, the Note Companion plugin version if the request came from the plugin, your account ID if you were signed in, and the error message, shortened to 300 characters with email addresses removed. Request bodies and files are never included. An error message can quote the start of the content that failed to process, so a report may contain a short excerpt of a note. The Obsidian plugin does not send error reports itself.
         </p>
         <p className="mb-4">
-          <strong>Website Analytics:</strong> Our website and web app use PostHog in your browser to measure page views, clicks and page performance. This uses cookies or similar browser storage. We do not record your sessions.
+          <strong>Website Analytics:</strong> Our website and web app use PostHog in your browser to measure page views, clicks and page performance. This uses cookies or similar browser storage. When you sign in to the web app, we link the visits from that browser, including visits from before you signed in, to your account ID, so we can see which pages lead people to create an account and use the service. We do not add your name or email address to this data, and we do not record your sessions.
         </p>
         <p className="mb-4">
           <strong>Your Content:</strong> We process the notes, documents, and files you upload or create to provide our service.
@@ -98,7 +98,7 @@ export default function PrivacyPolicyPage() {
         </p>
 
         <div className="text-sm text-gray-600 mt-8 border-t pt-4">
-          Last updated: 2026-12-19
+          Last updated: 2027-01-02
         </div>
       </div>
     </div>

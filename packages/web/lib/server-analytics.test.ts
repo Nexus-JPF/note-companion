@@ -26,6 +26,12 @@ describe('captureServerEvent', () => {
     expect(shutdown).toHaveBeenCalled();
   });
 
+  it('passes a fixed id and time through for events sent more than once', async () => {
+    const dedupe = { uuid: 'id-1', timestamp: new Date(0) };
+    await captureServerEvent('web_account_created', {}, 'user_1', dedupe);
+    expect(capture).toHaveBeenCalledWith(expect.objectContaining(dedupe));
+  });
+
   it('records anonymous events without a person profile', async () => {
     await captureServerEvent('plugin_signin_failed', { reason: 'wrong_password' });
     const arg = capture.mock.calls[0][0];

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { clerkClient, auth } from "@clerk/nextjs/server";
 import { createLicenseKeyFromUserId } from "@/lib/account-server";
 import { createEmptyUserUsage, initializeTierConfig } from "@/drizzle/schema";
+import { PLUGIN_ACCOUNT_METADATA } from "@/lib/new-account";
 import { isRateLimited } from "@/lib/auth-rate-limit";
 import { captureServerEvent } from "@/lib/server-analytics";
 
@@ -93,6 +94,7 @@ export async function POST(req: NextRequest) {
     const user = await clerk.users.createUser({
       emailAddress: [email],
       password,
+      privateMetadata: PLUGIN_ACCOUNT_METADATA,
     });
 
     // Generate a license key for the new user
