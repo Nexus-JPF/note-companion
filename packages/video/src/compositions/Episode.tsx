@@ -30,6 +30,7 @@ export const Episode: React.FC<EpisodeProps> = ({
   captions,
   lowerThirds,
   focus,
+  redact,
   music,
   sfx,
   endCard,
@@ -84,6 +85,7 @@ export const Episode: React.FC<EpisodeProps> = ({
           layout={layout}
           // 16:9 shows the whole frame, so a camera move would be a no-op.
           focus={format === 'clip' ? focus ?? FOCUS.panel : 0.5}
+          redact={redact}
         />
 
         {lowerThirds.map((cue, i) => {

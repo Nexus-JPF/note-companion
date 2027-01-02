@@ -29,6 +29,27 @@ export type LowerThirdCue = {
   detail?: string;
 };
 
+/**
+ * A box drawn over the footage to hide something that must not be on screen,
+ * such as the email address on the browser sign-in page. Position and size
+ * are fractions of the capture (0-1), so the box stays on its target in both
+ * formats, whatever the vertical crop is doing.
+ */
+export type RedactCue = {
+  /** Seconds from the start of the footage. */
+  from: number;
+  to: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /**
+   * Any CSS background, sampled from the footage around the target so the box
+   * reads as blank page: a colour, or a gradient where a shadow falls across it.
+   */
+  fill: string;
+};
+
 /** A one-shot sound effect. */
 export type SfxCue = {
   /**
@@ -70,6 +91,8 @@ export type EpisodeProps = {
    * for the whole episode.
    */
   focus?: FocusCue[];
+  /** Boxes that hide private details in the footage. */
+  redact?: RedactCue[];
   /** Optional. Omit both and the episode renders silent, as before. */
   music?: MusicBed;
   sfx?: SfxCue[];

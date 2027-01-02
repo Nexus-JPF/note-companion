@@ -9,12 +9,17 @@
 # Requires Accessibility permission for whichever terminal runs it:
 #   System Settings -> Privacy & Security -> Accessibility
 #
-# Usage: ./scripts/demo-recording/set-window.sh [WIDTH] [HEIGHT]
+# Usage: ./scripts/demo-recording/set-window.sh [WIDTH] [HEIGHT] [APP]
+#
+# APP defaults to Obsidian. Pass another app's process name ("Google Chrome")
+# to put its front window over the same area, for a take that goes through the
+# browser (episode 6).
 
 set -euo pipefail
 
 WIDTH="${1:-1536}"
 HEIGHT="${2:-864}"
+APP="${3:-Obsidian}"
 X=80
 Y=80
 
@@ -24,21 +29,21 @@ if [[ "$(uname)" != "Darwin" ]]; then
   exit 1
 fi
 
-if ! pgrep -xq Obsidian; then
-  echo "Obsidian is not running. Open the demo vault first." >&2
+if ! pgrep -xq "$APP"; then
+  echo "$APP is not running. Open it first." >&2
   exit 1
 fi
 
 osascript <<EOF
-tell application "Obsidian" to activate
+tell application "$APP" to activate
 delay 0.3
 tell application "System Events"
-  tell process "Obsidian"
+  tell process "$APP"
     set position of window 1 to {$X, $Y}
     set size of window 1 to {$WIDTH, $HEIGHT}
   end tell
 end tell
 EOF
 
-echo "Obsidian window set to ${WIDTH}x${HEIGHT} at (${X}, ${Y})."
+echo "$APP window set to ${WIDTH}x${HEIGHT} at (${X}, ${Y})."
 echo "Verify with a test capture before recording a real take."
