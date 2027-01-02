@@ -9,6 +9,7 @@ import { ArrowRight, Check } from 'lucide-react';
 import Link from 'next/link';
 import { Switch } from '@/components/ui/switch';
 import { submitProWaitlist } from '../actions';
+import { SIGN_UP_URL } from '@/lib/site-url';
 
 // PostHog is initialised lazily in posthog-root.tsx and this component sits
 // outside its provider, so capture through the shared singleton.
@@ -213,7 +214,7 @@ export function PricingCards() {
                 ))}
               </div>
             </div>
-            <Link href="https://accounts.notecompanion.ai/sign-up" passHref>
+            <Link href={SIGN_UP_URL} passHref>
               <Button className="w-full">
                 Start Free Trial
                 <ArrowRight className="ml-2 h-4 w-4" />

@@ -6,6 +6,7 @@ import remarkHtml from 'remark-html';
 import remarkGfm from 'remark-gfm';
 import { BlogPost, BlogPostMetadata } from '@/types/blog';
 import { stripLeadingH1 } from './strip-leading-h1';
+import { normalizeTag } from './tags';
 
 const postsDirectory = path.join(process.cwd(), 'content/blog');
 
@@ -69,9 +70,6 @@ export function getRelatedPosts(slug: string, limit = 3): BlogPost[] {
   if (!current) {
     return [];
   }
-
-  const normalizeTag = (tag: string) =>
-    tag.toLowerCase().replace(/[\s_-]+/g, "");
 
   const currentTags = new Set(current.tags.map(normalizeTag));
 

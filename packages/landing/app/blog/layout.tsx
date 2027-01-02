@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { GitHubStarCount } from '@/components/github-star-count';
+import { SIGN_UP_URL } from '@/lib/site-url';
 
 export default function BlogLayout({
   children,
@@ -48,7 +49,7 @@ export default function BlogLayout({
                 </Link>
 
                 <GitHubStarCount />
-                <Link href="https://accounts.notecompanion.ai/sign-up">
+                <Link href={SIGN_UP_URL}>
                   <Button variant="default" size="sm">
                     Start
                   </Button>
