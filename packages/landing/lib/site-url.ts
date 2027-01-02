@@ -5,6 +5,8 @@
  */
 export const CANONICAL_SITE_URL = 'https://www.notecompanion.ai';
 
+export const SIGN_UP_URL = 'https://accounts.notecompanion.ai/sign-up';
+
 export function getSiteBaseUrl(): string {
   // Production always uses the canonical host, so a missing or wrong
   // NEXT_PUBLIC_SITE_URL can't leak a *.vercel.app URL into canonicals.

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { SIGN_UP_URL } from '@/lib/site-url';
 
 // Campaign pages (/obsidian) have a single install CTA, so the sign-up shortcut is hidden there.
 const HIDDEN_ON = ['/obsidian'];
@@ -15,7 +16,7 @@ export function HeaderStartButton() {
   }
 
   return (
-    <Link href="https://accounts.notecompanion.ai/sign-up">
+    <Link href={SIGN_UP_URL}>
       <Button variant="default" size="sm">
         Start
       </Button>

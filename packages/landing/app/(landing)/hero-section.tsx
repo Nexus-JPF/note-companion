@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { HeroShimmerCta } from './components/hero-shimmer-cta';
 import { YouTubeEmbed } from '@/components/youtube-embed';
 import { ArrowRight, Play } from 'lucide-react';
+import { SIGN_UP_URL } from '@/lib/site-url';
 
 export function HeroSection() {
   return (
@@ -25,7 +26,7 @@ export function HeroSection() {
           </p>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
             <HeroShimmerCta
-              href="https://accounts.notecompanion.ai/sign-up"
+              href={SIGN_UP_URL}
               className="lg:mx-0"
             >
               Get Started

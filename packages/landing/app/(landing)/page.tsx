@@ -11,7 +11,7 @@ import Image from 'next/image';
 import { YouTubeEmbed } from '@/components/youtube-embed';
 import { SoftwareApplicationSchema } from '@/components/software-application-schema';
 import { FaqPageSchema } from '@/components/faq-page-schema';
-import { HOME_OG_IMAGE_PATH } from '@/lib/site-url';
+import { HOME_OG_IMAGE_PATH, SIGN_UP_URL } from '@/lib/site-url';
 
 const homeDescription =
   'Achieve seamless meeting notes, instant handwriting digitization, and the smartest AI chat for your Obsidian workflow. One tool, endless possibilities.';
@@ -385,7 +385,7 @@ export default function Page() {
               maintains your vault organized and amplifies your thinking.
             </p>
             <div className="flex items-center justify-center gap-x-6">
-              <a href="https://accounts.notecompanion.ai/sign-up">
+              <a href={SIGN_UP_URL}>
                 <Button size="lg">
                   Get Started
                   <ArrowRight className="ml-2 h-4 w-4" />

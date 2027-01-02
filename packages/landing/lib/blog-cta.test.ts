@@ -22,9 +22,17 @@ describe('getCtaTopic', () => {
     ['youtube-to-obsidian-notes', 'youtube'],
     ['ai-workflows-for-students-and-researchers', 'research'],
     ['how-to-automate-your-second-brain', 'organize'],
+    // About keeping notes on your own device, not about running a server
+    ['why-your-second-brain-should-be-local-first', 'organize'],
   ])('%s gets the %s message', (slug, topic) => {
     const post = posts.find((p) => p.slug === slug);
     expect(post && getCtaTopic(post)).toBe(topic);
+  });
+
+  it('matches tags however they are written', () => {
+    for (const tag of ['voice-notes', 'Voice Notes', 'voice_notes']) {
+      expect(getCtaTopic({ tags: [tag] })).toBe('audio');
+    }
   });
 
   it('falls back to the general message when nothing matches', () => {

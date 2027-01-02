@@ -1,6 +1,5 @@
 import type { BlogPostMetadata } from '@/types/blog';
-
-export const SIGN_UP_URL = 'https://accounts.notecompanion.ai/sign-up';
+import { normalizeTag } from './tags';
 
 export interface BlogCta {
   /** One sentence shown partway through the post, followed by a link. */
@@ -21,7 +20,7 @@ const FREE_ACCOUNT = {
 };
 const TRIAL = {
   action: 'Start a 7-day free trial',
-  note: 'Transcription is part of the subscription. Runs in Obsidian on desktop.',
+  note: 'Transcription is part of the subscription, and starting the trial needs a card. Runs in Obsidian on desktop.',
 };
 
 const CTAS = {
@@ -34,9 +33,9 @@ const CTAS = {
   },
   properties: {
     inline:
-      'Note Companion can suggest tags for your notes and write them to the tags property.',
+      'Note Companion suggests tags for your notes and, if you turn it on, writes them to the tags property.',
     title: 'Let AI fill in your tags property',
-    body: 'Note Companion suggests tags from what a note says. Turn on “Use similar tags in frontmatter” and the tags you accept go straight into your properties.',
+    body: 'Note Companion suggests tags from what a note says. Turn on the frontmatter option for tags in its settings, and the tags you accept go straight into your properties.',
     ...FREE_ACCOUNT,
   },
   audio: {
@@ -74,7 +73,7 @@ export type BlogCtaTopic = keyof typeof CTAS;
 // First match wins, so the more specific topics come first.
 const TOPIC_TAGS: [BlogCtaTopic, string[]][] = [
   ['youtube', ['youtube']],
-  ['selfHosting', ['self-hosting', 'self-hosted', 'local-first']],
+  ['selfHosting', ['self-hosting', 'self-hosted']],
   ['audio', ['transcription', 'meetings', 'voice-notes']],
   ['properties', ['properties', 'yaml-front-matter']],
   ['research', ['research', 'students', 'thesis']],
@@ -83,9 +82,9 @@ const TOPIC_TAGS: [BlogCtaTopic, string[]][] = [
 export function getCtaTopic(
   post: Pick<BlogPostMetadata, 'tags'>
 ): BlogCtaTopic {
-  const tags = new Set((post.tags ?? []).map((tag) => tag.toLowerCase()));
+  const tags = new Set((post.tags ?? []).map(normalizeTag));
   const match = TOPIC_TAGS.find(([, topicTags]) =>
-    topicTags.some((tag) => tags.has(tag))
+    topicTags.some((tag) => tags.has(normalizeTag(tag)))
   );
   return match ? match[0] : 'organize';
 }

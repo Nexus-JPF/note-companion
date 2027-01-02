@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { SIGN_UP_URL, type BlogCta } from '@/lib/blog-cta';
+import type { BlogCta } from '@/lib/blog-cta';
+import { SIGN_UP_URL } from '@/lib/site-url';
 
 // PostHog autocapture turns data-ph-capture-attribute-* into event properties,
 // so sign-up clicks can be split by placement.
