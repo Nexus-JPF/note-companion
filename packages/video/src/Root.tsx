@@ -8,6 +8,7 @@ import { ep01 } from './episodes/ep01-youtube-to-notes';
 import { ep02 } from './episodes/ep02-handwriting-to-notes';
 import { ep03 } from './episodes/ep03-voice-memo-to-notes';
 import { ep04 } from './episodes/ep04-pdf-to-notes';
+import { ep05 } from './episodes/ep05-mind-map';
 import type { EpisodeProps } from './types';
 
 /**
@@ -20,6 +21,7 @@ export const RemotionRoot: React.FC = () => {
   const duration2 = episodeDurationInFrames(ep02.footageDurationInSeconds, FPS);
   const duration3 = episodeDurationInFrames(ep03.footageDurationInSeconds, FPS);
   const duration4 = episodeDurationInFrames(ep04.footageDurationInSeconds, FPS);
+  const duration5 = episodeDurationInFrames(ep05.footageDurationInSeconds, FPS);
 
   return (
     <>
@@ -244,6 +246,73 @@ export const RemotionRoot: React.FC = () => {
         width={FORMATS.clip.width}
         height={FORMATS.clip.height}
         defaultProps={{ ...ep04, format: 'clip' } satisfies EpisodeProps}
+      />
+      <Composition
+        id="Ep5ThumbA"
+        component={Thumbnail}
+        durationInFrames={1}
+        fps={1}
+        width={1280}
+        height={720}
+        defaultProps={{
+          headline: 'Any note.\nOne map.',
+          kicker: 'Note Companion for Obsidian',
+          shot: 'shot-zoom5.png',
+          // The large view zoomed in: Encoding and Consolidation, the two
+          // branches with readable labels, sit right of the root, clear of
+          // the headline on the left.
+          shotFocusX: 0.72,
+          shotFocusY: 0.5,
+        } satisfies ThumbnailProps}
+      />
+      <Composition
+        id="Ep5ThumbB"
+        component={Thumbnail}
+        durationInFrames={1}
+        fps={1}
+        width={1280}
+        height={720}
+        defaultProps={{
+          headline: 'Notes\n\u2192 Mind map',
+          kicker: 'Made from the note itself',
+          shot: 'shot-map5.png',
+          shotFocusX: 0.6,
+          shotFocusY: 0.5,
+        } satisfies ThumbnailProps}
+      />
+      <Composition
+        id="Ep5ThumbC"
+        component={Thumbnail}
+        durationInFrames={1}
+        fps={1}
+        width={1280}
+        height={720}
+        defaultProps={{
+          headline: 'See the whole\nlecture.',
+          kicker: 'Obsidian + AI',
+          shot: 'shot-zoom5.png',
+          shotFocusX: 0.72,
+          shotFocusY: 0.5,
+          dark: true,
+        } satisfies ThumbnailProps}
+      />
+      <Composition
+        id="Episode5"
+        component={Episode}
+        durationInFrames={duration5}
+        fps={FPS}
+        width={FORMATS.episode.width}
+        height={FORMATS.episode.height}
+        defaultProps={{ ...ep05, format: 'episode' } satisfies EpisodeProps}
+      />
+      <Composition
+        id="Clip5"
+        component={Episode}
+        durationInFrames={duration5}
+        fps={FPS}
+        width={FORMATS.clip.width}
+        height={FORMATS.clip.height}
+        defaultProps={{ ...ep05, format: 'clip' } satisfies EpisodeProps}
       />
     </>
   );

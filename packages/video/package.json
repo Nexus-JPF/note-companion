@@ -14,6 +14,8 @@
     "render:clip3": "remotion render Clip3 out/clip3.mp4",
     "render:episode4": "remotion render Episode4 out/episode4.mp4",
     "render:clip4": "remotion render Clip4 out/clip4.mp4",
+    "render:episode5": "remotion render Episode5 out/episode5.mp4",
+    "render:clip5": "remotion render Clip5 out/clip5.mp4",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
